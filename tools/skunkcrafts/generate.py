@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-SkunkCrafts Updater control-file generator for xp_wellys_atc.
+SkunkCrafts Updater control-file generator for xplane_ifr_atc.
 
 Walks an installed plugin tree and emits the three server-side control files
 the updater compares against:
@@ -28,7 +28,7 @@ DELETES.
 
 Usage:
     python3 tools/skunkcrafts/generate.py \
-        --tree  "<X-Plane>/Resources/plugins/xp_wellys_atc" \
+        --tree  "<X-Plane>/Resources/plugins/xplane_ifr_atc" \
         --version 4.2.1
 
 Run it against the *release* tree you are about to publish (the same layout the

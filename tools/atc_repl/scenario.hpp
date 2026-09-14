@@ -1,5 +1,5 @@
 /*
- * xp_wellys_atc - headless CLI
+ * xplane_ifr_atc - headless CLI
  *
  * Scenario loader + runner. Parses JSON under testscripts/ into an
  * XPlaneContext + a list of pilot-say steps and drives them through

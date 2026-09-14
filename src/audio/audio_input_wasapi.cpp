@@ -1,5 +1,5 @@
 /*
- * xp_wellys_atc - AI-powered ATC voice communication for X-Plane 12
+ * xplane_ifr_atc - AI-powered ATC voice communication for X-Plane 12
  * Copyright (C) 2026 thWelly & Claude (Anthropic)
  *
  * This program is free software: you can redistribute it and/or modify
@@ -242,14 +242,14 @@ void WasapiInput::run_capture_session() {
                                 CLSCTX_ALL, __uuidof(IMMDeviceEnumerator),
                                 reinterpret_cast<void **>(&enumerator));
   if (FAILED(hr) || !enumerator) {
-    log("[xp_wellys_atc] WASAPI: device enumerator creation failed\n");
+    log("[xplane_ifr_atc] WASAPI: device enumerator creation failed\n");
     return fail_init();
   }
 
   ComPtr<IMMDevice> device;
   hr = enumerator->GetDefaultAudioEndpoint(eCapture, eConsole, &device);
   if (FAILED(hr) || !device) {
-    log("[xp_wellys_atc] WASAPI: no default capture endpoint\n");
+    log("[xplane_ifr_atc] WASAPI: no default capture endpoint\n");
     return fail_init();
   }
 
@@ -257,14 +257,14 @@ void WasapiInput::run_capture_session() {
   hr = device->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr,
                         reinterpret_cast<void **>(&client));
   if (FAILED(hr) || !client) {
-    log("[xp_wellys_atc] WASAPI: IAudioClient activation failed\n");
+    log("[xplane_ifr_atc] WASAPI: IAudioClient activation failed\n");
     return fail_init();
   }
 
   WAVEFORMATEX *mix = nullptr;
   hr = client->GetMixFormat(&mix);
   if (FAILED(hr) || !mix) {
-    log("[xp_wellys_atc] WASAPI: GetMixFormat failed\n");
+    log("[xplane_ifr_atc] WASAPI: GetMixFormat failed\n");
     return fail_init();
   }
   bool fmt_ok = decode_format(mix);
@@ -279,7 +279,7 @@ void WasapiInput::run_capture_session() {
                             0, mix, nullptr);
   }
   if (!fmt_ok || FAILED(hr) || !audio_event) {
-    log("[xp_wellys_atc] WASAPI: unsupported mix format or Initialize "
+    log("[xplane_ifr_atc] WASAPI: unsupported mix format or Initialize "
         "failed\n");
     if (mix)
       CoTaskMemFree(mix);
@@ -296,14 +296,14 @@ void WasapiInput::run_capture_session() {
     hr = client->GetService(__uuidof(IAudioCaptureClient),
                             reinterpret_cast<void **>(&capture));
   if (FAILED(hr) || !capture) {
-    log("[xp_wellys_atc] WASAPI: capture service unavailable\n");
+    log("[xplane_ifr_atc] WASAPI: capture service unavailable\n");
     CloseHandle(audio_event);
     return fail_init();
   }
 
   hr = client->Start();
   if (FAILED(hr)) {
-    log("[xp_wellys_atc] WASAPI: stream Start failed\n");
+    log("[xplane_ifr_atc] WASAPI: stream Start failed\n");
     CloseHandle(audio_event);
     return fail_init();
   }
@@ -311,7 +311,7 @@ void WasapiInput::run_capture_session() {
   {
     char msg[192];
     std::snprintf(msg, sizeof(msg),
-                  "[xp_wellys_atc] Audio recorder initialized (WASAPI %u Hz "
+                  "[xplane_ifr_atc] Audio recorder initialized (WASAPI %u Hz "
                   "%u ch %s -> 16kHz mono 16-bit)\n",
                   src_rate_hz_, channels_, is_float_ ? "float" : "int");
     log(msg);
@@ -397,7 +397,7 @@ void WasapiInput::close() {
 
 void WasapiInput::start_recording() {
   if (!capture_running_.load()) {
-    log("[xp_wellys_atc] Warning: audio recorder not initialized\n");
+    log("[xplane_ifr_atc] Warning: audio recorder not initialized\n");
     return;
   }
   {
@@ -421,7 +421,7 @@ void WasapiInput::stop_recording() {
     float peak_pct = (static_cast<float>(peak) / 32767.0f) * 100.0f;
     char msg[256];
     std::snprintf(msg, sizeof(msg),
-                  "[xp_wellys_atc][DEBUG] Recording stopped: %zu samples, "
+                  "[xplane_ifr_atc][DEBUG] Recording stopped: %zu samples, "
                   "peak: %d (%.1f%%)\n",
                   buffer_.size(), static_cast<int>(peak), peak_pct);
     log(msg);

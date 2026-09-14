@@ -1,5 +1,5 @@
 /*
- * xp_wellys_atc - AI-powered ATC voice communication for X-Plane 12
+ * xplane_ifr_atc - AI-powered ATC voice communication for X-Plane 12
  * Copyright (C) 2026 thWelly & Claude (Anthropic)
  *
  * This program is free software: you can redistribute it and/or modify
@@ -96,7 +96,7 @@ OSStatus CoreAudioInput::render(AudioUnitRenderActionFlags *io_action_flags,
   if (call_count == 1) {
     if (settings::debug_logging())
       XPLMDebugString(
-          "[xp_wellys_atc][DEBUG] Render callback firing (first call)\n");
+          "[xplane_ifr_atc][DEBUG] Render callback firing (first call)\n");
   }
 
   AudioBufferList buf_list;
@@ -113,7 +113,7 @@ OSStatus CoreAudioInput::render(AudioUnitRenderActionFlags *io_action_flags,
     if (call_count <= 3) {
       char log[128];
       std::snprintf(log, sizeof(log),
-                    "[xp_wellys_atc] AudioUnitRender error: %d (call #%d)\n",
+                    "[xplane_ifr_atc] AudioUnitRender error: %d (call #%d)\n",
                     static_cast<int>(status), call_count);
       XPLMDebugString(log);
     }
@@ -139,7 +139,7 @@ void CoreAudioInput::log_default_input_device() {
   OSStatus err = AudioObjectGetPropertyData(kAudioObjectSystemObject, &prop, 0,
                                             nullptr, &size, &dev_id);
   if (err != noErr || dev_id == kAudioDeviceUnknown) {
-    XPLMDebugString("[xp_wellys_atc] No default input device found\n");
+    XPLMDebugString("[xplane_ifr_atc] No default input device found\n");
     return;
   }
 
@@ -157,7 +157,7 @@ void CoreAudioInput::log_default_input_device() {
     CFRelease(name_ref);
     char log[320];
     std::snprintf(log, sizeof(log),
-                  "[xp_wellys_atc] Default input device: \"%s\" (id=%u)\n",
+                  "[xplane_ifr_atc] Default input device: \"%s\" (id=%u)\n",
                   name, static_cast<unsigned>(dev_id));
     XPLMDebugString(log);
   }
@@ -165,7 +165,7 @@ void CoreAudioInput::log_default_input_device() {
 
 bool CoreAudioInput::open() {
   if (!mic_permission::check_and_request()) {
-    XPLMDebugString("[xp_wellys_atc] Audio recorder: no microphone permission, "
+    XPLMDebugString("[xplane_ifr_atc] Audio recorder: no microphone permission, "
                     "recording will not work\n");
   }
 
@@ -179,13 +179,13 @@ bool CoreAudioInput::open() {
   AudioComponent component = AudioComponentFindNext(nullptr, &desc);
   if (!component) {
     XPLMDebugString(
-        "[xp_wellys_atc] Error: no HALOutput audio component found\n");
+        "[xplane_ifr_atc] Error: no HALOutput audio component found\n");
     return false;
   }
 
   OSStatus status = AudioComponentInstanceNew(component, &audio_unit_);
   if (status != noErr) {
-    XPLMDebugString("[xp_wellys_atc] Error: failed to create AudioUnit\n");
+    XPLMDebugString("[xplane_ifr_atc] Error: failed to create AudioUnit\n");
     return false;
   }
 
@@ -195,7 +195,7 @@ bool CoreAudioInput::open() {
                                 kAudioUnitScope_Input, 1, &enable_input,
                                 sizeof(enable_input));
   if (status != noErr) {
-    XPLMDebugString("[xp_wellys_atc] Error: failed to enable audio input\n");
+    XPLMDebugString("[xplane_ifr_atc] Error: failed to enable audio input\n");
     AudioComponentInstanceDispose(audio_unit_);
     audio_unit_ = nullptr;
     return false;
@@ -222,7 +222,7 @@ bool CoreAudioInput::open() {
         kAudioUnitScope_Global, 0, &input_device, sizeof(input_device));
     char log[128];
     std::snprintf(log, sizeof(log),
-                  "[xp_wellys_atc] Set AudioUnit input device id=%u: %s\n",
+                  "[xplane_ifr_atc] Set AudioUnit input device id=%u: %s\n",
                   static_cast<unsigned>(input_device),
                   status == noErr ? "OK" : "FAILED");
     XPLMDebugString(log);
@@ -237,7 +237,7 @@ bool CoreAudioInput::open() {
   if (status == noErr) {
     char log[256];
     std::snprintf(log, sizeof(log),
-                  "[xp_wellys_atc] Hardware input format: %.0f Hz, %u ch, "
+                  "[xplane_ifr_atc] Hardware input format: %.0f Hz, %u ch, "
                   "%u bps, formatFlags=0x%X\n",
                   hw_fmt.mSampleRate,
                   static_cast<unsigned>(hw_fmt.mChannelsPerFrame),
@@ -267,7 +267,7 @@ bool CoreAudioInput::open() {
       AudioUnitSetProperty(audio_unit_, kAudioUnitProperty_StreamFormat,
                            kAudioUnitScope_Output, 1, &format, sizeof(format));
   if (status != noErr) {
-    XPLMDebugString("[xp_wellys_atc] Error: failed to set audio format\n");
+    XPLMDebugString("[xplane_ifr_atc] Error: failed to set audio format\n");
     AudioComponentInstanceDispose(audio_unit_);
     audio_unit_ = nullptr;
     return false;
@@ -283,7 +283,7 @@ bool CoreAudioInput::open() {
     actual_sample_rate_ = static_cast<unsigned>(actual_fmt.mSampleRate);
     char log[192];
     std::snprintf(log, sizeof(log),
-                  "[xp_wellys_atc] Audio format: device %.0f Hz, client %u Hz "
+                  "[xplane_ifr_atc] Audio format: device %.0f Hz, client %u Hz "
                   "(%u ch, %u bps)\n",
                   device_rate, actual_sample_rate_,
                   static_cast<unsigned>(actual_fmt.mChannelsPerFrame),
@@ -300,7 +300,7 @@ bool CoreAudioInput::open() {
       audio_unit_, kAudioOutputUnitProperty_SetInputCallback,
       kAudioUnitScope_Global, 0, &callback, sizeof(callback));
   if (status != noErr) {
-    XPLMDebugString("[xp_wellys_atc] Error: failed to set render callback\n");
+    XPLMDebugString("[xplane_ifr_atc] Error: failed to set render callback\n");
     AudioComponentInstanceDispose(audio_unit_);
     audio_unit_ = nullptr;
     return false;
@@ -308,7 +308,7 @@ bool CoreAudioInput::open() {
 
   status = AudioUnitInitialize(audio_unit_);
   if (status != noErr) {
-    XPLMDebugString("[xp_wellys_atc] Error: failed to initialize AudioUnit\n");
+    XPLMDebugString("[xplane_ifr_atc] Error: failed to initialize AudioUnit\n");
     AudioComponentInstanceDispose(audio_unit_);
     audio_unit_ = nullptr;
     return false;
@@ -319,7 +319,7 @@ bool CoreAudioInput::open() {
     char log[128];
     std::snprintf(
         log, sizeof(log),
-        "[xp_wellys_atc] Audio recorder initialized (%uHz mono 16-bit)\n",
+        "[xplane_ifr_atc] Audio recorder initialized (%uHz mono 16-bit)\n",
         actual_sample_rate_);
     XPLMDebugString(log);
   }
@@ -342,7 +342,7 @@ void CoreAudioInput::close() {
 void CoreAudioInput::start_recording() {
   if (!initialized_ || !audio_unit_) {
     XPLMDebugString(
-        "[xp_wellys_atc] Warning: audio recorder not initialized\n");
+        "[xplane_ifr_atc] Warning: audio recorder not initialized\n");
     return;
   }
 
@@ -357,13 +357,13 @@ void CoreAudioInput::start_recording() {
   if (status != noErr) {
     char log[128];
     std::snprintf(log, sizeof(log),
-                  "[xp_wellys_atc] Error: AudioOutputUnitStart failed: %d\n",
+                  "[xplane_ifr_atc] Error: AudioOutputUnitStart failed: %d\n",
                   static_cast<int>(status));
     XPLMDebugString(log);
     recording_ = false;
   } else {
     if (settings::debug_logging())
-      XPLMDebugString("[xp_wellys_atc][DEBUG] AudioUnit started OK\n");
+      XPLMDebugString("[xplane_ifr_atc][DEBUG] AudioUnit started OK\n");
   }
 }
 
@@ -387,7 +387,7 @@ void CoreAudioInput::stop_recording() {
       char log[256];
       std::snprintf(
           log, sizeof(log),
-          "[xp_wellys_atc][DEBUG] Recording stopped: %zu samples captured, "
+          "[xplane_ifr_atc][DEBUG] Recording stopped: %zu samples captured, "
           "render callbacks: %d, peak: %d (%.1f%%)\n",
           buffer_.size(), render_call_count_.load(), static_cast<int>(peak),
           peak_pct);
@@ -395,7 +395,7 @@ void CoreAudioInput::stop_recording() {
     }
     if (buffer_.empty() && render_call_count_.load() == 0) {
       XPLMDebugString(
-          "[xp_wellys_atc] ERROR: No audio captured. Check: System Settings "
+          "[xplane_ifr_atc] ERROR: No audio captured. Check: System Settings "
           "> Privacy & Security > Microphone > enable X-Plane\n");
     }
   }

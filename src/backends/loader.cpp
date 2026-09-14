@@ -1,5 +1,5 @@
 /*
- * xp_wellys_atc - AI-powered ATC voice communication for X-Plane 12
+ * xplane_ifr_atc - AI-powered ATC voice communication for X-Plane 12
  * Copyright (C) 2026 thWelly & Claude (Anthropic)
  *
  * Licensed under the GNU GPL-3.0-or-later. See LICENSE.
@@ -513,7 +513,7 @@ void process_one(const model_manifest::Entry &e) {
 void load_openai_backends() {
   std::string api_key = settings::load_api_key();
   if (api_key.empty()) {
-    logging::error("[xp_wellys_atc] OpenAI mode active but no API key in "
+    logging::error("[xplane_ifr_atc] OpenAI mode active but no API key in "
                    "Keychain. Open Settings to paste a key.");
     return;
   }
@@ -545,7 +545,7 @@ void load_openai_backends() {
 void load_mistral_backends() {
   std::string api_key = settings::load_mistral_api_key();
   if (api_key.empty()) {
-    logging::error("[xp_wellys_atc] Mistral mode active but no API key in "
+    logging::error("[xplane_ifr_atc] Mistral mode active but no API key in "
                    "Keychain. Open Settings to paste a Mistral key.");
     return;
   }
@@ -577,7 +577,7 @@ void load_mistral_backends() {
 void load_local_stt_mistral_backends() {
   std::string api_key = settings::load_mistral_api_key();
   if (api_key.empty()) {
-    logging::error("[xp_wellys_atc] local_stt_mistral: no Mistral API key in "
+    logging::error("[xplane_ifr_atc] local_stt_mistral: no Mistral API key in "
                    "Keychain. Open Settings to paste a Mistral key.");
     return;
   }
@@ -633,7 +633,7 @@ void run_worker() {
       // Targeted: only one file (plus Piper sibling). Cloud modes
       // have nothing to verify on disk, so single-key requests are
       // ignored there — the cloud loader runs full anyway.
-      logging::info("[xp_wellys_atc] LOADER: targeted verify for key %s",
+      logging::info("[xplane_ifr_atc] LOADER: targeted verify for key %s",
                     single_key.c_str());
       const model_manifest::Entry *target = nullptr;
       for (const auto &e : model_manifest::all()) {
@@ -658,13 +658,13 @@ void run_worker() {
     // "local_stt_mistral" if the user previously ran the arm64 slice on
     // the same Mac. Force the nearest cloud equivalent and persist.
     if (mode == "local") {
-      logging::info("[xp_wellys_atc] Local inference not compiled into this "
+      logging::info("[xplane_ifr_atc] Local inference not compiled into this "
                     "build; switching backend_mode to openai.");
       settings::set_backend_mode("openai");
       settings::save();
       mode = "openai";
     } else if (mode == "local_stt_mistral") {
-      logging::info("[xp_wellys_atc] local_stt_mistral requires arm64; "
+      logging::info("[xplane_ifr_atc] local_stt_mistral requires arm64; "
                     "switching backend_mode to mistral.");
       settings::set_backend_mode("mistral");
       settings::save();
@@ -672,26 +672,26 @@ void run_worker() {
     }
 #endif
     if (mode == "openai") {
-      logging::info("[xp_wellys_atc] BACKEND MODE: OPENAI (api.openai.com). "
+      logging::info("[xplane_ifr_atc] BACKEND MODE: OPENAI (api.openai.com). "
                     "Audio + transcripts will be sent to OpenAI.");
       load_openai_backends();
     } else if (mode == "mistral") {
-      logging::info("[xp_wellys_atc] BACKEND MODE: MISTRAL (api.mistral.ai). "
+      logging::info("[xplane_ifr_atc] BACKEND MODE: MISTRAL (api.mistral.ai). "
                     "Audio + transcripts will be sent to Mistral.");
       load_mistral_backends();
     } else if (mode == "local_stt_mistral") {
 #ifdef XPWELLYS_USE_LOCAL_INFERENCE
-      logging::info("[xp_wellys_atc] BACKEND MODE: LOCAL STT + MISTRAL "
+      logging::info("[xplane_ifr_atc] BACKEND MODE: LOCAL STT + MISTRAL "
                     "(whisper.cpp local; LM+TTS via api.mistral.ai).");
       load_local_stt_mistral_backends();
 #else
-      logging::error("[xp_wellys_atc] local_stt_mistral requires arm64; "
+      logging::error("[xplane_ifr_atc] local_stt_mistral requires arm64; "
                      "falling back to Mistral.");
       load_mistral_backends();
 #endif
     } else {
 #ifdef XPWELLYS_USE_LOCAL_INFERENCE
-      logging::info("[xp_wellys_atc] BACKEND MODE: LOCAL (whisper.cpp + "
+      logging::info("[xplane_ifr_atc] BACKEND MODE: LOCAL (whisper.cpp + "
                     "llama.cpp + Piper). No network traffic to AI APIs.");
       bool all_files_verified = verify_files();
       if (g_should_exit.load()) {
@@ -709,7 +709,7 @@ void run_worker() {
       // Cloud-only slice (e.g. x86_64 of the universal binary) but
       // settings still ask for Local. Surface this clearly — the
       // user has to switch to OpenAI in Settings.
-      logging::error("[xp_wellys_atc] BACKEND MODE: LOCAL requested but this "
+      logging::error("[xplane_ifr_atc] BACKEND MODE: LOCAL requested but this "
                      "build has no local-inference backends. Switch to "
                      "OpenAI in Settings (Apple Silicon required for Local).");
 #endif

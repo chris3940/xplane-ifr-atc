@@ -7,11 +7,11 @@ OS := $(shell uname -s)
 ifeq ($(OS),Darwin)
     XPLANE_ROOT ?= /Users/robertw/X-Plane 12
     PLUGIN_ARCH_DIR := mac_x64
-    PLUGIN_DIR := $(XPLANE_ROOT)/Resources/available plugins/xp_wellys_atc
+    PLUGIN_DIR := $(XPLANE_ROOT)/Resources/available plugins/xplane_ifr_atc
 else
     XPLANE_ROOT ?= $(HOME)/X-Plane 12
     PLUGIN_ARCH_DIR := lin_x64
-    PLUGIN_DIR := $(XPLANE_ROOT)/Resources/plugins/xp_wellys_atc
+    PLUGIN_DIR := $(XPLANE_ROOT)/Resources/plugins/xplane_ifr_atc
 endif
 
 SDK_SENTINEL    := sdk/XPLM/XPLMPlugin.h
@@ -55,13 +55,13 @@ all: clean format build lint test
 
 # ── Help ──────────────────────────────────────────────────────────────────────
 help:
-	@echo "xp_wellys_atc - Makefile targets"
+	@echo "xplane_ifr_atc - Makefile targets"
 	@echo ""
 	@echo "  make                   Show this help (default)"
 	@echo "  make all               clean + format + build + lint"
 	@echo "  make setup             Init submodules + download X-Plane SDK, Dear ImGui, nlohmann/json, Catch2"
 	@echo "  make setup-cloud       Setup WITHOUT local-inference submodules (cloud-only; used by CI)"
-	@echo "  make build             Build universal plugin (arm64 local+cloud, x86_64 cloud-only) -> build/xp_wellys_atc.xpl"
+	@echo "  make build             Build universal plugin (arm64 local+cloud, x86_64 cloud-only) -> build/xplane_ifr_atc.xpl"
 	@echo "  make repl              Build headless CLI -> build/atc_repl"
 	@echo "  make run-repl          Build + run the CLI (stdin transcripts)"
 	@echo "  make ifr-repl          Build IFR test CLI -> build/atc_ifr_repl"
@@ -81,7 +81,7 @@ help:
 	@echo "  make cleanup-runs      Delete all GitHub Actions runs except the newest per workflow"
 	@echo "  make cleanup-cache     Delete all GitHub Actions caches (freed on next CI run)"
 	@echo "  make ci-remote         Trigger the GitHub CI (mac + Windows slice) on the current branch via gh (builds the PUSHED state)"
-	@echo "  make win-artifact      Download the newest Windows CI artifact (xp_wellys_atc-win) via gh -> dist-win/"
+	@echo "  make win-artifact      Download the newest Windows CI artifact (xplane_ifr_atc-win) via gh -> dist-win/"
 	@echo "  make clean             Remove build/, build-lint/ and build-sanitize/"
 	@echo "  make distclean         clean + remove sdk/ and vendor/ (everything 'make setup' installed)"
 	@echo "  make help              Show this help"
@@ -166,19 +166,19 @@ $(CATCH2_SENTINEL):
 	@echo "Catch2 installed."
 
 # ── Build ─────────────────────────────────────────────────────────────────────
-# Always produces a universal xp_wellys_atc.xpl that contains both an
+# Always produces a universal xplane_ifr_atc.xpl that contains both an
 # arm64 slice (whisper.cpp + llama.cpp + Piper + OpenAI) and an x86_64
 # slice (OpenAI only — Metal + the onnxruntime prebuilt are Apple
 # Silicon only). The two slices share src/ and CMakeLists.txt but
 # differ via -DXPWELLYS_USE_LOCAL_INFERENCE.
 #
 # Strategy: two separate CMake configures (build-arm64/, build-x86_64/),
-# each producing its own .xpl, then lipo-merged into build/xp_wellys_atc.xpl.
+# each producing its own .xpl, then lipo-merged into build/xplane_ifr_atc.xpl.
 # The arm64 slice ships libpiper.dylib + libonnxruntime.dylib next to the
 # .xpl so they're picked up by @loader_path; the x86_64 slice has no
 # such dylibs to ship.
 #
-# `make install` copies build/xp_wellys_atc.xpl into the plugin dir
+# `make install` copies build/xplane_ifr_atc.xpl into the plugin dir
 # together with the staged dylibs.
 # `RELEASE_FLAG` is passed through to both CMake configure calls so the
 # GitHub Actions workflow can flip `-DRELEASE=ON` for tag-driven
@@ -189,7 +189,7 @@ RELEASE_FLAG ?=
 build: $(SUBMODULES_SENTINEL) $(SDK_SENTINEL) $(IMGUI_SENTINEL) $(JSON_SENTINEL) $(CATCH2_SENTINEL)
 	@touch src/main.cpp   # refresh the __DATE__/__TIME__ build stamp logged at startup
 ifeq ($(OS),Darwin)
-	@echo "=== Building universal xp_wellys_atc (arm64 local+cloud, x86_64 cloud-only) ==="
+	@echo "=== Building universal xplane_ifr_atc (arm64 local+cloud, x86_64 cloud-only) ==="
 	@echo ""
 	@echo "--- arm64 slice (local + cloud) ---"
 	cmake -B build-arm64 -DCMAKE_BUILD_TYPE=Release $(RELEASE_FLAG) \
@@ -210,26 +210,26 @@ ifeq ($(OS),Darwin)
 	@echo "--- lipo merge ---"
 	@mkdir -p build
 	lipo -create \
-	    build-arm64/xp_wellys_atc.xpl \
-	    build-x86_64/xp_wellys_atc.xpl \
-	    -output build/xp_wellys_atc.xpl
+	    build-arm64/xplane_ifr_atc.xpl \
+	    build-x86_64/xplane_ifr_atc.xpl \
+	    -output build/xplane_ifr_atc.xpl
 	@cp build-arm64/libpiper.dylib              build/
 	@cp build-arm64/libonnxruntime.1.22.0.dylib build/
 	@cp build-arm64/libonnxruntime.dylib        build/
 	@cp -R build-arm64/espeak_ng-install        build/ 2>/dev/null || true
 	@echo ""
-	@file build/xp_wellys_atc.xpl
-	@lipo -info build/xp_wellys_atc.xpl
+	@file build/xplane_ifr_atc.xpl
+	@lipo -info build/xplane_ifr_atc.xpl
 	@echo "Done. Run 'make install' to deploy the universal .xpl."
 else
-	@echo "=== Building xp_wellys_atc for Linux ==="
+	@echo "=== Building xplane_ifr_atc for Linux ==="
 	cmake -B build -DCMAKE_BUILD_TYPE=Release $(RELEASE_FLAG) \
 	    -DXPWELLYS_USE_LOCAL_INFERENCE=ON \
 	    -DBUILD_TESTS=OFF \
 	    -Wno-dev
 	cmake --build build --parallel
 	@echo ""
-	@file build/xp_wellys_atc.xpl
+	@file build/xplane_ifr_atc.xpl
 	@echo "Done. Run 'make install' to deploy."
 endif
 
@@ -265,16 +265,16 @@ run-ifr-repl: ifr-repl
 test: test-unit test-scenarios
 
 test-unit: $(SDK_SENTINEL) $(IMGUI_SENTINEL) $(JSON_SENTINEL) $(CATCH2_SENTINEL)
-	@echo "=== Building xp_wellys_atc unit tests ==="
+	@echo "=== Building xplane_ifr_atc unit tests ==="
 	# Tests exercise the SDK-free engine only; the local backends are never
 	# linked, so LOCAL_INFERENCE=OFF is functionally identical here and keeps
 	# the configure independent of the whisper/llama/Piper submodules.
 	cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON \
 	    -DXPWELLYS_USE_LOCAL_INFERENCE=OFF -Wno-dev
-	cmake --build build --target xp_wellys_atc_tests --parallel
+	cmake --build build --target xplane_ifr_atc_tests --parallel
 	@echo ""
 	@echo "=== Running unit tests ==="
-	@./build/xp_wellys_atc_tests
+	@./build/xplane_ifr_atc_tests
 
 test-scenarios: repl
 	@echo "=== Running scenario tests ==="
@@ -322,35 +322,35 @@ else
 endif
 
 install-mac:
-	@if [ ! -f "build/xp_wellys_atc.xpl" ]; then \
+	@if [ ! -f "build/xplane_ifr_atc.xpl" ]; then \
 	    echo "Plugin not built yet. Run 'make build' first."; exit 1; \
 	fi
-	@echo "=== Installing xp_wellys_atc (macOS) ==="
+	@echo "=== Installing xplane_ifr_atc (macOS) ==="
 	@mkdir -p "$(PLUGIN_DIR)/$(PLUGIN_ARCH_DIR)"
-	@cp build/xp_wellys_atc.xpl "$(PLUGIN_DIR)/$(PLUGIN_ARCH_DIR)/"
+	@cp build/xplane_ifr_atc.xpl "$(PLUGIN_DIR)/$(PLUGIN_ARCH_DIR)/"
 	@cp build/libpiper.dylib              "$(PLUGIN_DIR)/$(PLUGIN_ARCH_DIR)/"
 	@cp build/libonnxruntime.1.22.0.dylib "$(PLUGIN_DIR)/$(PLUGIN_ARCH_DIR)/"
 	@cp build/libonnxruntime.dylib        "$(PLUGIN_DIR)/$(PLUGIN_ARCH_DIR)/"
-	@xattr -dr com.apple.quarantine "$(PLUGIN_DIR)/$(PLUGIN_ARCH_DIR)/xp_wellys_atc.xpl"           2>/dev/null || true
+	@xattr -dr com.apple.quarantine "$(PLUGIN_DIR)/$(PLUGIN_ARCH_DIR)/xplane_ifr_atc.xpl"           2>/dev/null || true
 	@xattr -dr com.apple.quarantine "$(PLUGIN_DIR)/$(PLUGIN_ARCH_DIR)/libpiper.dylib"              2>/dev/null || true
 	@xattr -dr com.apple.quarantine "$(PLUGIN_DIR)/$(PLUGIN_ARCH_DIR)/libonnxruntime.1.22.0.dylib" 2>/dev/null || true
-	@for rp in $$(otool -l "$(PLUGIN_DIR)/$(PLUGIN_ARCH_DIR)/xp_wellys_atc.xpl" \
+	@for rp in $$(otool -l "$(PLUGIN_DIR)/$(PLUGIN_ARCH_DIR)/xplane_ifr_atc.xpl" \
 	    | awk '/LC_RPATH/{flag=1; next} flag && /path/ {print $$2; flag=0}'); do \
-	    install_name_tool -delete_rpath "$$rp" "$(PLUGIN_DIR)/$(PLUGIN_ARCH_DIR)/xp_wellys_atc.xpl" 2>/dev/null || true; \
+	    install_name_tool -delete_rpath "$$rp" "$(PLUGIN_DIR)/$(PLUGIN_ARCH_DIR)/xplane_ifr_atc.xpl" 2>/dev/null || true; \
 	done
-	@install_name_tool -add_rpath "@loader_path" "$(PLUGIN_DIR)/$(PLUGIN_ARCH_DIR)/xp_wellys_atc.xpl"
+	@install_name_tool -add_rpath "@loader_path" "$(PLUGIN_DIR)/$(PLUGIN_ARCH_DIR)/xplane_ifr_atc.xpl"
 	@codesign --force --deep --sign - "$(PLUGIN_DIR)/$(PLUGIN_ARCH_DIR)/libonnxruntime.1.22.0.dylib"
 	@codesign --force --deep --sign - "$(PLUGIN_DIR)/$(PLUGIN_ARCH_DIR)/libpiper.dylib"
-	@codesign --force --deep --sign - "$(PLUGIN_DIR)/$(PLUGIN_ARCH_DIR)/xp_wellys_atc.xpl"
+	@codesign --force --deep --sign - "$(PLUGIN_DIR)/$(PLUGIN_ARCH_DIR)/xplane_ifr_atc.xpl"
 	@$(MAKE) --no-print-directory install-data
 
 install-linux:
-	@if [ ! -f "build/xp_wellys_atc.xpl" ]; then \
+	@if [ ! -f "build/xplane_ifr_atc.xpl" ]; then \
 	    echo "Plugin not built yet. Run 'make build' first."; exit 1; \
 	fi
-	@echo "=== Installing xp_wellys_atc (Linux) ==="
+	@echo "=== Installing xplane_ifr_atc (Linux) ==="
 	@mkdir -p "$(PLUGIN_DIR)/$(PLUGIN_ARCH_DIR)"
-	@cp build/xp_wellys_atc.xpl "$(PLUGIN_DIR)/$(PLUGIN_ARCH_DIR)/"
+	@cp build/xplane_ifr_atc.xpl "$(PLUGIN_DIR)/$(PLUGIN_ARCH_DIR)/"
 	@if [ -f "build/libpiper.so" ]; then \
 	    cp build/libpiper.so "$(PLUGIN_DIR)/$(PLUGIN_ARCH_DIR)/"; \
 	fi
@@ -440,7 +440,7 @@ install-data:
 # ── Package ───────────────────────────────────────────────────────────────────
 # Produces a self-contained ZIP ready to drop into X-Plane's
 # Resources/plugins/ directory.  On Linux the archive is
-# xp_wellys_atc-linux-<version>.zip; on macOS xp_wellys_atc-mac-<version>.zip.
+# xplane_ifr_atc-linux-<version>.zip; on macOS xplane_ifr_atc-mac-<version>.zip.
 # Usage: make package   (VERSION read from VERSION.txt if not overridden)
 DIST_VERSION := $(shell cat VERSION.txt 2>/dev/null | tr -d '[:space:]')
 ifeq ($(DIST_VERSION),)
@@ -458,10 +458,10 @@ endif
 # (any git hash), computed as max(existing trailing -N) + 1 — NOT a file
 # count. This survives manual renames (e.g. -23) and new commits: the next
 # build after -23 is always -24, never a reset to -2.
-_DIST_BASE    := xp_wellys_atc-$(DIST_PLATFORM)-$(DIST_VERSION)-$(DIST_GIT_HASH)
-DIST_BUILD_N  := $(shell m=$$(for f in dist/xp_wellys_atc-$(DIST_PLATFORM)-$(DIST_VERSION)-*.$(DIST_EXT); do [ -e "$$f" ] || continue; b=$${f%.$(DIST_EXT)}; echo $${b##*-}; done | sort -n | tail -1); echo $$(( $${m:-0} + 1 )))
+_DIST_BASE    := xplane_ifr_atc-$(DIST_PLATFORM)-$(DIST_VERSION)-$(DIST_GIT_HASH)
+DIST_BUILD_N  := $(shell m=$$(for f in dist/xplane_ifr_atc-$(DIST_PLATFORM)-$(DIST_VERSION)-*.$(DIST_EXT); do [ -e "$$f" ] || continue; b=$${f%.$(DIST_EXT)}; echo $${b##*-}; done | sort -n | tail -1); echo $$(( $${m:-0} + 1 )))
 DIST_NAME     := $(_DIST_BASE)-$(DIST_BUILD_N)
-DIST_STAGE    := dist/$(DIST_NAME)/xp_wellys_atc
+DIST_STAGE    := dist/$(DIST_NAME)/xplane_ifr_atc
 
 # A TEST BUILD MUST NOT OFFER ITSELF TO THE WORLD.
 #
@@ -573,21 +573,21 @@ replay: ifr-repl
 	@grep -h "\[vector\]" build/replay-raw.log | grep -v "turn word" || true
 
 # DEPENDS ON build ON PURPOSE. This target used to only CHECK that
-# build/xp_wellys_atc.xpl existed and then copy it -- and `make replay` builds
+# build/xplane_ifr_atc.xpl existed and then copy it -- and `make replay` builds
 # the engine and the REPL but never the .xpl. On 2026-08-18 that shipped package
 # 89 with the previous day's plugin: the user flew an hour-long test of code
 # that was not in the binary, and every defect he reported had already been
 # fixed. A stale copy passes the existence check silently, which is the worst
 # possible failure mode for a packaging step. [C. P. Potter]
 package: build
-	@if [ ! -f "build/xp_wellys_atc.xpl" ]; then \
+	@if [ ! -f "build/xplane_ifr_atc.xpl" ]; then \
 	    echo "Plugin not built. Run 'make build' first."; exit 1; \
 	fi
-	@echo "=== Packaging xp_wellys_atc $(DIST_VERSION) for $(DIST_PLATFORM) ==="
+	@echo "=== Packaging xplane_ifr_atc $(DIST_VERSION) for $(DIST_PLATFORM) ==="
 	@rm -rf dist/$(DIST_NAME)
 	@mkdir -p "$(DIST_STAGE)/$(PLUGIN_ARCH_DIR)"
 	@# ── Binaries ──
-	@cp build/xp_wellys_atc.xpl "$(DIST_STAGE)/$(PLUGIN_ARCH_DIR)/"
+	@cp build/xplane_ifr_atc.xpl "$(DIST_STAGE)/$(PLUGIN_ARCH_DIR)/"
 ifeq ($(OS),Darwin)
 	@[ -f build-arm64/libpiper.dylib ]             && cp build-arm64/libpiper.dylib "$(DIST_STAGE)/$(PLUGIN_ARCH_DIR)/" || true
 	@[ -f build-arm64/libonnxruntime.1.22.0.dylib ]&& cp build-arm64/libonnxruntime.1.22.0.dylib "$(DIST_STAGE)/$(PLUGIN_ARCH_DIR)/" || true
@@ -648,7 +648,7 @@ ifeq ($(OS),Darwin)
 	@# ── macOS: ZIP (-y preserves symlinks) ──
 	@cd dist && zip -qry $(DIST_NAME).zip $(DIST_NAME)/
 	@echo "Package: dist/$(DIST_NAME).zip"
-	@echo "Drop the xp_wellys_atc/ folder inside the ZIP into:"
+	@echo "Drop the xplane_ifr_atc/ folder inside the ZIP into:"
 	@echo "  <X-Plane 12>/Resources/plugins/"
 else
 	@# ── Linux: tar.gz (symlinks preserved natively) ──
@@ -684,7 +684,7 @@ lint: $(SUBMODULES_SENTINEL) $(SDK_SENTINEL) $(IMGUI_SENTINEL) $(JSON_SENTINEL) 
 
 # ── Sanitize ──────────────────────────────────────────────────────────────────
 # AddressSanitizer + UBSan on the SDK-free engine OBJECT lib + atc_repl +
-# Catch2 tests. The plugin module (`xp_wellys_atc.xpl`) is NOT instrumented —
+# Catch2 tests. The plugin module (`xplane_ifr_atc.xpl`) is NOT instrumented —
 # ASan inside the X-Plane process is fragile on macOS ARM64. For runtime
 # leaks in the live plugin use Instruments.app (Leaks / Allocations
 # templates) attached to the X-Plane process.
@@ -695,13 +695,13 @@ lint: $(SUBMODULES_SENTINEL) $(SDK_SENTINEL) $(IMGUI_SENTINEL) $(JSON_SENTINEL) 
 sanitize: $(SUBMODULES_SENTINEL) $(SDK_SENTINEL) $(IMGUI_SENTINEL) $(JSON_SENTINEL) $(CATCH2_SENTINEL)
 	@echo "=== Configuring sanitizer build (ASan + UBSan) ==="
 	cmake -B build-sanitize -DCMAKE_BUILD_TYPE=Debug -DXP_WELLYS_ATC_SANITIZE=ON -Wno-dev
-	@echo "=== Building atc_repl + xp_wellys_atc_tests with ASan + UBSan ==="
-	cmake --build build-sanitize --target atc_repl xp_wellys_atc_tests --parallel
+	@echo "=== Building atc_repl + xplane_ifr_atc_tests with ASan + UBSan ==="
+	cmake --build build-sanitize --target atc_repl xplane_ifr_atc_tests --parallel
 	@echo ""
 	@echo "=== Running unit tests under ASan + UBSan ==="
 	@ASAN_OPTIONS=detect_leaks=0:abort_on_error=1:print_stacktrace=1 \
 	 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 \
-	     ./build-sanitize/xp_wellys_atc_tests
+	     ./build-sanitize/xplane_ifr_atc_tests
 	@echo ""
 	@echo "=== Running scenario tests under ASan + UBSan ==="
 	@ASAN_OPTIONS=detect_leaks=0:abort_on_error=1:print_stacktrace=1 \
@@ -821,7 +821,7 @@ ci-remote:
 	    echo "NOTE: workflow_dispatch is only accepted once build.yml (with the"; \
 	    echo "'workflow_dispatch' trigger) exists on the default branch (main)."; \
 	    echo "Until then, open a PR for this branch — the PR build produces the"; \
-	    echo "same xp_wellys_atc-win artifact that 'make win-artifact' downloads."; \
+	    echo "same xplane_ifr_atc-win artifact that 'make win-artifact' downloads."; \
 	    exit 1; }
 	@echo "Dispatched. Watch: gh run watch  (or: make win-artifact once green)"
 
@@ -835,12 +835,12 @@ win-artifact:
 	    echo "No CI run found for branch $$BRANCH. Run 'make ci-remote' first."; \
 	    exit 1; \
 	fi; \
-	echo "Downloading xp_wellys_atc-win from run $$RUN_ID -> dist-win/ ..."; \
+	echo "Downloading xplane_ifr_atc-win from run $$RUN_ID -> dist-win/ ..."; \
 	rm -rf dist-win; mkdir -p dist-win; \
-	gh run download "$$RUN_ID" -n xp_wellys_atc-win -D dist-win || { \
+	gh run download "$$RUN_ID" -n xplane_ifr_atc-win -D dist-win || { \
 	    echo "Artifact not available yet (run still in progress or failed)."; \
 	    echo "Check status: gh run view $$RUN_ID"; exit 1; }
-	@echo "Done. Copy dist-win/xp_wellys_atc/ into X-Plane 12/Resources/plugins/"
+	@echo "Done. Copy dist-win/xplane_ifr_atc/ into X-Plane 12/Resources/plugins/"
 
 # ── Clean ─────────────────────────────────────────────────────────────────────
 clean:

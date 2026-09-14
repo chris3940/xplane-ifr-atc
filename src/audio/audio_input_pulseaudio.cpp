@@ -1,5 +1,5 @@
 /*
- * xp_wellys_atc - AI-powered ATC voice communication for X-Plane 12
+ * xplane_ifr_atc - AI-powered ATC voice communication for X-Plane 12
  * Copyright (C) 2026 thWelly & Claude (Anthropic)
  *
  * This program is free software: you can redistribute it and/or modify
@@ -98,12 +98,12 @@ void PulseAudioInput::capture_loop() {
       ++consecutive_errors;
       char log[160];
       std::snprintf(log, sizeof(log),
-                    "[xp_wellys_atc] PulseAudio read error (%d/%d): %s\n",
+                    "[xplane_ifr_atc] PulseAudio read error (%d/%d): %s\n",
                     consecutive_errors, kMaxConsecutiveErrors,
                     pa_strerror(error));
       XPLMDebugString(log);
       if (consecutive_errors >= kMaxConsecutiveErrors) {
-        XPLMDebugString("[xp_wellys_atc] PulseAudio: too many consecutive "
+        XPLMDebugString("[xplane_ifr_atc] PulseAudio: too many consecutive "
                         "errors, stopping capture thread\n");
         capture_running_ = false;
         break;
@@ -124,12 +124,12 @@ bool PulseAudioInput::open() {
 
   static const pa_sample_spec ss = {PA_SAMPLE_S16LE, kSampleRate, kNumChannels};
   int error = 0;
-  pa_stream_ = pa_simple_new(nullptr, "xp_wellys_atc", PA_STREAM_RECORD,
+  pa_stream_ = pa_simple_new(nullptr, "xplane_ifr_atc", PA_STREAM_RECORD,
                              nullptr, "mic", &ss, nullptr, nullptr, &error);
   if (!pa_stream_) {
     char log[128];
     std::snprintf(log, sizeof(log),
-                  "[xp_wellys_atc] PulseAudio open failed: %s\n",
+                  "[xplane_ifr_atc] PulseAudio open failed: %s\n",
                   pa_strerror(error));
     XPLMDebugString(log);
     return false;
@@ -138,7 +138,7 @@ bool PulseAudioInput::open() {
   capture_running_ = true;
   capture_thread_ = std::thread(&PulseAudioInput::capture_loop, this);
 
-  XPLMDebugString("[xp_wellys_atc] Audio recorder initialized "
+  XPLMDebugString("[xplane_ifr_atc] Audio recorder initialized "
                   "(PulseAudio 16kHz mono 16-bit)\n");
   return true;
 }
@@ -158,7 +158,7 @@ void PulseAudioInput::close() {
 
 void PulseAudioInput::start_recording() {
   if (!pa_stream_) {
-    XPLMDebugString("[xp_wellys_atc] Warning: audio recorder not "
+    XPLMDebugString("[xplane_ifr_atc] Warning: audio recorder not "
                     "initialized\n");
     return;
   }
@@ -182,7 +182,7 @@ void PulseAudioInput::stop_recording() {
     float peak_pct = (static_cast<float>(peak) / 32767.0f) * 100.0f;
     char log[256];
     std::snprintf(log, sizeof(log),
-                  "[xp_wellys_atc][DEBUG] Recording stopped: %zu samples, "
+                  "[xplane_ifr_atc][DEBUG] Recording stopped: %zu samples, "
                   "peak: %d (%.1f%%)\n",
                   buffer_.size(), static_cast<int>(peak), peak_pct);
     XPLMDebugString(log);

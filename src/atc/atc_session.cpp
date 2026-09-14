@@ -1,5 +1,5 @@
 /*
- * xp_wellys_atc - AI-powered ATC voice communication for X-Plane 12
+ * xplane_ifr_atc - AI-powered ATC voice communication for X-Plane 12
  * Copyright (C) 2026 thWelly & Claude (Anthropic)
  * Copyright (C) 2026 Christopher P. Potter (Linux port + IFR extensions)
  *
@@ -586,7 +586,7 @@ speak_response(const std::string &text, model_manifest::VoiceRole role,
           if (settings::debug_logging()) {
             char dbg[160];
             std::snprintf(dbg, sizeof(dbg),
-                          "[xp_wellys_atc][DEBUG] TTS produced %zu samples "
+                          "[xplane_ifr_atc][DEBUG] TTS produced %zu samples "
                           "@ %u Hz\n",
                           audio.pcm16.size(), audio.sample_rate_hz);
             XPLMDebugString(dbg);
@@ -599,7 +599,7 @@ speak_response(const std::string &text, model_manifest::VoiceRole role,
                                         settings::volume());
         } else {
           XPLMDebugString(
-              "[xp_wellys_atc][ERROR] TTS failed, skipping playback\n");
+              "[xplane_ifr_atc][ERROR] TTS failed, skipping playback\n");
           state_ = PTTState::IDLE;
         }
       });
@@ -646,7 +646,7 @@ static void speak_response_guarded(const std::string &text,
           if (settings::debug_logging()) {
             char dbg[160];
             std::snprintf(dbg, sizeof(dbg),
-                          "[xp_wellys_atc][DEBUG] TTS produced %zu samples "
+                          "[xplane_ifr_atc][DEBUG] TTS produced %zu samples "
                           "@ %u Hz\n",
                           audio.pcm16.size(), audio.sample_rate_hz);
             XPLMDebugString(dbg);
@@ -658,7 +658,7 @@ static void speak_response_guarded(const std::string &text,
           return;
         }
         // TTS failed — engage the revert guard.
-        XPLMDebugString("[xp_wellys_atc][ERROR] TTS failed, applying revert "
+        XPLMDebugString("[xplane_ifr_atc][ERROR] TTS failed, applying revert "
                         "guard (squelch + state check)\n");
         const int com = settings::active_com();
         audio_player::play_squelch_burst(com);
@@ -806,7 +806,7 @@ void init() {
     const char *plugin_ver = "unknown";
 #endif
     std::fprintf(g_transcript_log_,
-                 "=== Welly's ATC v%s | OS=%s | X-Plane %d | XPLM SDK %d "
+                 "=== IFR AI ATC v%s | OS=%s | X-Plane %d | XPLM SDK %d "
                  "| session %s ===\n",
                  plugin_ver, os, xp_ver, xplm_ver, ts);
     std::fflush(g_transcript_log_);
@@ -835,7 +835,7 @@ void stop() {
 void on_ptt_pressed() {
   if (state_ != PTTState::IDLE) {
     char buf[128];
-    std::snprintf(buf, sizeof(buf), "[xp_wellys_atc] PTT blocked, state=%d\n",
+    std::snprintf(buf, sizeof(buf), "[xplane_ifr_atc] PTT blocked, state=%d\n",
                   static_cast<int>(state_));
     XPLMDebugString(buf);
     return;
@@ -845,7 +845,7 @@ void on_ptt_pressed() {
   // avionics master, battery, and individual radio switches)
   const auto &ctx = xplane_context::get();
   if (!ctx.com_radio_powered) {
-    XPLMDebugString("[xp_wellys_atc] PTT blocked - COM radio not powered\n");
+    XPLMDebugString("[xplane_ifr_atc] PTT blocked - COM radio not powered\n");
     return;
   }
 
@@ -856,7 +856,7 @@ void on_ptt_pressed() {
   // visible.
   if (!backends::stt_ready() || !backends::lm_ready() ||
       !backends::tts_ready()) {
-    XPLMDebugString("[xp_wellys_atc][ERROR] PTT blocked - local models not "
+    XPLMDebugString("[xplane_ifr_atc][ERROR] PTT blocked - local models not "
                     "loaded (open the plugin window to download)\n");
     return;
   }
@@ -865,7 +865,7 @@ void on_ptt_pressed() {
   audio_player::play_ptt_click();
   audio_recorder::start_recording();
   if (settings::debug_logging())
-    XPLMDebugString("[xp_wellys_atc][DEBUG] PTT pressed\n");
+    XPLMDebugString("[xplane_ifr_atc][DEBUG] PTT pressed\n");
 }
 
 // Called once the mic is stopped (after the tail expires). Handles the
@@ -877,7 +877,7 @@ static void submit_recording_to_stt() {
   if (last_duration_ < kMinRecordingDuration) {
     char buf[128];
     std::snprintf(buf, sizeof(buf),
-                  "[xp_wellys_atc] Recording too short (%.2fs), discarding\n",
+                  "[xplane_ifr_atc] Recording too short (%.2fs), discarding\n",
                   last_duration_);
     XPLMDebugString(buf);
     state_ = PTTState::IDLE;
@@ -891,7 +891,7 @@ static void submit_recording_to_stt() {
   if (settings::debug_logging()) {
     char buf[256];
     std::snprintf(buf, sizeof(buf),
-                  "[xp_wellys_atc][DEBUG] Recording stopped: %.1fs, %zu "
+                  "[xplane_ifr_atc][DEBUG] Recording stopped: %.1fs, %zu "
                   "samples @ %u Hz\n",
                   last_duration_, last_samples_, src_rate);
     XPLMDebugString(buf);
@@ -2040,7 +2040,7 @@ void submit_text(const std::string &text) {
   if (state_ != PTTState::IDLE) {
     char buf[128];
     std::snprintf(buf, sizeof(buf),
-                  "[xp_wellys_atc] submit_text blocked, state=%d\n",
+                  "[xplane_ifr_atc] submit_text blocked, state=%d\n",
                   static_cast<int>(state_));
     XPLMDebugString(buf);
     return;
@@ -2050,7 +2050,7 @@ void submit_text(const std::string &text) {
   // LM + TTS still need to be loaded — text bypasses STT, but the
   // downstream stages are identical to the voice path.
   if (!backends::lm_ready() || !backends::tts_ready()) {
-    XPLMDebugString("[xp_wellys_atc][ERROR] submit_text blocked - LM/TTS not "
+    XPLMDebugString("[xplane_ifr_atc][ERROR] submit_text blocked - LM/TTS not "
                     "ready (open the plugin window to download)\n");
     return;
   }
@@ -2102,7 +2102,7 @@ static void run_ptt_watchdog(float dt) {
     if (settings::debug_logging()) {
       char dbg[160];
       std::snprintf(dbg, sizeof(dbg),
-                    "[xp_wellys_atc][DEBUG] PTT state %s -> %s (after %.1fs)\n",
+                    "[xplane_ifr_atc][DEBUG] PTT state %s -> %s (after %.1fs)\n",
                     ptt_state_name(watchdog_last_state_),
                     ptt_state_name(state_),
                     static_cast<double>(watchdog_state_age_sec_));
@@ -2124,7 +2124,7 @@ static void run_ptt_watchdog(float dt) {
 
   char msg[224];
   std::snprintf(msg, sizeof(msg),
-                "[xp_wellys_atc][ERROR] PTT watchdog: stuck in %s for %.0fs "
+                "[xplane_ifr_atc][ERROR] PTT watchdog: stuck in %s for %.0fs "
                 "(tts_pending=%d audio_playing=%d) -- forcing IDLE so the "
                 "pilot gets the radio back\n",
                 ptt_state_name(state_),
@@ -2158,11 +2158,11 @@ void update() {
       atis_playing_ = false;
       if (settings::debug_logging())
         XPLMDebugString(
-            "[xp_wellys_atc][DEBUG] ATIS playback finished, state -> IDLE\n");
+            "[xplane_ifr_atc][DEBUG] ATIS playback finished, state -> IDLE\n");
     } else {
       if (settings::debug_logging())
         XPLMDebugString(
-            "[xp_wellys_atc][DEBUG] Playback finished, state -> IDLE\n");
+            "[xplane_ifr_atc][DEBUG] Playback finished, state -> IDLE\n");
     }
     state_ = PTTState::IDLE;
   }
@@ -2668,7 +2668,7 @@ void update() {
     atis_playing_ = false;
     state_ = PTTState::IDLE;
     if (settings::debug_logging())
-      XPLMDebugString("[xp_wellys_atc][DEBUG] ATIS aborted: pilot retuned "
+      XPLMDebugString("[xplane_ifr_atc][DEBUG] ATIS aborted: pilot retuned "
                       "the COM that was playing ATIS\n");
   }
 
@@ -2685,7 +2685,7 @@ void update() {
     if (settings::debug_logging()) {
       char dbg[64];
       std::snprintf(dbg, sizeof(dbg), " (COM%d)", atis_com);
-      XPLMDebugString(("[xp_wellys_atc][DEBUG] ATIS triggered" +
+      XPLMDebugString(("[xplane_ifr_atc][DEBUG] ATIS triggered" +
                        std::string(dbg) + ": " + atis_text + "\n")
                           .c_str());
     }

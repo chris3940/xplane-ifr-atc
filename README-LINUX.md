@@ -1,4 +1,4 @@
-# xp_wellys_atc — Linux Port
+# xplane_ifr_atc — Linux Port
 
 Linux (Ubuntu 24.04 / Zorin OS 18.1) support for [xplane-ifr-atc](README.md).
 
@@ -38,20 +38,20 @@ Linux (Ubuntu 24.04 / Zorin OS 18.1) support for [xplane-ifr-atc](README.md).
 
 1. Download the latest archive:
    ```
-   xp_wellys_atc_v<version>-linux-port-<commit>.tar.gz
+   xplane_ifr_atc_v<version>-linux-port-<commit>.tar.gz
    ```
 
 2. Extract into your X-Plane plugins directory:
    ```bash
-   tar -xzf xp_wellys_atc_v*-linux-port-*.tar.gz \
+   tar -xzf xplane_ifr_atc_v*-linux-port-*.tar.gz \
        -C ~/X-Plane\ 12/Resources/plugins/
    ```
 
 3. Plugin directory layout after extraction:
    ```
-   X-Plane 12/Resources/plugins/xp_wellys_atc/
+   X-Plane 12/Resources/plugins/xplane_ifr_atc/
    ├── lin_x64/
-   │   ├── xp_wellys_atc.xpl
+   │   ├── xplane_ifr_atc.xpl
    │   ├── libpiper.so
    │   ├── libonnxruntime.so.1        -> libonnxruntime.so.1.22.0
    │   ├── libonnxruntime.so.1.22.0
@@ -105,8 +105,8 @@ git clone --recurse-submodules <repo-url>
 cd xplane-ifr-atc
 
 make setup    # downloads SDK, ImGui, nlohmann/json, Catch2
-make build    # CMake Release -> build-pr/xp_wellys_atc.xpl
-make install  # copies to ~/X-Plane 12/Resources/plugins/xp_wellys_atc/
+make build    # CMake Release -> build-pr/xplane_ifr_atc.xpl
+make install  # copies to ~/X-Plane 12/Resources/plugins/xplane_ifr_atc/
 ```
 
 Override the X-Plane path if needed:
@@ -130,9 +130,9 @@ On macOS the plugin uses the system Keychain. On Linux, keys are stored as
 permission-restricted files:
 
 ```
-~/.config/xp_wellys_atc/
-├── com.xp_wellys_atc.openai_default.key    (chmod 0600)
-└── com.xp_wellys_atc.mistral_default.key   (chmod 0600)
+~/.config/xplane_ifr_atc/
+├── com.xplane_ifr_atc.openai_default.key    (chmod 0600)
+└── com.xplane_ifr_atc.mistral_default.key   (chmod 0600)
 ```
 
 Keys are never written to `settings.json` or `Log.txt` (only the last 4
@@ -155,7 +155,7 @@ Neither issue affects functionality.
 
 All shared libraries (`libpiper.so`, `libonnxruntime.so.1`) are resolved via
 `$ORIGIN` RPATH — they must live in the same `lin_x64/` directory as
-`xp_wellys_atc.xpl`. Do not move the `.xpl` without the accompanying `.so`
+`xplane_ifr_atc.xpl`. Do not move the `.xpl` without the accompanying `.so`
 files.
 
 `XPLM_64.so` is provided by X-Plane itself and does not need to be bundled.

@@ -9,8 +9,8 @@
   "tab.enroute": "En-Route",
   "tab.traffic": "Traffic",
 
-  "window.title_format": "Welly's ATC v%s##main",
-  "window.title_dev": "Welly's ATC##main",
+  "window.title_format": "IFR AI ATC v%s##main",
+  "window.title_dev": "IFR AI ATC##main",
   "window.atc_panel": "ATC Commands##atc_panel",
 
   "btn.atc_panel": "ATC Panel",
@@ -164,7 +164,7 @@
   "settings.voice_tip": "Tip: 'onyx' is closest to real ATC voice.",
   "settings.ptt_header": "Push-to-Talk",
   "settings.ptt_bind_hint": "Bind via X-Plane: Settings > Joystick > Buttons & Keys",
-  "settings.ptt_command": "Command: xp_wellys_atc/ptt",
+  "settings.ptt_command": "Command: xplane_ifr_atc/ptt",
   "settings.callsign_label": "Callsign (Registration)",
   "settings.callsign_hint": "  (enter registration, e.g. HB-WRO or N342B4)",
   "settings.pattern_dir_label": "Pattern Direction",
@@ -203,8 +203,8 @@
   "tooltip.disregard": "Clear current ATC dialog -- you can contact ATC again anytime",
   "tooltip.set_standby_format": "Set COM%d standby to %.3f",
 
-  "about.title_format": "Welly's ATC v%s",
-  "about.title_dev": "Welly's ATC (dev build)",
+  "about.title_format": "IFR AI ATC v%s",
+  "about.title_dev": "IFR AI ATC (dev build)",
   "about.tagline": "AI-powered ATC for X-Plane 12 VFR and IFR",
   "about.ifr_credit": "IFR + Linux port by C. P. Potter",
   "about.repo": "github.com/rwellinger/xp_welly_atc",

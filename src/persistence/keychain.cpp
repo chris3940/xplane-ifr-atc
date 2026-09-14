@@ -1,5 +1,5 @@
 /*
- * xp_wellys_atc - AI-powered ATC voice communication for X-Plane 12
+ * xplane_ifr_atc - AI-powered ATC voice communication for X-Plane 12
  * Copyright (C) 2026 thWelly & Claude (Anthropic)
  *
  * Licensed under the GNU GPL-3.0-or-later. See LICENSE.
@@ -36,7 +36,7 @@
 namespace persistence::keychain {
 
 namespace {
-constexpr const char *kProdService = "com.xp_wellys_atc.openai";
+constexpr const char *kProdService = "com.xplane_ifr_atc.openai";
 constexpr const char *kProdAccount = "default";
 } // namespace
 
@@ -113,7 +113,7 @@ bool has(const std::string &service, const std::string &account) {
 #elif defined(__linux__)
 
 // File-based keychain: one file per (service, account) stored under
-// ~/.config/xp_wellys_atc/ with permissions 0600.
+// ~/.config/xplane_ifr_atc/ with permissions 0600.
 
 namespace {
 
@@ -122,7 +122,7 @@ std::string key_path(const std::string &service, const std::string &account) {
   if (!home || home[0] == '\0')
     return {};
 
-  std::string dir = std::string(home) + "/.config/xp_wellys_atc";
+  std::string dir = std::string(home) + "/.config/xplane_ifr_atc";
   mkdir(dir.c_str(), 0700);
 
   auto sanitize = [](std::string s) {
@@ -133,6 +133,35 @@ std::string key_path(const std::string &service, const std::string &account) {
   };
 
   return dir + "/" + sanitize(service) + "_" + sanitize(account) + ".key";
+}
+
+// THE KEY OUTLIVES THE RENAME. Both halves of the path changed when the plugin
+// became xplane_ifr_atc: the directory (~/.config/xp_wellys_atc) and the
+// service name inside the filename (com.xp_wellys_atc.openai). A user who
+// simply installs the new build would find the API key gone and have to paste
+// it again. Read-only fallback, tried only when the current path holds
+// nothing, so an updated key is never shadowed by a stale one.
+// [C. P. Potter]
+std::string legacy_key_path(const std::string &service,
+                            const std::string &account) {
+  const char *home = std::getenv("HOME");
+  if (!home || home[0] == '\0')
+    return {};
+  std::string legacy_service = service;
+  const std::string from = "xplane_ifr_atc", to = "xp_wellys_atc";
+  const auto pos = legacy_service.find(from);
+  if (pos == std::string::npos)
+    return {}; // not one of ours -- nothing to fall back to
+  legacy_service.replace(pos, from.size(), to);
+
+  auto sanitize = [](std::string v) {
+    for (auto &c : v)
+      if (c == '/' || c == '\\' || c == ':')
+        c = '_';
+    return v;
+  };
+  return std::string(home) + "/.config/xp_wellys_atc/" +
+         sanitize(legacy_service) + "_" + sanitize(account) + ".key";
 }
 
 } // namespace
@@ -161,8 +190,13 @@ std::string load(const std::string &service, const std::string &account) {
   if (path.empty())
     return {};
   FILE *f = std::fopen(path.c_str(), "r");
-  if (!f)
-    return {};
+  if (!f) {
+    const std::string legacy = legacy_key_path(service, account);
+    if (!legacy.empty())
+      f = std::fopen(legacy.c_str(), "r");
+    if (!f)
+      return {};
+  }
   char buf[4096] = {};
   size_t n = std::fread(buf, 1, sizeof(buf) - 1, f);
   std::fclose(f);
@@ -178,16 +212,17 @@ bool remove(const std::string &service, const std::string &account) {
 
 bool has(const std::string &service, const std::string &account) {
   std::string path = key_path(service, account);
-  if (path.empty())
-    return false;
-  return access(path.c_str(), F_OK) == 0;
+  if (!path.empty() && access(path.c_str(), F_OK) == 0)
+    return true;
+  const std::string legacy = legacy_key_path(service, account);
+  return !legacy.empty() && access(legacy.c_str(), F_OK) == 0;
 }
 
 #elif defined(_WIN32)
 
 // Windows Credential Manager backend. Each (service, account) maps to a
 // generic credential named "<service>/<account>" (e.g.
-// "com.xp_wellys_atc.openai/default"), persisted per-machine. Credential
+// "com.xplane_ifr_atc.openai/default"), persisted per-machine. Credential
 // Manager encrypts the blob via DPAPI under the hood — functionally
 // equivalent to the Keychain's "no plaintext secret on disk" guarantee.
 

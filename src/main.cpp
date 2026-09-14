@@ -1,5 +1,5 @@
 /*
- * xp_wellys_atc - AI-powered ATC voice communication for X-Plane 12
+ * xplane_ifr_atc - AI-powered ATC voice communication for X-Plane 12
  * Copyright (C) 2026 thWelly & Claude (Anthropic)
  *
  * This program is free software: you can redistribute it and/or modify
@@ -138,9 +138,9 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
   XPLMEnableFeature("XPLM_USE_NATIVE_PATHS", 1);
 
 #ifdef XP_WELLYS_ATC_VERSION
-  std::snprintf(name, 256, "Welly's ATC v%s", XP_WELLYS_ATC_VERSION);
+  std::snprintf(name, 256, "IFR AI ATC v%s", XP_WELLYS_ATC_VERSION);
 #else
-  std::snprintf(name, 256, "Welly's ATC");
+  std::snprintf(name, 256, "IFR AI ATC");
 #endif
   std::snprintf(sig, 256, "ch.thWelly.wellys_atc");
   std::snprintf(desc, 256, "AI-powered ATC voice communication for VFR and IFR");
@@ -239,13 +239,13 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
 
   // ATC Panel command (bindable via X-Plane keyboard/joystick settings)
   cmd_atc_panel_ =
-      XPLMCreateCommand("xp_wellys_atc/atc_panel", "Toggle ATC Commands Panel");
+      XPLMCreateCommand("xplane_ifr_atc/atc_panel", "Toggle ATC Commands Panel");
   XPLMRegisterCommandHandler(cmd_atc_panel_, atc_panel_cmd_handler, 1, nullptr);
 
   // Menu
   menu_container_idx =
-      XPLMAppendMenuItem(XPLMFindPluginsMenu(), "Welly's ATC", nullptr, 0);
-  menu_id = XPLMCreateMenu("Welly's ATC", XPLMFindPluginsMenu(),
+      XPLMAppendMenuItem(XPLMFindPluginsMenu(), "IFR AI ATC", nullptr, 0);
+  menu_id = XPLMCreateMenu("IFR AI ATC", XPLMFindPluginsMenu(),
                            menu_container_idx, menu_handler, nullptr);
   XPLMAppendMenuItem(menu_id, "Open / Close", nullptr, 0);
   // NOLINTBEGIN(performance-no-int-to-ptr)

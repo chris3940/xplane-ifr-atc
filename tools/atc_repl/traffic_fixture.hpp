@@ -1,5 +1,5 @@
 /*
- * xp_wellys_atc - headless CLI shared with Catch2 tests.
+ * xplane_ifr_atc - headless CLI shared with Catch2 tests.
  *
  * Loads a deterministic `TrafficContext` fixture from disk. Recomputes
  * derived fields (bearing, clock, distance, alt_diff) via the

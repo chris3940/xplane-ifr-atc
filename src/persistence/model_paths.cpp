@@ -1,5 +1,5 @@
 /*
- * xp_wellys_atc - AI-powered ATC voice communication for X-Plane 12
+ * xplane_ifr_atc - AI-powered ATC voice communication for X-Plane 12
  * Copyright (C) 2026 thWelly & Claude (Anthropic)
  *
  * Licensed under the GNU GPL-3.0-or-later. See LICENSE.
@@ -85,7 +85,7 @@ void init() {
   XPLMGetPluginInfo(XPLMGetMyID(), nullptr, raw, nullptr, nullptr);
   std::string xpl_path = normalise_path(raw);
 
-  // .../plugins/xp_wellys_atc/mac_x64/xp_wellys_atc.xpl
+  // .../plugins/xplane_ifr_atc/mac_x64/xplane_ifr_atc.xpl
   //   ^ plugin_root              ^ platform_dir   ^ filename
   // Strip the filename, then strip the platform dir. Windows native
   // paths use backslashes (and win_x64/), so accept either separator.
@@ -108,7 +108,7 @@ void init() {
   // packaging error, not user state, and silently creating an empty
   // dir would mask that.
 
-  XPLMDebugString("[xp_wellys_atc] Plugin root resolved\n");
+  XPLMDebugString("[xplane_ifr_atc] Plugin root resolved\n");
 }
 
 const std::string &plugin_root() {

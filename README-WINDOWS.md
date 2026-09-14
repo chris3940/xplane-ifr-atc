@@ -1,4 +1,4 @@
-# xp_wellys_atc — Windows Port
+# xplane_ifr_atc — Windows Port
 
 Windows 10 / 11 support for [xplane-ifr-atc](README.md).
 
@@ -48,24 +48,24 @@ make ci-remote      # push the branch + trigger the Windows build
 # …wait for the run to go green…
 make win-artifact   # downloads the drop-in folder into dist-win/
 ```
-`make win-artifact` fetches the `xp_wellys_atc-win` artifact into
-`dist-win/xp_wellys_atc/`.
+`make win-artifact` fetches the `xplane_ifr_atc-win` artifact into
+`dist-win/xplane_ifr_atc/`.
 
 **B. Download from the GitHub Actions run** directly: open the workflow
-run in the browser and download the **`xp_wellys_atc-win`** artifact, or
+run in the browser and download the **`xplane_ifr_atc-win`** artifact, or
 grab the combined release ZIP from a tagged release (it carries the
 `win_x64/` slice alongside `mac_x64/` and `lin_x64/`).
 
-Then copy the `xp_wellys_atc/` folder into your X-Plane plugins directory:
+Then copy the `xplane_ifr_atc/` folder into your X-Plane plugins directory:
 ```
 X-Plane 12\Resources\plugins\
 ```
 
 Plugin directory layout after extraction:
 ```
-X-Plane 12\Resources\plugins\xp_wellys_atc\
+X-Plane 12\Resources\plugins\xplane_ifr_atc\
 ├── win_x64\
-│   └── xp_wellys_atc.xpl          (self-contained — libcurl linked statically)
+│   └── xplane_ifr_atc.xpl          (self-contained — libcurl linked statically)
 └── data\
     ├── settings.json
     ├── models_catalog.json
@@ -92,7 +92,7 @@ build and download the artifact:
 
 ```bash
 make ci-remote      # push current branch + dispatch the build workflow
-make win-artifact   # download xp_wellys_atc-win -> dist-win/
+make win-artifact   # download xplane_ifr_atc-win -> dist-win/
 ```
 
 The CI configures with local inference off:
@@ -103,7 +103,7 @@ cmake -B build-win -G Ninja \
   -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded \
   -DXPWELLYS_USE_LOCAL_INFERENCE=OFF \
   -DBUILD_TESTS=OFF
-cmake --build build-win --config Release --target xp_wellys_atc
+cmake --build build-win --config Release --target xplane_ifr_atc
 ```
 
 ### Native build on a Windows dev machine
@@ -129,11 +129,11 @@ cmake -B build-win -G Ninja `
   -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded `
   -DXPWELLYS_USE_LOCAL_INFERENCE=OFF `
   -DBUILD_TESTS=OFF
-cmake --build build-win --config Release --target xp_wellys_atc
+cmake --build build-win --config Release --target xplane_ifr_atc
 ```
 
-The result is `build-win\xp_wellys_atc.xpl`. Copy it into
-`…\plugins\xp_wellys_atc\win_x64\` next to a copy of the repo's `data\`
+The result is `build-win\xplane_ifr_atc.xpl`. Copy it into
+`…\plugins\xplane_ifr_atc\win_x64\` next to a copy of the repo's `data\`
 folder.
 
 > The X-Plane SDK's Windows import libs (`XPLM_64.lib`, `XPWidgets_64.lib`)
@@ -150,8 +150,8 @@ files. On Windows, keys are stored in the **Windows Credential Manager**
 
 ```
 Control Panel → Credential Manager → Windows Credentials
-├── com.xp_wellys_atc.openai/default
-└── com.xp_wellys_atc.mistral/default
+├── com.xplane_ifr_atc.openai/default
+└── com.xplane_ifr_atc.mistral/default
 ```
 
 The two backends use separate entries, so switching modes never requires

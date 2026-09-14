@@ -1,5 +1,5 @@
 /*
- * xp_wellys_atc - AI-powered ATC voice communication for X-Plane 12
+ * xplane_ifr_atc - AI-powered ATC voice communication for X-Plane 12
  * Copyright (C) 2026 thWelly & Claude (Anthropic)
  *
  * This program is free software: you can redistribute it and/or modify
@@ -88,7 +88,7 @@ std::vector<uint8_t> build_wav(const std::vector<int16_t> &pcm,
 void init() {
   input_ = audio::make_audio_input();
   if (!input_) {
-    XPLMDebugString("[xp_wellys_atc] Warning: audio recorder not supported on "
+    XPLMDebugString("[xplane_ifr_atc] Warning: audio recorder not supported on "
                     "this platform\n");
     return;
   }

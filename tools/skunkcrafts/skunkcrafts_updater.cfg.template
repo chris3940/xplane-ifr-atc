@@ -3,5 +3,5 @@ liveries|false
 module|https://raw.githubusercontent.com/chris3940/xplane-ifr-atc/refs/heads/release/
 version|@VERSION@
 disabled|@DISABLED@
-name|IFR ATC for X-Plane 12
+name|IFR AI ATC
 locked|false

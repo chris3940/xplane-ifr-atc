@@ -1,6 +1,6 @@
 # What's new in 4.4 — IFR
 
-*xp_wellys_atc — IFR extensions by C. Potter, on top of upstream's VFR plugin
+*xplane_ifr_atc — IFR extensions by C. Potter, on top of upstream's VFR plugin
 for X-Plane 12.*
 
 **Compared against 4.3.1, the last public release.** 183 commits, ~20 000 lines.

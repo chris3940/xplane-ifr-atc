@@ -1,5 +1,5 @@
 /*
- * xp_wellys_atc - headless IFR test CLI
+ * xplane_ifr_atc - headless IFR test CLI
  * Copyright (C) 2026 thWelly & Claude (Anthropic)
  * Copyright (C) 2026 Christopher P. Potter (Linux port + IFR extensions)
  *
@@ -21,6 +21,7 @@
  * IFR approach sequence can be simulated without X-Plane running.
  */
 
+#include <fstream>
 #include <map>
 #include "ifr_repl.hpp"
 
@@ -159,6 +160,32 @@ static xplane_context::XPlaneContext lfmn_context(const std::string &cifp_dir) {
   return ctx;
 }
 
+
+// THE OVERLAYS LIVE IN THE INSTALLED PLUGIN, WHOSE FOLDER WAS RENAMED.
+//
+// The harness reads airport+.json and airspace+.txt from the installed plugin
+// so a replay exercises exactly the data the deployed plugin sees. When the
+// plugin was renamed xp_wellys_atc -> xplane_ifr_atc, that path moved while
+// every existing installation kept the old folder, and the replays silently
+// lost the airspace overlay: replay-join failed three runs out of three, with
+// the aircraft held at FL110 through the whole arrival because no sector owned
+// it. The new name is tried first, the old one second. [C. P. Potter]
+static std::string installed_resource(const std::string &home,
+                                      const char *filename) {
+  const char *kFolders[] = {"xplane_ifr_atc", "xp_wellys_atc"};
+  std::string first;
+  for (const char *folder : kFolders) {
+    std::string p = home + "/X-Plane 12/Resources/plugins/" + folder +
+                    "/Resources/" + filename;
+    if (first.empty())
+      first = p;
+    std::ifstream probe(p);
+    if (probe.good())
+      return p;
+  }
+  return first; // none present -- report the canonical path
+}
+
 int main(int argc, char **argv) {
   // Init engine modules (same order as atc_repl).
   atc_templates::init();
@@ -174,8 +201,7 @@ int main(int argc, char **argv) {
     std::string aj;
     if (const char *v = std::getenv("XP_AIRPORT_OVERRIDES")) aj = v;
     else if (const char *home = std::getenv("HOME"))
-      aj = std::string(home) +
-           "/X-Plane 12/Resources/plugins/xp_wellys_atc/Resources/airport+.json";
+      aj = installed_resource(home, "airport+.json");
     airport_overrides::init(aj);
     std::fprintf(stderr, "airport_overrides: %s\n", aj.c_str());
   }
@@ -197,8 +223,7 @@ int main(int argc, char **argv) {
     std::string ov;
     if (const char *v = std::getenv("XP_AIRSPACE_OVERLAY")) ov = v;
     else if (const char *home = std::getenv("HOME"))
-      ov = std::string(home) +
-           "/X-Plane 12/Resources/plugins/xp_wellys_atc/Resources/airspace+.txt";
+      ov = installed_resource(home, "airspace+.txt");
     if (!ap.empty()) {
       openair_db::init(ap, ov); // async loader thread
       for (int i = 0; i < 300 && !openair_db::ready(); ++i)

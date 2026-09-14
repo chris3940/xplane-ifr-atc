@@ -1,5 +1,5 @@
 /*
- * xp_wellys_atc - headless CLI
+ * xplane_ifr_atc - headless CLI
  *
  * REPL command dispatcher. Context lives in xplane_context::g_cli_ctx
  * (same as the scenario runner); every command reads/writes it directly

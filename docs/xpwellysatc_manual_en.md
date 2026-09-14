@@ -1,8 +1,8 @@
-# xp_wellys_atc — User Manual
+# xplane_ifr_atc — User Manual
 
 ## 1. Introduction
 
-**xp_wellys_atc** is an AI-powered ATC voice communication plugin for X-Plane 12 on macOS. It enables realistic VFR radio communication with virtual Air Traffic Control using your own voice.
+**xplane_ifr_atc** is an AI-powered ATC voice communication plugin for X-Plane 12 on macOS. It enables realistic VFR radio communication with virtual Air Traffic Control using your own voice.
 
 ### How It Works
 
@@ -89,7 +89,7 @@ Changing the region in the UI triggers a hot-reload of all three files without r
 
 PTT can be bound via the X-Plane command system:
 
-- **X-Plane Command:** `xp_wellys_atc/ptt`
+- **X-Plane Command:** `xplane_ifr_atc/ptt`
 - Bind this command to any key or joystick button in X-Plane's keyboard/joystick settings
 - The `ptt_key_vk` and `ptt_joystick_button` settings in `settings.json` provide an alternative direct binding
 

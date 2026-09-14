@@ -5,7 +5,7 @@
 
 set(CATCH2_DIR ${CMAKE_SOURCE_DIR}/vendor/catch2)
 
-add_executable(xp_wellys_atc_tests
+add_executable(xplane_ifr_atc_tests
     $<TARGET_OBJECTS:xp_atc_engine>
     ${CMAKE_SOURCE_DIR}/tools/atc_repl/settings_stub.cpp
     ${CMAKE_SOURCE_DIR}/tools/atc_repl/xplane_context_stub.cpp
@@ -60,48 +60,48 @@ add_executable(xp_wellys_atc_tests
     test_sector_picker.cpp
 )
 
-target_include_directories(xp_wellys_atc_tests PRIVATE
+target_include_directories(xplane_ifr_atc_tests PRIVATE
     ${CATCH2_DIR}
     ${CMAKE_SOURCE_DIR}/src
     ${CMAKE_SOURCE_DIR}/vendor
     ${CMAKE_SOURCE_DIR}/tools/atc_repl
 )
 
-target_compile_definitions(xp_wellys_atc_tests PRIVATE
+target_compile_definitions(xplane_ifr_atc_tests PRIVATE
     XP_WELLYS_ATC_TEST_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
     # Audit-logging source-level invariant test reads on-disk
     # backend TUs and asserts tag separation. Needs the repo root.
     XP_WELLYS_ATC_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
 )
 
-target_link_libraries(xp_wellys_atc_tests PRIVATE CURL::libcurl)
+target_link_libraries(xplane_ifr_atc_tests PRIVATE CURL::libcurl)
 
 if(APPLE)
-    target_compile_options(xp_wellys_atc_tests PRIVATE
+    target_compile_options(xplane_ifr_atc_tests PRIVATE
         -Wall -Wextra -Wno-unused-parameter
     )
     # Security.framework is needed by persistence/keychain.cpp.
-    target_link_libraries(xp_wellys_atc_tests PRIVATE "-framework Security"
+    target_link_libraries(xplane_ifr_atc_tests PRIVATE "-framework Security"
                                                       "-framework CoreFoundation")
     # Inherit OSX_ARCHITECTURES from the top-level project so the architectures
     # of the reused xp_atc_engine objects match the test executable.
 endif()
 if(UNIX AND NOT APPLE)
-    target_compile_options(xp_wellys_atc_tests PRIVATE
+    target_compile_options(xplane_ifr_atc_tests PRIVATE
         -Wall -Wextra -Wno-unused-parameter
     )
     # OpenSSL::Crypto is needed by model_manifest.cpp (SHA256 on Linux).
     # Already found in the top-level CMakeLists via xp_atc_engine, but
     # we link here explicitly so the test executable resolves the symbol.
-    target_link_libraries(xp_wellys_atc_tests PRIVATE OpenSSL::Crypto)
+    target_link_libraries(xplane_ifr_atc_tests PRIVATE OpenSSL::Crypto)
 endif()
 if(XP_WELLYS_ATC_SANITIZE)
-    target_compile_options(xp_wellys_atc_tests PRIVATE
+    target_compile_options(xplane_ifr_atc_tests PRIVATE
         ${XP_WELLYS_ATC_SANITIZER_FLAGS} -O1 -g
     )
-    target_link_options(xp_wellys_atc_tests PRIVATE ${XP_WELLYS_ATC_SANITIZER_FLAGS})
+    target_link_options(xplane_ifr_atc_tests PRIVATE ${XP_WELLYS_ATC_SANITIZER_FLAGS})
 endif()
 
-set_target_properties(xp_wellys_atc_tests PROPERTIES
+set_target_properties(xplane_ifr_atc_tests PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}
 )

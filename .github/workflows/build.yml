@@ -8,7 +8,7 @@ on:
     tags:
       - 'v*'
   # Manual trigger for on-demand builds of the current branch — used by
-  # `make ci-remote`. Produces the downloadable xp_wellys_atc-win artifact
+  # `make ci-remote`. Produces the downloadable xplane_ifr_atc-win artifact
   # without needing a PR or a release tag.
   workflow_dispatch:
 
@@ -103,20 +103,20 @@ jobs:
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DXPWELLYS_USE_LOCAL_INFERENCE=OFF \
             -DBUILD_TESTS=OFF -Wno-dev
-          cmake --build build-mac-fast --parallel --target xp_wellys_atc
+          cmake --build build-mac-fast --parallel --target xplane_ifr_atc
           ccache --show-stats
 
       - name: Build (universal — arm64 local + x86_64 cloud)
         # Release tags: `make build` configures twice — arm64 with
         # XPWELLYS_USE_LOCAL_INFERENCE=ON (whisper + llama + Piper + cloud) and
         # x86_64 with it OFF (cloud-only) — then lipo's them into one universal
-        # build/xp_wellys_atc.xpl and stages libpiper.dylib +
+        # build/xplane_ifr_atc.xpl and stages libpiper.dylib +
         # libonnxruntime.*.dylib + espeak_ng-install/ next to it. -DRELEASE=ON
         # bakes VERSION.txt into both slices.
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           make build RELEASE_FLAG="-DRELEASE=ON"
-          lipo -info build/xp_wellys_atc.xpl
+          lipo -info build/xplane_ifr_atc.xpl
           ccache --show-stats
 
       - name: Stage macOS slice
@@ -130,20 +130,20 @@ jobs:
           # The arm64 slice resolves libpiper / libonnxruntime via @loader_path;
           # they are arm64-only and untouched by the x86_64 (cloud-only) slice
           # on Intel Macs.
-          cp build/xp_wellys_atc.xpl           "$STAGE/mac_x64/"
+          cp build/xplane_ifr_atc.xpl           "$STAGE/mac_x64/"
           cp build/libpiper.dylib              "$STAGE/mac_x64/"
           cp build/libonnxruntime.1.22.0.dylib "$STAGE/mac_x64/"
           cp build/libonnxruntime.dylib        "$STAGE/mac_x64/"
 
-          for rp in $(otool -l "$STAGE/mac_x64/xp_wellys_atc.xpl" \
+          for rp in $(otool -l "$STAGE/mac_x64/xplane_ifr_atc.xpl" \
                       | awk '/LC_RPATH/{flag=1; next} flag && /path/ {print $2; flag=0}'); do
-            install_name_tool -delete_rpath "$rp" "$STAGE/mac_x64/xp_wellys_atc.xpl" 2>/dev/null || true
+            install_name_tool -delete_rpath "$rp" "$STAGE/mac_x64/xplane_ifr_atc.xpl" 2>/dev/null || true
           done
-          install_name_tool -add_rpath "@loader_path" "$STAGE/mac_x64/xp_wellys_atc.xpl"
+          install_name_tool -add_rpath "@loader_path" "$STAGE/mac_x64/xplane_ifr_atc.xpl"
 
           codesign --force --deep --sign - "$STAGE/mac_x64/libonnxruntime.1.22.0.dylib"
           codesign --force --deep --sign - "$STAGE/mac_x64/libpiper.dylib"
-          codesign --force --deep --sign - "$STAGE/mac_x64/xp_wellys_atc.xpl"
+          codesign --force --deep --sign - "$STAGE/mac_x64/xplane_ifr_atc.xpl"
 
           # espeak-ng-data is plain phoneme/dictionary data — identical on every
           # platform, so the single combined bundle carries one copy (from here).
@@ -194,7 +194,7 @@ jobs:
           cmake -B build -DCMAKE_BUILD_TYPE=Release \
             -DXPWELLYS_USE_LOCAL_INFERENCE=OFF \
             -DBUILD_TESTS=OFF -Wno-dev
-          cmake --build build --parallel --target xp_wellys_atc
+          cmake --build build --parallel --target xplane_ifr_atc
           ccache --show-stats
 
       - name: Stage Linux slice
@@ -205,7 +205,7 @@ jobs:
           mkdir -p "$STAGE/lin_x64"
           # Cloud-only: the .xpl is self-contained (libcurl is a system lib on
           # the target), so no bundled .so files.
-          cp build/xp_wellys_atc.xpl "$STAGE/lin_x64/"
+          cp build/xplane_ifr_atc.xpl "$STAGE/lin_x64/"
 
       - name: Upload Linux slice
         if: startsWith(github.ref, 'refs/tags/v')
@@ -216,11 +216,11 @@ jobs:
           retention-days: 1
 
   # ── Windows slice (windows-latest, cloud-only) ──────────────────────────
-  # Native MSVC build (no cross-compile). Produces win_x64/xp_wellys_atc.xpl:
+  # Native MSVC build (no cross-compile). Produces win_x64/xplane_ifr_atc.xpl:
   # OpenAI + Mistral backends, WASAPI mic capture, Credential Manager secret
   # store. libcurl is linked statically (vcpkg x64-windows-static, Schannel
   # TLS) so the artefact ships zero extra DLLs. Uploads a ready-to-drop plugin
-  # folder (xp_wellys_atc-win) on every run for `make win-artifact`.
+  # folder (xplane_ifr_atc-win) on every run for `make win-artifact`.
   build-windows:
     needs: test
     runs-on: windows-latest
@@ -279,7 +279,7 @@ jobs:
           # Build just the plugin — atc_repl / atc_ifr_repl are dev tools not
           # shipped on Windows, and skipping them keeps the CI focused on the
           # deliverable .xpl.
-          cmake --build build-win --config Release --target xp_wellys_atc
+          cmake --build build-win --config Release --target xplane_ifr_atc
 
       - name: Stage Windows slice
         if: startsWith(github.ref, 'refs/tags/v')
@@ -287,7 +287,7 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           New-Item -ItemType Directory -Force -Path dist/windows/win_x64 | Out-Null
-          Copy-Item build-win/xp_wellys_atc.xpl dist/windows/win_x64/
+          Copy-Item build-win/xplane_ifr_atc.xpl dist/windows/win_x64/
 
       - name: Upload Windows slice
         if: startsWith(github.ref, 'refs/tags/v')
@@ -304,17 +304,17 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $stage = "dist-win/xp_wellys_atc"
+          $stage = "dist-win/xplane_ifr_atc"
           New-Item -ItemType Directory -Force -Path "$stage/win_x64","$stage/data/vrps" | Out-Null
-          Copy-Item build-win/xp_wellys_atc.xpl "$stage/win_x64/"
+          Copy-Item build-win/xplane_ifr_atc.xpl "$stage/win_x64/"
           Copy-Item data/settings.json,data/models_catalog.json,data/atc_prompt_templates.json "$stage/data/"
           Copy-Item -Recurse data/atc_profiles "$stage/data/"
           Copy-Item data/vrps/airport_vrps.json "$stage/data/vrps/"
 
-      - name: Upload drop-in Windows plugin (xp_wellys_atc-win)
+      - name: Upload drop-in Windows plugin (xplane_ifr_atc-win)
         uses: actions/upload-artifact@v4
         with:
-          name: xp_wellys_atc-win
+          name: xplane_ifr_atc-win
           path: dist-win
           retention-days: 7
 
@@ -353,7 +353,7 @@ jobs:
       - name: Assemble combined bundle
         run: |
           set -euo pipefail
-          STAGE=dist/xp_wellys_atc
+          STAGE=dist/xplane_ifr_atc
           mkdir -p "$STAGE/data/vrps"
           mkdir -p "$STAGE/Resources/models"
 
@@ -388,12 +388,12 @@ jobs:
           python3 tools/skunkcrafts/generate.py \
             --tree "$STAGE" --version "${GITHUB_REF_NAME#v}"
 
-          cd dist && zip -r xp_wellys_atc.zip xp_wellys_atc/
+          cd dist && zip -r xplane_ifr_atc.zip xplane_ifr_atc/
 
       - name: Create release with combined asset
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/xp_wellys_atc.zip
+          files: dist/xplane_ifr_atc.zip
           generate_release_notes: true
 
       - name: Publish SkunkCrafts update tree
@@ -408,7 +408,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          STAGE=dist/xp_wellys_atc
+          STAGE=dist/xplane_ifr_atc
           pushd "$STAGE"
           git init -q
           git config user.name  "github-actions[bot]"

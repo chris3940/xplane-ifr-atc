@@ -1,5 +1,5 @@
 /*
- * xp_wellys_atc - AI-powered ATC voice communication for X-Plane 12
+ * xplane_ifr_atc - AI-powered ATC voice communication for X-Plane 12
  * Copyright (C) 2026 thWelly & Claude (Anthropic)
  *
  * This program is free software: you can redistribute it and/or modify
@@ -1248,7 +1248,7 @@ static void parse_apt_file(const std::string &path, AptParseData &d) {
 }
 
 static void build_towered_cache() {
-  XPLMDebugString("[xp_wellys_atc] Building airport cache from apt.dat...\n");
+  XPLMDebugString("[xplane_ifr_atc] Building airport cache from apt.dat...\n");
 
   AptParseData data;
 
@@ -1261,7 +1261,7 @@ static void build_towered_cache() {
     char warn[512];
     std::snprintf(
         warn, sizeof(warn),
-        "[xp_wellys_atc] WARNING: Global apt.dat not found or empty: %s\n",
+        "[xplane_ifr_atc] WARNING: Global apt.dat not found or empty: %s\n",
         global_path.c_str());
     XPLMDebugString(warn);
   }
@@ -1306,7 +1306,7 @@ static void build_towered_cache() {
     char log[256];
     std::snprintf(
         log, sizeof(log),
-        "[xp_wellys_atc] Custom Scenery: %zu airports overridden (freqs), "
+        "[xplane_ifr_atc] Custom Scenery: %zu airports overridden (freqs), "
         "%zu (runways)\n",
         custom.freqs.size(), custom.runways.size());
     XPLMDebugString(log);
@@ -1336,7 +1336,7 @@ static void build_towered_cache() {
 
   char log[256];
   std::snprintf(log, sizeof(log),
-                "[xp_wellys_atc] Airport cache ready: %zu with freqs (%zu "
+                "[xplane_ifr_atc] Airport cache ready: %zu with freqs (%zu "
                 "towered, %zu ATIS), %zu with runway data\n",
                 freq_cache_.size(), towered_count, atis_count,
                 runway_cache_.size());
@@ -1374,7 +1374,7 @@ void init() {
   {
     char b[96];
     std::snprintf(b, sizeof(b),
-                  "[xp_wellys_atc] [dbg acf] datarefs found: size_x=%d en_type=%d\n",
+                  "[xplane_ifr_atc] [dbg acf] datarefs found: size_x=%d en_type=%d\n",
                   dr_acf_size_x != nullptr, dr_acf_en_type != nullptr);
     XPLMDebugString(b);
   }
@@ -1637,7 +1637,7 @@ void update() {
           char dbg[64];
           std::snprintf(
               dbg, sizeof(dbg),
-              "[xp_wellys_atc][DEBUG] ifr_destination=%s fms_count=%d\n",
+              "[xplane_ifr_atc][DEBUG] ifr_destination=%s fms_count=%d\n",
               dest.c_str(), fms_count);
           XPLMDebugString(dbg);
         }
@@ -1656,7 +1656,7 @@ void update() {
       ctx.ifr_departure_icao = ctx.nearest_airport_id;
       char dbg[96];
       std::snprintf(dbg, sizeof(dbg),
-                    "[xp_wellys_atc] IFR departure field latched: %s\n",
+                    "[xplane_ifr_atc] IFR departure field latched: %s\n",
                     ctx.ifr_departure_icao.c_str());
       XPLMDebugString(dbg);
     }
@@ -1738,7 +1738,7 @@ void update() {
                                               ctx.ifr_sid, dep_rwy)) {
       char msg[256];
       std::snprintf(msg, sizeof(msg),
-                    "[xp_wellys_atc] CIFP: SimBrief SID %s rejected -- "
+                    "[xplane_ifr_atc] CIFP: SimBrief SID %s rejected -- "
                     "not in CIFP for %s RW%s\n",
                     ctx.ifr_sid.c_str(), dep_icao.c_str(), dep_rwy.c_str());
       XPLMDebugString(msg);
@@ -1813,7 +1813,7 @@ void update() {
         float reg_pas = dr_barometer ? XPLMGetDataf(dr_barometer) : 0.0f;
         char dbuf[256];
         std::snprintf(dbuf, sizeof(dbuf),
-            "[xp_wellys_atc][DEBUG] QNH fallback (no METAR): "
+            "[xplane_ifr_atc][DEBUG] QNH fallback (no METAR): "
             "local_pressure=%.1f Pa (%d hPa / %.3f inHg), "
             "region=%.1f Pa (%d hPa)\n",
             pas, ctx.qnh_hpa, ctx.qnh_inhg,
@@ -1972,7 +1972,7 @@ void update() {
           last_logged = key;
           char flog[192];
           std::snprintf(flog, sizeof(flog),
-                        "[xp_wellys_atc] Frequency %.3f classified %s from "
+                        "[xplane_ifr_atc] Frequency %.3f classified %s from "
                         "airport+.json (%s %s)\n",
                         static_cast<double>(active_freq), role.c_str(),
                         icao.c_str(), nm.c_str());
@@ -2071,7 +2071,7 @@ void update() {
           if (!cached_match_id.empty()) {
             char mlog[256];
             std::snprintf(mlog, sizeof(mlog),
-                          "[xp_wellys_atc] Frequency match: %s (active COM "
+                          "[xplane_ifr_atc] Frequency match: %s (active COM "
                           "%u kHz) - switching active airport from %s\n",
                           cached_match_id.c_str(), com_khz,
                           ctx.geometric_nearest_id.c_str());
@@ -2168,7 +2168,7 @@ void update() {
             if (ctx.nearest_airport_id != dest_icao) {
               char dlog[192];
               std::snprintf(dlog, sizeof(dlog),
-                            "[xp_wellys_atc] Arrival: active airport -> %s "
+                            "[xplane_ifr_atc] Arrival: active airport -> %s "
                             "(destination, %.0f NM) instead of %s\n",
                             dest_icao.c_str(), d,
                             ctx.nearest_airport_id.c_str());
@@ -2383,7 +2383,7 @@ void update() {
               if (settings::debug_logging()) {
                 char dbuf[288];
                 std::snprintf(dbuf, sizeof(dbuf),
-                  "[xp_wellys_atc][DEBUG] METAR QNH %s: %d hPa (%.100s)\n",
+                  "[xplane_ifr_atc][DEBUG] METAR QNH %s: %d hPa (%.100s)\n",
                   s_metar_airport.c_str(), q, metar_buf.buffer);
                 XPLMDebugString(dbuf);
               }
@@ -2461,7 +2461,7 @@ void update() {
                     char msg[128];
                     std::snprintf(
                         msg, sizeof(msg),
-                        "[xp_wellys_atc] Custom Scenery transition_alt "
+                        "[xplane_ifr_atc] Custom Scenery transition_alt "
                         "%s: %d ft\n",
                         ta_icao_lazy.c_str(), alt);
                     XPLMDebugString(msg);
@@ -2497,7 +2497,7 @@ void update() {
         char dbg[256];
         std::snprintf(
             dbg, sizeof(dbg),
-            "[xp_wellys_atc][DEBUG] COM%d: %.3f MHz -> %s | Airport: %s "
+            "[xplane_ifr_atc][DEBUG] COM%d: %.3f MHz -> %s | Airport: %s "
             "(%zu freqs, ATIS=%.3f, tower_only=%d)\n",
             ctx.active_com, active_freq,
             frequency_type_name(ctx.frequency_type),
@@ -2529,7 +2529,7 @@ void lock_airport(const std::string &icao) {
   // Apply immediately so ATC logic doesn't lag up to 1 s behind the click.
   populate_ctx_from_cache(icao, ctx.latitude, ctx.longitude);
   char log[128];
-  std::snprintf(log, sizeof(log), "[xp_wellys_atc] Airport lock: %s\n",
+  std::snprintf(log, sizeof(log), "[xplane_ifr_atc] Airport lock: %s\n",
                 icao.c_str());
   XPLMDebugString(log);
 }
@@ -2538,7 +2538,7 @@ void unlock_airport() {
   if (locked_airport_id_.empty())
     return;
   char log[128];
-  std::snprintf(log, sizeof(log), "[xp_wellys_atc] Airport unlock (was %s)\n",
+  std::snprintf(log, sizeof(log), "[xplane_ifr_atc] Airport unlock (was %s)\n",
                 locked_airport_id_.c_str());
   XPLMDebugString(log);
   locked_airport_id_.clear();
@@ -2676,7 +2676,7 @@ void set_standby_freq(uint32_t freq_khz) {
     if (settings::debug_logging()) {
       char dbg[128];
       std::snprintf(dbg, sizeof(dbg),
-                    "[xp_wellys_atc][DEBUG] Set COM%d standby to %u "
+                    "[xplane_ifr_atc][DEBUG] Set COM%d standby to %u "
                     "(%.3f MHz)\n",
                     ctx.active_com, freq_khz,
                     static_cast<float>(freq_khz) / 1000.0f);

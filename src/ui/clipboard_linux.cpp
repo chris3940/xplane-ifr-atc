@@ -1,5 +1,5 @@
 /*
- * xp_wellys_atc - AI-powered ATC voice communication for X-Plane 12
+ * xplane_ifr_atc - AI-powered ATC voice communication for X-Plane 12
  * Copyright (C) 2026 thWelly & Claude (Anthropic)
  * Copyright (C) 2026 Christopher P. Potter (Linux port + IFR extensions)
  *
@@ -41,7 +41,7 @@ std::string read_system_text() {
       const char *pkg = use_wayland ? "wl-clipboard" : "xclip";
       char msg[256];
       std::snprintf(msg, sizeof(msg),
-                    "[xp_wellys_atc] [Paste] unavailable: %s not found. "
+                    "[xplane_ifr_atc] [Paste] unavailable: %s not found. "
                     "Install with: sudo apt install %s\n",
                     pkg, pkg);
       XPLMDebugString(msg);

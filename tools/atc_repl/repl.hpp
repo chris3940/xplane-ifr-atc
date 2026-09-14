@@ -1,5 +1,5 @@
 /*
- * xp_wellys_atc - headless CLI
+ * xplane_ifr_atc - headless CLI
  *
  * Interactive REPL. Loads an initial context (scenario or default) and
  * dispatches commands: say/set/state/reset/load/help/quit. No readline,

@@ -1,5 +1,5 @@
 /*
- * xp_wellys_atc - headless IFR test CLI
+ * xplane_ifr_atc - headless IFR test CLI
  * Copyright (C) 2026 thWelly & Claude (Anthropic)
  * Copyright (C) 2026 Christopher P. Potter (Linux port + IFR extensions)
  *

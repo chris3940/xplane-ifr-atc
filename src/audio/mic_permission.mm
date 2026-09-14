@@ -1,5 +1,5 @@
 /*
- * xp_wellys_atc - AI-powered ATC voice communication for X-Plane 12
+ * xplane_ifr_atc - AI-powered ATC voice communication for X-Plane 12
  * Copyright (C) 2026 thWelly & Claude (Anthropic)
  *
  * This program is free software: you can redistribute it and/or modify
@@ -30,22 +30,22 @@ bool check_and_request() {
 
   switch (status) {
   case AVAuthorizationStatusAuthorized:
-    XPLMDebugString("[xp_wellys_atc] Microphone permission: Authorized\n");
+    XPLMDebugString("[xplane_ifr_atc] Microphone permission: Authorized\n");
     return true;
 
   case AVAuthorizationStatusNotDetermined:
     XPLMDebugString(
-        "[xp_wellys_atc] Microphone permission: Not determined - requesting "
+        "[xplane_ifr_atc] Microphone permission: Not determined - requesting "
         "access (restart X-Plane after granting)\n");
     [AVCaptureDevice requestAccessForMediaType:AVMediaTypeAudio
                              completionHandler:^(BOOL granted) {
                                if (granted) {
                                  XPLMDebugString(
-                                     "[xp_wellys_atc] Microphone permission "
+                                     "[xplane_ifr_atc] Microphone permission "
                                      "granted - please restart X-Plane\n");
                                } else {
                                  XPLMDebugString(
-                                     "[xp_wellys_atc] Microphone permission "
+                                     "[xplane_ifr_atc] Microphone permission "
                                      "denied by user\n");
                                }
                              }];
@@ -53,13 +53,13 @@ bool check_and_request() {
 
   case AVAuthorizationStatusDenied:
     XPLMDebugString(
-        "[xp_wellys_atc] ERROR: Microphone permission DENIED. Enable in: "
+        "[xplane_ifr_atc] ERROR: Microphone permission DENIED. Enable in: "
         "System Settings > Privacy & Security > Microphone > X-Plane\n");
     return false;
 
   case AVAuthorizationStatusRestricted:
     XPLMDebugString(
-        "[xp_wellys_atc] ERROR: Microphone access restricted by policy\n");
+        "[xplane_ifr_atc] ERROR: Microphone access restricted by policy\n");
     return false;
 
   default:

@@ -91,7 +91,7 @@ Start-up to shutdown, on the radio, without touching the keyboard.
 2. Start X-Plane and open *Plugins → Welly's ATC*.
 3. In **Settings**, pick a backend and paste its API key, then **Save Key**.
    Use the `[Paste]` button — Ctrl+V is unreliable inside X-Plane.
-4. Bind push-to-talk: *Settings → Keyboard*, search `xp_wellys_atc/ptt`.
+4. Bind push-to-talk: *Settings → Keyboard*, search `xplane_ifr_atc/ptt`.
 
 Load your flight plan, tune the clearance frequency, and ask for your clearance.
 

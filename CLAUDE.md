@@ -7,7 +7,7 @@ Read this file completely before doing anything else.
 
 ## Project Overview
 
-**xp_wellys_atc** (repo `xplane-ifr-atc`) is a C++17 X-Plane 12 plugin for
+**xplane_ifr_atc** (repo `xplane-ifr-atc`) is a C++17 X-Plane 12 plugin for
 **macOS 13.3+** that provides AI-powered ATC voice communication for VFR
 flight simulation. Ships as a **universal binary** (`arm64 + x86_64`).
 
@@ -24,12 +24,12 @@ flight simulation. Ships as a **universal binary** (`arm64 + x86_64`).
 - **OpenAI Cloud** (any Mac, BYO API key): Whisper API (STT) + Chat
   Completions `gpt-4o-mini` JSON-mode (LM) + TTS API (TTS, six voices).
   API key stored in the macOS Keychain via `Security.framework` under
-  service `com.xp_wellys_atc.openai`, never in `settings.json`.
+  service `com.xplane_ifr_atc.openai`, never in `settings.json`.
 - **Mistral Cloud** (any Mac, BYO API key): Voxtral STT
   (`voxtral-mini-2507`) + Mistral Chat Completions
   (`mistral-small-latest`, JSON-mode) + Voxtral TTS
   (`voxtral-mini-tts-2603`, 30 preset voices across GB/US/FR speakers).
-  Separate Keychain entry `com.xp_wellys_atc.mistral` so the OpenAI key
+  Separate Keychain entry `com.xplane_ifr_atc.mistral` so the OpenAI key
   (if any) stays untouched.
 
 The `x86_64` slice has **no** local backends compiled in; **OpenAI** or
@@ -51,7 +51,7 @@ into the bundled `libpiper.dylib` used by the `arm64` slice).
 
 ```bash
 make setup     # X-Plane SDK, Dear ImGui, nlohmann/json, Catch2, spike submodules
-make build     # Universal Release build → build/xp_wellys_atc.xpl (arm64+x86_64 lipo'd)
+make build     # Universal Release build → build/xplane_ifr_atc.xpl (arm64+x86_64 lipo'd)
 make install   # Code-sign + install to X-Plane plugins directory
 make all       # clean + format + build + lint + test (full local CI)
 make repl      # headless atc_repl tool (no X-Plane / no audio / no models)
@@ -62,7 +62,7 @@ make sanitize  # ASan + UBSan build of engine OBJECT lib + atc_repl + tests
 `make build` always produces the universal binary: CMake runs twice —
 arm64 with `XPWELLYS_USE_LOCAL_INFERENCE=ON` (build-arm64/), x86_64 with
 the same flag `OFF` (build-x86_64/) — and `lipo`-merges the two `.xpl`s
-into `build/xp_wellys_atc.xpl`. The arm64 slice's `libpiper.dylib` and
+into `build/xplane_ifr_atc.xpl`. The arm64 slice's `libpiper.dylib` and
 `libonnxruntime.{1.22.0,}.dylib` are staged next to the lipo'd binary
 so `make install` finds them. `make release-build` is the same build
 with `-DRELEASE=ON` passed through (used by the GitHub Actions tag
@@ -81,7 +81,7 @@ the live plugin.
   compiled and linked. Turn `OFF` for the x86_64 slice; the resulting
   binary has zero local-inference code.
 - Toolchain: Homebrew LLVM (`/opt/homebrew/opt/llvm`), `ccache` auto-detected
-- Output: `build/xp_wellys_atc.xpl`; on the arm64 slice also staged
+- Output: `build/xplane_ifr_atc.xpl`; on the arm64 slice also staged
   `libpiper.dylib` + `libonnxruntime.{1.22.0,}.dylib` next to the `.xpl`,
   resolved at runtime via `@loader_path` rpath. The x86_64 slice has
   none of these dylibs — it is a much smaller artifact.
@@ -277,14 +277,14 @@ and will be dropped later), `start_mode`,
 lives in `settings.json`** — only the flags `api_key_saved` and
 `mistral_api_key_saved` are persisted; the actual secrets sit in the
 macOS Keychain under two separate services
-(`com.xp_wellys_atc.openai` and `com.xp_wellys_atc.mistral`, both with
+(`com.xplane_ifr_atc.openai` and `com.xplane_ifr_atc.mistral`, both with
 account `default`) via `persistence/keychain`.
 
 **`keychain`** — Plugin-only. Wraps macOS `Security.framework`
 (`SecItemAdd`, `SecItemCopyMatching`, `SecItemDelete`) as a generic
 `(service, account) → secret` interface. Used twice: once for the
-OpenAI key (`com.xp_wellys_atc.openai`) and once for the Mistral key
-(`com.xp_wellys_atc.mistral`), so the two coexist and switching modes
+OpenAI key (`com.xplane_ifr_atc.openai`) and once for the Mistral key
+(`com.xplane_ifr_atc.mistral`), so the two coexist and switching modes
 never requires re-pasting. Logs only the last 4 characters of the key
 (`sk-...ABCD` for OpenAI, `...ABCD` for Mistral — no `sk-` prefix
 there); a full key value must never appear in `Log.txt`.
@@ -299,7 +299,7 @@ after editing the JSON. New OpenAI/Mistral model slugs and new Piper
 voices land here, not in C++.
 
 **`ptt_input`** — Detects PTT activation via the X-Plane command
-`xp_wellys_atc/ptt`. Notifies `atc_session` on press/release.
+`xplane_ifr_atc/ptt`. Notifies `atc_session` on press/release.
 
 **`audio_recorder`** — Core Audio `AudioUnit` (`kAudioUnitSubType_HALOutput`)
 captures mic at 16 kHz mono 16-bit PCM into `std::vector<int16_t>`. On PTT
@@ -584,14 +584,14 @@ status; the X-Plane main thread is never blocked.
 - **OpenAI Cloud** (both slices): `whisper-1` → `gpt-4o-mini` (JSON
   mode) → `tts-1`. Latency typically 2–3 s warm. Voices selectable
   per role (`atis` / `tower` / `ground`); `onyx` is closest to real
-  ATC. API key in Keychain under `com.xp_wellys_atc.openai`, last 4
+  ATC. API key in Keychain under `com.xplane_ifr_atc.openai`, last 4
   chars logged for audit.
 - **Mistral Cloud** (both slices): `voxtral-mini-2507` →
   `mistral-small-latest` (JSON mode) → `voxtral-mini-tts-2603`.
   Latency typically 2–3 s warm. 30 preset voices across GB/US/FR
   speakers; defaults are `gb_oliver_neutral` (ATIS), `en_paul_confident`
   (Tower), `en_paul_neutral` (Ground). API key in
-  Keychain under `com.xp_wellys_atc.mistral`, last 4 chars logged for
+  Keychain under `com.xplane_ifr_atc.mistral`, last 4 chars logged for
   audit. Note: Voxtral TTS returns a JSON envelope
   `{"audio_data":"<base64 WAV>"}` regardless of `response_format`.
 
@@ -626,7 +626,7 @@ status; the X-Plane main thread is never blocked.
 
   "backend_mode": "local",                  // "local" | "openai" | "mistral"
 
-  // OpenAI key in Keychain @ com.xp_wellys_atc.openai / default
+  // OpenAI key in Keychain @ com.xplane_ifr_atc.openai / default
   "api_key_saved": false,
   "openai_stt_model": "whisper-1",
   "openai_lm_model": "gpt-4o-mini",
@@ -635,7 +635,7 @@ status; the X-Plane main thread is never blocked.
   "openai_tts_voice_tower": "echo",
   "openai_tts_voice_ground": "alloy",
 
-  // Mistral key in Keychain @ com.xp_wellys_atc.mistral / default
+  // Mistral key in Keychain @ com.xplane_ifr_atc.mistral / default
   "mistral_api_key_saved": false,
   "mistral_stt_model": "voxtral-mini-2507",
   "mistral_lm_model": "mistral-small-latest",
@@ -649,10 +649,10 @@ status; the X-Plane main thread is never blocked.
 `settings.json` **is committed** in this repo with sensible defaults and
 contains no secrets in any historical revision. **No API key is ever
 persisted here** — both the OpenAI and Mistral keys live in the macOS
-Keychain under separate services (`com.xp_wellys_atc.openai` and
-`com.xp_wellys_atc.mistral`, account `default`) and are managed via the
+Keychain under separate services (`com.xplane_ifr_atc.openai` and
+`com.xplane_ifr_atc.mistral`, account `default`) and are managed via the
 Settings tab's `[Paste]` / `Save Key` / `Delete Key` buttons. Push-to-Talk
-is bound via the X-Plane command `xp_wellys_atc/ptt` (keyboard or
+is bound via the X-Plane command `xplane_ifr_atc/ptt` (keyboard or
 joystick).
 
 The model and voice dropdowns in the Settings tab are populated from

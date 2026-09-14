@@ -2,9 +2,9 @@ cmake_minimum_required(VERSION 3.26)
 # Objective-C++ is only available on macOS (for .mm sources).
 # Detect before project() to avoid requesting it on Linux.
 if(APPLE)
-    project(xp_wellys_atc CXX OBJCXX)
+    project(xplane_ifr_atc CXX OBJCXX)
 else()
-    project(xp_wellys_atc CXX)
+    project(xplane_ifr_atc CXX)
 endif()
 
 set(CMAKE_CXX_STANDARD 17)
@@ -29,7 +29,7 @@ option(XPWELLYS_USE_LOCAL_INFERENCE
 # ── Sanitizer build (ASan + UBSan) ───────────────────────────────────────────
 # When ON, instruments the SDK-free engine OBJECT lib + atc_repl + Catch2
 # tests with AddressSanitizer + UndefinedBehaviorSanitizer. The plugin
-# module (`xp_wellys_atc.xpl`) and vendored libs (whisper/llama/piper/
+# module (`xplane_ifr_atc.xpl`) and vendored libs (whisper/llama/piper/
 # ggml/imgui) are deliberately NOT instrumented — ASan inside the X-Plane
 # process is fragile on macOS ARM64, and those vendor trees aren't built
 # clean enough for sanitizers anyway.
@@ -289,7 +289,7 @@ elseif(WIN32)
 endif()
 
 # ── Plugin MODULE (Engine + X-Plane-spezifisch) ──────────────────────────────
-add_library(xp_wellys_atc MODULE
+add_library(xplane_ifr_atc MODULE
     $<TARGET_OBJECTS:xp_atc_engine>
     src/main.cpp
     src/atc/atc_session.cpp
@@ -343,7 +343,7 @@ if(XPWELLYS_USE_LOCAL_INFERENCE)
     # transitively. Static libs come from the spike submodules added
     # above. In the OpenAI-only build these TUs are not compiled at
     # all (and the loader is built without their includes).
-    target_sources(xp_wellys_atc PRIVATE
+    target_sources(xplane_ifr_atc PRIVATE
         src/backends/whisper_stt.cpp
         src/backends/llama_lm.cpp
         src/backends/piper_tts.cpp
@@ -356,20 +356,20 @@ endif()
 # audio_recorder.cpp itself stays unconditional as the platform-neutral
 # façade.
 if(APPLE)
-    target_sources(xp_wellys_atc PRIVATE
+    target_sources(xplane_ifr_atc PRIVATE
         src/audio/audio_input_coreaudio.cpp
     )
 elseif(UNIX AND NOT APPLE)
-    target_sources(xp_wellys_atc PRIVATE
+    target_sources(xplane_ifr_atc PRIVATE
         src/audio/audio_input_pulseaudio.cpp
     )
 elseif(WIN32)
-    target_sources(xp_wellys_atc PRIVATE
+    target_sources(xplane_ifr_atc PRIVATE
         src/audio/audio_input_wasapi.cpp
     )
 endif()
 
-target_include_directories(xp_wellys_atc PRIVATE
+target_include_directories(xplane_ifr_atc PRIVATE
     ${CMAKE_SOURCE_DIR}/sdk
     ${CMAKE_SOURCE_DIR}/sdk/XPLM
     ${CMAKE_SOURCE_DIR}/sdk/XPWidgets
@@ -380,7 +380,7 @@ target_include_directories(xp_wellys_atc PRIVATE
 )
 
 if(XPWELLYS_USE_LOCAL_INFERENCE)
-    target_include_directories(xp_wellys_atc PRIVATE
+    target_include_directories(xplane_ifr_atc PRIVATE
         # Local inference backends — headers from the spike submodules.
         ${SPIKES_DIR}/spike_whisper/third_party/whisper.cpp/include
         ${SPIKES_DIR}/spike_llama/third_party/llama.cpp/include
@@ -390,19 +390,19 @@ if(XPWELLYS_USE_LOCAL_INFERENCE)
     )
     # Surface the flag to C++ code so loader.cpp can #ifdef the
     # local-only includes + backend instantiation calls.
-    target_compile_definitions(xp_wellys_atc PRIVATE
+    target_compile_definitions(xplane_ifr_atc PRIVATE
         XPWELLYS_USE_LOCAL_INFERENCE=1
     )
 endif()
 
-set_target_properties(xp_wellys_atc PROPERTIES
-    OUTPUT_NAME "xp_wellys_atc"
+set_target_properties(xplane_ifr_atc PROPERTIES
+    OUTPUT_NAME "xplane_ifr_atc"
     SUFFIX      ".xpl"
     PREFIX      ""
 )
 
 if(APPLE)
-    target_compile_definitions(xp_wellys_atc PRIVATE
+    target_compile_definitions(xplane_ifr_atc PRIVATE
         APL=1 IBM=0 LIN=0
         XPLM200=1 XPLM210=1 XPLM300=1 XPLM301=1 XPLM400=1
         XP_WELLYS_ATC_VERSION="${VERSION_STRING}"
@@ -413,13 +413,13 @@ if(APPLE)
         src/main.cpp src/ui/atc_ui.cpp
         PROPERTIES COMPILE_DEFINITIONS "GL_SILENCE_DEPRECATION"
     )
-    target_compile_options(xp_wellys_atc PRIVATE
+    target_compile_options(xplane_ifr_atc PRIVATE
         -Wall -Wextra -Wno-unused-parameter
         -fvisibility=hidden
     )
 
     set(SDK_MAC_LIBS "${CMAKE_SOURCE_DIR}/sdk/Libraries/Mac")
-    target_link_libraries(xp_wellys_atc PRIVATE
+    target_link_libraries(xplane_ifr_atc PRIVATE
         "${SDK_MAC_LIBS}/XPLM.framework/Versions/Current/XPLM"
         "${SDK_MAC_LIBS}/XPWidgets.framework/Versions/Current/XPWidgets"
         "-framework OpenGL"
@@ -440,7 +440,7 @@ if(APPLE)
     )
 
     if(XPWELLYS_USE_LOCAL_INFERENCE)
-        target_link_libraries(xp_wellys_atc PRIVATE
+        target_link_libraries(xplane_ifr_atc PRIVATE
             # Local inference: whisper.cpp + llama.cpp build static
             # and link in directly. Piper is shared (libpiper.dylib)
             # and is resolved at runtime via @loader_path — see rpath
@@ -455,7 +455,7 @@ if(APPLE)
         # the installed bundle finds them via @loader_path (Makefile
         # install target copies libpiper.dylib +
         # libonnxruntime.<ver>.dylib next to the .xpl).
-        set_target_properties(xp_wellys_atc PROPERTIES
+        set_target_properties(xplane_ifr_atc PROPERTIES
             BUILD_WITH_INSTALL_RPATH FALSE
             BUILD_RPATH "${CMAKE_BINARY_DIR};${ONNXRUNTIME_LIB_DIR}"
             INSTALL_RPATH "@loader_path"
@@ -464,32 +464,32 @@ if(APPLE)
         # Stage the runtime dependencies next to the built .xpl so a
         # fresh `cmake --build` produces a directory the install step
         # can copy verbatim.
-        add_custom_command(TARGET xp_wellys_atc POST_BUILD
+        add_custom_command(TARGET xplane_ifr_atc POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 "$<TARGET_FILE:piper>"
                 "${CMAKE_BINARY_DIR}/$<TARGET_FILE_NAME:piper>"
             COMMAND ${CMAKE_COMMAND} -E echo
-                "Staged libpiper next to xp_wellys_atc.xpl"
-            COMMENT "Staging libpiper.dylib alongside xp_wellys_atc.xpl"
+                "Staged libpiper next to xplane_ifr_atc.xpl"
+            COMMENT "Staging libpiper.dylib alongside xplane_ifr_atc.xpl"
         )
         # Copy only the actual onnxruntime dylibs (not pkgconfig + dSYM).
         # The versioned + unversioned (symlink-style) names both need
         # to be present so libpiper's
         # @rpath/libonnxruntime.1.22.0.dylib resolves.
-        add_custom_command(TARGET xp_wellys_atc POST_BUILD
+        add_custom_command(TARGET xplane_ifr_atc POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 "${ONNXRUNTIME_LIB_DIR}/libonnxruntime.1.22.0.dylib"
                 "${CMAKE_BINARY_DIR}/libonnxruntime.1.22.0.dylib"
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 "${ONNXRUNTIME_LIB_DIR}/libonnxruntime.dylib"
                 "${CMAKE_BINARY_DIR}/libonnxruntime.dylib"
-            COMMENT "Staging libonnxruntime dylibs alongside xp_wellys_atc.xpl"
+            COMMENT "Staging libonnxruntime dylibs alongside xplane_ifr_atc.xpl"
         )
     else()
         # OpenAI-only build: no shared dylibs to stage. @loader_path
         # still applies for the install (so future shared libs would
         # be found), but nothing actually resolves through it.
-        set_target_properties(xp_wellys_atc PROPERTIES
+        set_target_properties(xplane_ifr_atc PROPERTIES
             BUILD_WITH_INSTALL_RPATH FALSE
             INSTALL_RPATH "@loader_path"
         )
@@ -501,21 +501,21 @@ if(UNIX AND NOT APPLE)
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(PULSE REQUIRED libpulse-simple)
 
-    target_compile_definitions(xp_wellys_atc PRIVATE
+    target_compile_definitions(xplane_ifr_atc PRIVATE
         APL=0 IBM=0 LIN=1
         XPLM200=1 XPLM210=1 XPLM300=1 XPLM301=1 XPLM400=1
         XP_WELLYS_ATC_VERSION="${VERSION_STRING}"
     )
-    target_compile_options(xp_wellys_atc PRIVATE
+    target_compile_options(xplane_ifr_atc PRIVATE
         -Wall -Wextra -Wno-unused-parameter
         -fvisibility=hidden
     )
-    target_include_directories(xp_wellys_atc PRIVATE
+    target_include_directories(xplane_ifr_atc PRIVATE
         ${PULSE_INCLUDE_DIRS}
     )
 
     set(SDK_LIN_LIBS "${CMAKE_SOURCE_DIR}/sdk/Libraries/Lin")
-    target_link_libraries(xp_wellys_atc PRIVATE
+    target_link_libraries(xplane_ifr_atc PRIVATE
         "${SDK_LIN_LIBS}/XPLM_64.so"
         CURL::libcurl
         ${PULSE_LIBRARIES}
@@ -524,19 +524,19 @@ if(UNIX AND NOT APPLE)
     if(XPWELLYS_USE_LOCAL_INFERENCE)
         # $ORIGIN rpath: the plugin finds libpiper.so and libonnxruntime.so
         # staged next to the .xpl.
-        set_target_properties(xp_wellys_atc PROPERTIES
+        set_target_properties(xplane_ifr_atc PROPERTIES
             BUILD_WITH_INSTALL_RPATH FALSE
             BUILD_RPATH "\$ORIGIN:${CMAKE_BINARY_DIR}:${ONNXRUNTIME_LIB_DIR}"
             INSTALL_RPATH "\$ORIGIN"
         )
-        target_link_libraries(xp_wellys_atc PRIVATE
+        target_link_libraries(xplane_ifr_atc PRIVATE
             whisper common llama piper
         )
-        add_custom_command(TARGET xp_wellys_atc POST_BUILD
+        add_custom_command(TARGET xplane_ifr_atc POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 "$<TARGET_FILE:piper>"
                 "${CMAKE_BINARY_DIR}/$<TARGET_FILE_NAME:piper>"
-            COMMENT "Staging libpiper.so alongside xp_wellys_atc.xpl"
+            COMMENT "Staging libpiper.so alongside xplane_ifr_atc.xpl"
         )
         # piper1-gpl's own CMake sets libpiper.so's RUNPATH to the
         # onnxruntime prebuilt dir — an absolute build-machine path that
@@ -544,7 +544,7 @@ if(UNIX AND NOT APPLE)
         # libpiper.so resolves libonnxruntime.so.1 from its own directory.
         find_program(PATCHELF_EXECUTABLE patchelf)
         if(PATCHELF_EXECUTABLE)
-            add_custom_command(TARGET xp_wellys_atc POST_BUILD
+            add_custom_command(TARGET xplane_ifr_atc POST_BUILD
                 COMMAND ${PATCHELF_EXECUTABLE} --set-rpath "$ORIGIN"
                         "${CMAKE_BINARY_DIR}/$<TARGET_FILE_NAME:piper>"
                 COMMENT "Patching libpiper.so RPATH to $ORIGIN"
@@ -556,7 +556,7 @@ if(UNIX AND NOT APPLE)
                 "RPATH and won't load on other machines. "
                 "Fix: sudo apt install patchelf")
         endif()
-        add_custom_command(TARGET xp_wellys_atc POST_BUILD
+        add_custom_command(TARGET xplane_ifr_atc POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 "${ONNXRUNTIME_LIB_DIR}/libonnxruntime.so.1.22.0"
                 "${CMAKE_BINARY_DIR}/libonnxruntime.so.1.22.0"
@@ -572,10 +572,10 @@ if(UNIX AND NOT APPLE)
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 "${ONNXRUNTIME_LIB_DIR}/libonnxruntime_providers_shared.so"
                 "${CMAKE_BINARY_DIR}/libonnxruntime_providers_shared.so"
-            COMMENT "Staging libonnxruntime libs alongside xp_wellys_atc.xpl"
+            COMMENT "Staging libonnxruntime libs alongside xplane_ifr_atc.xpl"
         )
     else()
-        set_target_properties(xp_wellys_atc PROPERTIES
+        set_target_properties(xplane_ifr_atc PROPERTIES
             BUILD_WITH_INSTALL_RPATH FALSE
             INSTALL_RPATH "\$ORIGIN"
         )
@@ -588,16 +588,16 @@ endif()
 # the Win32 system libs the ported code needs. No rpath / lipo / codesign /
 # dylib staging — the .xpl is a self-contained DLL.
 if(WIN32)
-    target_compile_definitions(xp_wellys_atc PRIVATE
+    target_compile_definitions(xplane_ifr_atc PRIVATE
         APL=0 IBM=1 LIN=0
         XPLM200=1 XPLM210=1 XPLM300=1 XPLM301=1 XPLM400=1
         NOMINMAX WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS _USE_MATH_DEFINES
         XP_WELLYS_ATC_VERSION="${VERSION_STRING}"
     )
-    target_compile_options(xp_wellys_atc PRIVATE /W3 /utf-8)
+    target_compile_options(xplane_ifr_atc PRIVATE /W3 /utf-8)
 
     set(SDK_WIN_LIBS "${CMAKE_SOURCE_DIR}/sdk/Libraries/Win")
-    target_link_libraries(xp_wellys_atc PRIVATE
+    target_link_libraries(xplane_ifr_atc PRIVATE
         "${SDK_WIN_LIBS}/XPLM_64.lib"
         "${SDK_WIN_LIBS}/XPWidgets_64.lib"
         # libcurl (model downloader + both cloud client families).

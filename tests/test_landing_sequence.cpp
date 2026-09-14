@@ -1,5 +1,5 @@
 /*
- * xp_wellys_atc - Phase-4 landing-sequence unit tests.
+ * xplane_ifr_atc - Phase-4 landing-sequence unit tests.
  */
 
 #include "atc/landing_sequence.hpp"

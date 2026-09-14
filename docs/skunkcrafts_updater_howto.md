@@ -2,7 +2,7 @@
 
 Wie man ein X-Plane-Addon für den **SkunkCrafts Updater** updatefähig macht.
 Diese Anleitung dokumentiert jeden Schritt, der in `xplane-ifr-atc`
-(Plugin-Ordner `xp_wellys_atc`) gemacht wurde, so dass sie sich 1:1 auf weitere
+(Plugin-Ordner `xplane_ifr_atc`) gemacht wurde, so dass sie sich 1:1 auf weitere
 Projekte übertragen lässt. **Projekt-spezifische Stellen sind mit 🔧 markiert**
 — das sind die einzigen Dinge, die du pro Projekt anpassen musst.
 
@@ -186,7 +186,7 @@ Live-Installation bleibt unangetastet.
 ## 6. GitHub-Actions-Release
 
 Der `package`-Job (Tag-Push `v*`) staged bereits den install-fertigen Baum
-(`dist/xp_wellys_atc`). Diesen Baum wiederverwenden — **nicht** `make
+(`dist/xplane_ifr_atc`). Diesen Baum wiederverwenden — **nicht** `make
 skunkcrafts` in CI aufrufen (das Target staged aus dem lokalen `PLUGIN_DIR`,
 den es in CI nicht gibt).
 
@@ -201,7 +201,7 @@ Direkt vor dem `zip`-Schritt im „Assemble combined bundle"-Step:
           python3 tools/skunkcrafts/generate.py \
             --tree "$STAGE" --version "${GITHUB_REF_NAME#v}"
 
-          cd dist && zip -r xp_wellys_atc.zip xp_wellys_atc/
+          cd dist && zip -r xplane_ifr_atc.zip xplane_ifr_atc/
 ```
 
 ### 6b. Neuer Step — Baum auf die `release`-Branch pushen
@@ -214,7 +214,7 @@ Nach dem „Create release"-Step:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          STAGE=dist/xp_wellys_atc
+          STAGE=dist/xplane_ifr_atc
           pushd "$STAGE"
           git init -q
           git config user.name  "github-actions[bot]"

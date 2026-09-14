@@ -1,5 +1,5 @@
 /*
- * xp_wellys_atc - headless CLI
+ * xplane_ifr_atc - headless CLI
  *
  * Scenario loader + runner implementation. JSON parsing via
  * nlohmann::json. Engine calls run synchronously because the CLI

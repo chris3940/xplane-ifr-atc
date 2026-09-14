@@ -1,4 +1,4 @@
-* xp_wellys_atc - additional airspace overlay (openair). Appended AFTER the base
+* xplane_ifr_atc - additional airspace overlay (openair). Appended AFTER the base
 * Custom Data/airspaces/airspace.txt; overlay wins on same name. Cross-border
 * delegation polygons are matched by NAME: "DELEGATED BY <from> TO <ICAO>" ->
 * engine resolves the delegated ACC (ICAO) and takes its atc.dat frequency.

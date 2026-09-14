@@ -1,5 +1,5 @@
 {
-  "_comment": "xp_wellys_atc - per-airport overrides (generic). Supplements Navigraph/apt.dat/atc.dat with hand-maintained per-ICAO data. Covers: (1) runway-in-use config (arrival/departure runways, wind-gated), (2) preferred approach by weather, (3) additional airport info (delegated controllers + freqs, AFIS/Tower names). Loaded from <plugin>/Resources/airport+.json via airport_overrides::init (main.cpp). LOADER IS WIRED: runway_config, approaches, controllers, departure_holds are all parsed and consulted (controllers = departure + arrival approach handoff P0).",
+  "_comment": "xplane_ifr_atc - per-airport overrides (generic). Supplements Navigraph/apt.dat/atc.dat with hand-maintained per-ICAO data. Covers: (1) runway-in-use config (arrival/departure runways, wind-gated), (2) preferred approach by weather, (3) additional airport info (delegated controllers + freqs, AFIS/Tower names). Loaded from <plugin>/Resources/airport+.json via airport_overrides::init (main.cpp). LOADER IS WIRED: runway_config, approaches, controllers, departure_holds are all parsed and consulted (controllers = departure + arrival approach handoff P0).",
   "_schema": {
     "<ICAO>": {
       "runway_config": [

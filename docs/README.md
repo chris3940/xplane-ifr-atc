@@ -1,4 +1,4 @@
-# xp_wellys_atc — ATC Call Reference
+# xplane_ifr_atc — ATC Call Reference
 
 ## Concept
 

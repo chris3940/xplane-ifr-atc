@@ -1,7 +1,7 @@
 # IFR & Linux Roadmap
 
 This file tracks the IFR flight simulation feature set and the Linux port status
-for the `xp_wellys_atc` fork. VFR features are maintained upstream.
+for the `xplane_ifr_atc` fork. VFR features are maintained upstream.
 Organized **per functionality** — the by-version changelog is
 [CHANGELOG-IFR.md](CHANGELOG-IFR.md), and the user-facing description of what the
 IFR flows do plus their known limits is [README.md](README.md).
