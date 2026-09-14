@@ -3,7 +3,7 @@
 Release notes for the IFR feature set of this fork. Platform and build notes are
 in [README-LINUX.md](README-LINUX.md) / [README-WINDOWS.md](README-WINDOWS.md);
 what the IFR flows do and their known limits are in
-[README-IFR.md](README-IFR.md).
+[README.md](README.md).
 
 Every entry below was diagnosed from a captured `Log.txt` / `transcript.log` pair
 of a real flight, and says which one.
@@ -18,7 +18,7 @@ descent, holds, AFIS fields, and an airspace layer that no longer needs a navdat
 subscription to answer.** 183 commits, ~20 000 lines.
 
 Everything below is off-by-default where it changes existing behaviour, and the
-[Limitations](README-IFR.md#limitations) section still applies: these flows have
+[Limitations](README.md#limitations) section still applies: these flows have
 been flown in a limited set of configurations.
 
 ### New — radar vectors to final

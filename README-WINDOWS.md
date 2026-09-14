@@ -1,6 +1,6 @@
 # xp_wellys_atc — Windows Port
 
-Windows 10 / 11 support for [xp_wellys_atc](README.md).
+Windows 10 / 11 support for [xplane-ifr-atc](README.md).
 
 > **Status**: cloud-only port; build enabled via GitHub Actions
 > (`windows-latest`, native MSVC). Runtime verification on X-Plane 12

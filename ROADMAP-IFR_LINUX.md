@@ -4,7 +4,7 @@ This file tracks the IFR flight simulation feature set and the Linux port status
 for the `xp_wellys_atc` fork. VFR features are maintained upstream.
 Organized **per functionality** — the by-version changelog is
 [CHANGELOG-IFR.md](CHANGELOG-IFR.md), and the user-facing description of what the
-IFR flows do plus their known limits is [README-IFR.md](README-IFR.md).
+IFR flows do plus their known limits is [README.md](README.md).
 
 Last synced with the code: **v4.4.0-beta** (2026-08-14, based on tag `v4.3.1`,
 2026-07-13). Overall IFR completion: **~75%**. The `4.4.0` label is provisional

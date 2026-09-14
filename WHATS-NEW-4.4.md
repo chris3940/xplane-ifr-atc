@@ -6,7 +6,7 @@ for X-Plane 12.*
 **Compared against 4.3.1, the last public release.** 183 commits, ~20 000 lines.
 
 > This document lists what changed. What the IFR flows *do*, how to set them up,
-> and their known limits are in `README-IFR.md`; per-platform notes are in
+> and their known limits are in `README.md`; per-platform notes are in
 > `README-LINUX.md` / `README-WINDOWS.md`. Commit-level detail, with the flight
 > that exposed each bug, is in `CHANGELOG-IFR.md`.
 
@@ -17,7 +17,7 @@ The short version: **4.3.1 flew an IFR arrival on a published STAR and approach.
 airspace layer that no longer needs a navdata subscription to answer.**
 
 Everything below is off by default where it changes existing behaviour. The
-**Limitations** section of `README-IFR.md` still applies: these flows have been
+**Limitations** section of `README.md` still applies: these flows have been
 flown in a limited set of configurations, and several behaviours depend on
 hand-maintained data.
 
