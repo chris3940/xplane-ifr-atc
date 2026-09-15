@@ -100,9 +100,7 @@ Load your flight plan, tune the clearance frequency, and ask for your clearance.
 This is developed and flown by one person, on one configuration, and described
 honestly rather than optimistically.
 
-**Supported:** IFR, on Linux, with a cloud backend. It is the only combination
-that gets flown, tested and fixed — every defect in the changelog was found in a
-recording of a real flight.
+**Supported:** IFR, on Linux, with a cloud backend (Mistral a cheaper and tuned alternative to OpenAI). It is the only combination that gets flown, tested and fixed — every defect in the changelog was found in a recording of a real flight.
 
 **As is:** the VFR flows inherited from the plugin this one is built on, and the
 fully offline local-inference mode. Both compile; neither is exercised here.
@@ -116,19 +114,18 @@ The macOS build is frozen and currently fails to configure.
 > into a fix. Open an issue if that could be you.
 
 The IFR flows have been flown in one part of Europe, and several behaviours
-depend on hand-maintained data. Read
-[the limitations](docs/ifr-reference.md#limitations) before your first flight —
+depend on hand-maintained data. Read [the limitations](docs/ifr-reference.md#limitations) before your first flight — 
 they are specific, and they are the honest ones.
 
 ## Going further
 
-| | |
-|---|---|
-| [docs/ifr-reference.md](docs/ifr-reference.md) | What is handled, procedure by procedure: tested configuration, data requirements, phraseology, what is out of scope |
-| [README-LINUX.md](README-LINUX.md) | Build and platform notes |
-| [docs/open-questions.md](docs/open-questions.md) | Known defects and open design questions, each with the flight that measured it |
-| [CHANGELOG-IFR.md](CHANGELOG-IFR.md) | What changed, release by release |
-| [docs/README-upstream.md](docs/README-upstream.md) | The original plugin's manual — settings reference, model downloader, FAQ. Historical, describes v4.3.1 |
+|                                                    |                                                                                                                     |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| [docs/ifr-reference.md](docs/ifr-reference.md)     | What is handled, procedure by procedure: tested configuration, data requirements, phraseology, what is out of scope |
+| [README-LINUX.md](README-LINUX.md)                 | Build and platform notes                                                                                            |
+| [docs/open-questions.md](docs/open-questions.md)   | Known defects and open design questions, each with the flight that measured it                                      |
+| [CHANGELOG-IFR.md](CHANGELOG-IFR.md)               | What changed, release by release                                                                                    |
+| [docs/README-upstream.md](docs/README-upstream.md) | The original plugin's manual — settings reference, model downloader, FAQ. Historical, describes v4.3.1              |
 
 ## Credits and licence
 
