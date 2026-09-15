@@ -394,6 +394,12 @@
         "response": "",
         "next_state": "IFR/APPROACH_DESCENT",
         "requires_readback": false
+      },
+      "RUNWAY_VACATED": {
+        "_note": "AN AIRCRAFT THAT HAS VACATED IS ALWAYS ANSWERED. The pilot was handed to Tower at 2 NM from the FAF, never checked in, so the state stayed IFR/APPROACH_TOWER -- and 'November Romeo Charlie, runway zero four, vacated' was recognised at 0.90 and answered 'say again', twice (user 2026-09-14, LFLP). The landing clearance was missed, which is a separate defect; the report of a vacated runway must not depend on it. [C. P. Potter]",
+        "response": "{callsign}, roger, contact ground on {ground_frequency}, good day.",
+        "next_state": "IDLE",
+        "requires_readback": false
       }
     },
     "IFR/GROUND_NO_CLEARANCE": {
@@ -452,6 +458,12 @@
       "_INVALID": {
         "response": "{callsign}, say again.",
         "next_state": "IFR/APPROACH_TOWER",
+        "requires_readback": false
+      },
+      "RUNWAY_VACATED": {
+        "_note": "AN AIRCRAFT THAT HAS VACATED IS ALWAYS ANSWERED. The pilot was handed to Tower at 2 NM from the FAF, never checked in, so the state stayed IFR/APPROACH_TOWER -- and 'November Romeo Charlie, runway zero four, vacated' was recognised at 0.90 and answered 'say again', twice (user 2026-09-14, LFLP). The landing clearance was missed, which is a separate defect; the report of a vacated runway must not depend on it. [C. P. Potter]",
+        "response": "{callsign}, roger, contact ground on {ground_frequency}, good day.",
+        "next_state": "IDLE",
         "requires_readback": false
       }
     },

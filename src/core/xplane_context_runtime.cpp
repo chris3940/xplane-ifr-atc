@@ -2165,7 +2165,15 @@ void update() {
                                                          ctx.longitude,
                                                          dlat, dlon);
           if (d <= kDestActiveNm) {
-            if (ctx.nearest_airport_id != dest_icao) {
+            // The OVERRIDE is worth one line; repeating it while it stays in
+            // force is not. nearest_airport_id is recomputed from scratch every
+            // pass, so it differs from the destination on every single one --
+            // 390 identical lines on 2026-09-14. Announce the airport we
+            // switch TO, once. [C. P. Potter]
+            static std::string s_last_override;
+            if (ctx.nearest_airport_id != dest_icao &&
+                s_last_override != dest_icao) {
+              s_last_override = dest_icao;
               char dlog[192];
               std::snprintf(dlog, sizeof(dlog),
                             "[xplane_ifr_atc] Arrival: active airport -> %s "

@@ -172,9 +172,17 @@ static std::string current_tower_label() {
       return apt.empty() ? "Ground" : apt + " Ground";
     }
   }
-  const std::string &ctrl = engine::current_controller_label();
-  if (!ctrl.empty())
-    return ctrl;
+  // A FREQUENCY IS A FACT; A REMEMBERED LABEL IS A MEMORY.
+  //
+  // The AFIS block below used to sit AFTER the engine's current-controller
+  // label, which was harmless only while nothing set that label before
+  // departure. The AFIS clearance redirect now does (it names the overlying
+  // ACC so the STT bias can anchor it), and the label is promoted to CURRENT
+  // the moment the pilot tunes the ACC. Taxi back to the AFIS frequency and
+  // every information call came out signed "Lyon Control" while its own text
+  // said "Valence Information" (user 2026-09-14, LFLU). Whoever owns the
+  // frequency the pilot is listening to is the one speaking on it, so that
+  // test runs first. [C. P. Potter]
   // AFIS DEPARTURE field (airport+.json "info" role): pre-departure on the ground the
   // engine has no controller label yet, so the generic "<airport> ATC" fallback
   // mislabelled the Lyon clearance "Valence ATC" (user 2026-08-03). Label the speaker
@@ -210,6 +218,11 @@ static std::string current_tower_label() {
         return info_n; // on the ground at an AFIS field, whatever the freq
     }
   }
+  // Not on a frequency we can name from the overlay -- fall back to the
+  // controller the engine believes we are with.
+  const std::string &ctrl = engine::current_controller_label();
+  if (!ctrl.empty())
+    return ctrl;
   // For IFR airborne states: use the pending departure label stored when the
   // takeoff clearance was issued. This covers the window between takeoff and
   // when poll_departure_handoff() fires and activates the label officially.
@@ -2579,6 +2592,25 @@ void update() {
       if (approach_rb)
         atc_state_machine::arm_readback(approach_text);
       return; // one utterance per frame
+    }
+
+    // Tower has the aircraft and the pilot has not called: prompt, then clear.
+    std::string tower_net_text;
+    if (engine::poll_tower_silent_final(ctx_now, dt, &tower_net_text) &&
+        !tower_net_text.empty()) {
+      float active_freq = (ctx_now.active_com == 1) ? ctx_now.com1_freq_mhz
+                                                    : ctx_now.com2_freq_mhz;
+      char freq_str[16];
+      std::snprintf(freq_str, sizeof(freq_str), "%.3f", active_freq);
+      push_transcript(TranscriptEntry{
+          static_cast<double>(XPLMGetElapsedTime()),
+          TranscriptKind::Tower,
+          tower_net_text,
+          freq_str,
+          current_tower_label(),
+      });
+      speak_response(tower_net_text, role_for_frequency(ctx_now), 1.0f);
+      return;
     }
 
     // After-FAF lateral deviation: "confirm established on the approach".

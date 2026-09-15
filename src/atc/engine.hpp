@@ -314,6 +314,12 @@ bool poll_vector_to_final(const xplane_context::XPlaneContext &ctx, float dt,
                           std::string *out_text,
                           bool *out_requires_readback = nullptr);
 
+// Tower was handed the aircraft and the pilot never called. Prompts once, then
+// issues the landing clearance rather than let him land unanswered. Fires only
+// in IFR_APPROACH_TOWER, on the Tower frequency.
+bool poll_tower_silent_final(const xplane_context::XPlaneContext &ctx, float dt,
+                             std::string *out_text);
+
 bool poll_approach_alignment(const xplane_context::XPlaneContext &ctx, float dt,
                               std::string *out_text);
 

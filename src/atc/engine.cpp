@@ -73,6 +73,10 @@ static float s_departure_handoff_timer = 0.0f;
 // hands off anyway after it elapses (they level at the initial climb and would
 // otherwise sit on Tower forever). Both reset on leaving IFR_DEPARTURE_CLEARED.
 static bool s_departure_level_reported = false;
+// Set once the controller has restated the level report he is waiting for, so
+// an early call is answered exactly once per departure. See the block in
+// process_transcript that reads it.
+static bool s_departure_report_restated = false;
 static float s_departure_at_alt_sec = 0.0f;
 static std::string
     s_current_controller_label; // last handoff target (for transcript)
@@ -1217,6 +1221,7 @@ void reset() {
   last_go_around_emit_secs_ = -1e9;
   s_departure_handoff_timer = 0.0f;
   s_departure_level_reported = false;
+  s_departure_report_restated = false;
   s_departure_at_alt_sec = 0.0f;
   s_current_controller_label.clear();
   s_pending_departure_label.clear();
@@ -2456,6 +2461,34 @@ void process_transcript(Input in, Done done) {
   if (atc_state_machine::get_state() ==
           atc_state_machine::ATCState::IFR_DEPARTURE_CLEARED &&
       !ctx.on_ground) {
+    // THE REPORT WE ASKED FOR IS THE REPORT WE MUST EXPECT.
+    //
+    // At an AFIS aerodrome the startup approval ends with "report airborne"
+    // (ground_operations.cpp: an ATC unit may not work aircraft on the ground
+    // there, so the ACC asks to be called once off). REPORT AIRBORNE and REPORT
+    // PASSING <level> are ALTERNATIVES in ICAO/EUROCONTROL phraseology -- the
+    // controller issues one of them. This block asked for the first and then
+    // measured the answer against the second: Lyon said "report airborne", the
+    // pilot called airborne climbing through 2182 ft, and was told to report
+    // passing 3000 (user 2026-09-14, LFLU). His call WAS the report. Accept it
+    // and let the transfer arm. [C. P. Potter]
+    bool afis_report_airborne = false;
+    {
+      const std::string &dep = !s_departure_apt_id.empty()
+                                   ? s_departure_apt_id
+                                   : ctx.nearest_airport_id;
+      std::string info_n;
+      float info_f = 0.0f;
+      if (!dep.empty() &&
+          airport_overrides::controller(dep, "info", &info_n, &info_f)) {
+        logging::info("IFR departure: %s is an AFIS field -- the clearance asked "
+                      "for REPORT AIRBORNE, so this call is the report (%.0f ft)",
+                      dep.c_str(), static_cast<double>(ctx.altitude_ft_msl));
+        s_departure_level_reported = true;
+        afis_report_airborne = true;
+      }
+    }
+
     bool reaching = false;
     const int report_alt = departure_report_alt_ft(ctx, &reaching);
     // Off-altitude report: the pilot called the level but is well BELOW it (beyond
@@ -2464,20 +2497,41 @@ void process_transcript(Input in, Done done) {
     // never leave the pilot with silence (user 2026-07-27). Verb mirrors the
     // clearance (Annecy "passing 3000" vs LIMF "reaching 2000"). Do NOT set
     // s_departure_level_reported -- the real report at the level arms the transfer.
-    if (report_alt > 0 &&
+    if (!afis_report_airborne && report_alt > 0 &&
         static_cast<int>(ctx.altitude_ft_msl) <
             report_alt - report_alt_tolerance_ft(reaching)) {
-      Output out;
-      char buf[96];
-      std::snprintf(buf, sizeof(buf), "%s, confirm %s %d feet?",
-                    in.pilot_callsign.c_str(), reaching ? "reaching" : "passing",
-                    report_alt);
-      out.response_text = buf;
-      out.is_warning = true; // query only -- no state change
-      logging::info("IFR departure: off-altitude level report at %.0fft (report_alt="
-                    "%d) -> challenge",
+      // AN AIRCRAFT BELOW THE LEVEL HAS NOT MISREPORTED IT -- IT HAS NOT GOT
+      // THERE YET.
+      //
+      // This used to answer "confirm passing 3000 feet?", which asks the pilot
+      // to affirm something that is not true and gives him nothing to do. On
+      // 2026-09-14 he was climbing through 2182 ft towards a 3000 ft report and
+      // was asked twice, at 2182 and again at 2441, each time 800 then 550 ft
+      // short -- a loop he could only escape by climbing. A controller in that
+      // situation does not interrogate, he restates what he wants: "report
+      // reaching 3000 feet". Said ONCE per departure; the transfer is still not
+      // armed, so the real report at the level does the work. [C. P. Potter]
+      if (!s_departure_report_restated) {
+        s_departure_report_restated = true;
+        Output out;
+        char buf[96];
+        std::snprintf(buf, sizeof(buf), "%s, report %s %d feet.",
+                      in.pilot_callsign.c_str(),
+                      reaching ? "reaching" : "passing", report_alt);
+        out.response_text = buf;
+        out.is_warning = true; // instruction only -- no state change
+        logging::info("IFR departure: level report %d ft called early at %.0f ft "
+                      "-- restating it once",
+                      report_alt, ctx.altitude_ft_msl);
+        done(std::move(out));
+        return;
+      }
+      // Already restated: stay silent rather than nag an aircraft that is
+      // simply still climbing.
+      logging::info("IFR departure: early level call at %.0f ft (report_alt=%d) "
+                    "-- already restated, silent",
                     ctx.altitude_ft_msl, report_alt);
-      done(std::move(out));
+      done(Output{});
       return;
     }
     s_departure_level_reported = true;
@@ -5039,6 +5093,7 @@ bool poll_departure_handoff(const xplane_context::XPlaneContext &ctx,
     // Not in the departure-clearance window -> keep the report-coupling flags
     // clear so the next takeoff starts fresh (before takeoff, and after handoff).
     s_departure_level_reported = false;
+    s_departure_report_restated = false;
     s_departure_at_alt_sec = 0.0f;
     return false;
   }
@@ -5317,6 +5372,26 @@ bool poll_departure_handoff(const xplane_context::XPlaneContext &ctx,
 
   if (controller_label.empty())
     return false; // uncontrolled airspace — silent transition, nothing to speak
+
+  // NOBODY IS TOLD TO TUNE THE FREQUENCY THEY ARE LISTENING TO.
+  //
+  // At an AFIS field the pilot takes his clearance from the overlying ACC, so
+  // he is already on that frequency before he ever rolls -- and on 2026-09-14
+  // the departure handoff told him "contact Lyon Control on 125.155" while he
+  // had been talking to Lyon Control on 125.155 for ten minutes. The transfer
+  // itself is correct; only the sentence is absurd. Make the transition
+  // silently, and leave the check-in armed so the controller still answers his
+  // next call. [C. P. Potter]
+  {
+    const float acom =
+        (ctx.active_com == 2) ? ctx.com2_freq_mhz : ctx.com1_freq_mhz;
+    if (freq >= 100.0f && std::fabs(acom - freq) < 0.010f) {
+      logging::info("IFR departure handoff: already on %s %.3f -- transferred "
+                    "without a transmission",
+                    controller_label.c_str(), freq);
+      return false;
+    }
+  }
 
   const std::string callsign = spoken_callsign(ctx);
 
@@ -8776,9 +8851,21 @@ static bool poll_profile_crossing(const xplane_context::XPlaneContext &ctx,
       const double keep_nm =
           (s_inb_ft - target_ft) / 318.0; // 3 degree path, ft per NM
       if (fc.dist_nm > keep_nm) {
-        logging::info("IFR descent: holding %d ft to %s -- published inbound "
-                      "level, released inside %.1f NM (%.1f NM to go)",
-                      s_inb_ft, fc.ident.c_str(), keep_nm, fc.dist_nm);
+        // ONCE PER HOLD, NOT ONCE PER FRAME. This ran every flight loop for the
+        // whole cruise: 3521 identical lines in the LFLU->LFLP log of
+        // 2026-09-14, 44 % of everything the plugin wrote. A log nobody can
+        // read is a log that hides the next defect. Announce when the decision
+        // is TAKEN, then stay quiet until the fix or the level changes.
+        // [C. P. Potter]
+        static int s_last_hold_ft = 0;
+        static std::string s_last_hold_fix;
+        if (s_last_hold_ft != s_inb_ft || s_last_hold_fix != fc.ident) {
+          s_last_hold_ft = s_inb_ft;
+          s_last_hold_fix = fc.ident;
+          logging::info("IFR descent: holding %d ft to %s -- published inbound "
+                        "level, released inside %.1f NM (%.1f NM to go)",
+                        s_inb_ft, fc.ident.c_str(), keep_nm, fc.dist_nm);
+        }
         target_ft = s_inb_ft;
       }
     }
@@ -11113,12 +11200,26 @@ static bool poll_descend_to_enter_tma(const xplane_context::XPlaneContext &ctx,
                     static_cast<int>(ctx.altitude_ft_msl) > tma_ceil + 200 &&
                     cleared > target_ft + 100 &&
                     s_descent_tma_target_ft != target_ft;
-  if (tma_ceil > 0 && settings::debug_logging())
-    logging::info("[dbg dte] tma_ceil=%d target=%d alt=%.0f cleared=%d floor=%d "
-                  "last=%d -> %s",
-                  tma_ceil, target_ft, static_cast<double>(ctx.altitude_ft_msl),
-                  cleared, block_floor, s_descent_tma_target_ft,
-                  fire ? "FIRE" : "hold");
+  // Trace the DECISION, not the poll. Unchanged inputs produce an unchanged
+  // verdict, and printing it at flight-loop rate buried the log under 3194
+  // identical lines (2026-09-14). A FIRE is always printed; a hold only when
+  // something it depends on has moved. [C. P. Potter]
+  if (tma_ceil > 0 && settings::debug_logging()) {
+    static int s_dte_last[4] = {-1, -1, -1, -1};
+    const int now4[4] = {tma_ceil, target_ft, cleared, block_floor};
+    const bool changed =
+        fire || s_dte_last[0] != now4[0] || s_dte_last[1] != now4[1] ||
+        s_dte_last[2] != now4[2] || s_dte_last[3] != now4[3];
+    if (changed) {
+      for (int i = 0; i < 4; ++i)
+        s_dte_last[i] = now4[i];
+      logging::info("[dbg dte] tma_ceil=%d target=%d alt=%.0f cleared=%d floor=%d "
+                    "last=%d -> %s",
+                    tma_ceil, target_ft, static_cast<double>(ctx.altitude_ft_msl),
+                    cleared, block_floor, s_descent_tma_target_ft,
+                    fire ? "FIRE" : "hold");
+    }
+  }
   if (!fire)
     return false;
   s_descent_tma_target_ft = target_ft;
@@ -17329,6 +17430,106 @@ bool poll_approach(const xplane_context::XPlaneContext &ctx, float dt,
     }
   }
 
+  return false;
+}
+
+// -- poll_tower_silent_final ------------------------------------------------
+//
+// A CONTROLLER DOES NOT WATCH AN AEROPLANE LAND IN SILENCE.
+//
+// The Tower transfer fires about 2 NM before the FAF and, by the standing
+// check-in rule, the new controller says nothing until the pilot calls. That is
+// right for an en-route sector and wrong on final: on 2026-09-14 the pilot was
+// handed to Annecy Tower, never checked in, and the plugin stayed mute for five
+// minutes while he flew the approach and landed -- with no landing clearance
+// ever issued. His "runway zero four vacated" then arrived in a state that had
+// no answer for it.
+//
+// A real controller calls the aircraft. So: one prompt after a silence, then,
+// if he is close and still has not spoken, the clearance itself -- because an
+// aeroplane on short final needs a decision, not a reminder. Any transmission
+// from the pilot takes the normal path and moves the state on, which stops this
+// poll firing at all. [C. P. Potter]
+static float s_tower_silence_sec = 0.0f;
+static bool  s_tower_prompted    = false;
+static constexpr float kTowerPromptSec   = 45.0f;  // before the reminder
+static constexpr float kTowerClearanceSec = 90.0f; // before deciding for him
+static constexpr double kTowerClearanceNm = 5.0;   // ... or this close
+
+bool poll_tower_silent_final(const xplane_context::XPlaneContext &ctx, float dt,
+                             std::string *out_text) {
+  using AS = atc_state_machine::ATCState;
+  if (atc_state_machine::get_state() != AS::IFR_APPROACH_TOWER) {
+    s_tower_silence_sec = 0.0f;
+    s_tower_prompted = false;
+    return false;
+  }
+
+  // Only once the pilot is actually listening to Tower -- the state flips at
+  // the handoff, several transmissions before he switches.
+  {
+    float tower_mhz = s_assigned_dest_icao.empty()
+                          ? 0.0f
+                          : xplane_context::tower_mhz_for(s_assigned_dest_icao);
+    if (tower_mhz <= 100.0f)
+      tower_mhz = ctx.airport_freqs.first_mhz(xplane_context::FrequencyType::TOWER);
+    const float active =
+        (ctx.active_com == 2) ? ctx.com2_freq_mhz : ctx.com1_freq_mhz;
+    if (tower_mhz > 100.0f && std::fabs(active - tower_mhz) > 0.010f)
+      return false;
+  }
+
+  s_tower_silence_sec += dt;
+
+  const std::string &cs_ref = atc_state_machine::session_callsign();
+  const std::string cs = cs_ref.empty() ? settings::pilot_callsign() : cs_ref;
+  const std::string rwy = !s_assigned_landing_runway.empty()
+                              ? s_assigned_landing_runway
+                              : ctx.active_runway;
+  const double dist_nm = traffic_geometry::distance_nm(
+      ctx.latitude, ctx.longitude, ctx.airport_lat, ctx.airport_lon);
+
+  char buf[192];
+  const bool close_in = dist_nm > 0.0 && dist_nm <= kTowerClearanceNm;
+  if (s_tower_prompted &&
+      (s_tower_silence_sec >= kTowerClearanceSec || close_in)) {
+    // He is not going to call. Clear him to land rather than watch him.
+    const int wind_dir = static_cast<int>(std::round(ctx.wind_direction_deg));
+    const int wind_kt = static_cast<int>(std::round(ctx.wind_speed_kt));
+    if (wind_kt < 3)
+      std::snprintf(buf, sizeof(buf), "%s, runway %s, cleared to land, wind calm.",
+                    cs.c_str(), rwy.c_str());
+    else
+      std::snprintf(buf, sizeof(buf),
+                    "%s, runway %s, cleared to land, wind %03d degrees %02d knots.",
+                    cs.c_str(), rwy.c_str(), wind_dir, wind_kt);
+    if (s_current_controller_label.empty())
+      s_current_controller_label =
+          s_assigned_dest_icao.empty() ? "Tower" : (s_assigned_dest_icao + " Tower");
+    atc_state_machine::set_state(AS::IFR_LANDING_CLEARED);
+    logging::info("[tower] pilot silent %.0fs at %.1f NM -- landing clearance "
+                  "issued without a check-in",
+                  s_tower_silence_sec, dist_nm);
+    s_tower_silence_sec = 0.0f;
+    s_tower_prompted = false;
+    if (out_text) {
+      *out_text = buf;
+      return true;
+    }
+    return false;
+  }
+
+  if (!s_tower_prompted && s_tower_silence_sec >= kTowerPromptSec) {
+    s_tower_prompted = true;
+    std::snprintf(buf, sizeof(buf), "%s, report established runway %s.",
+                  cs.c_str(), rwy.c_str());
+    logging::info("[tower] no check-in %.0fs after the transfer -- prompting",
+                  s_tower_silence_sec);
+    if (out_text) {
+      *out_text = buf;
+      return true;
+    }
+  }
   return false;
 }
 
