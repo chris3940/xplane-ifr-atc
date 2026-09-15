@@ -479,3 +479,77 @@ TEST_CASE("self-announce survives the traffic guard", "[intent][selfannounce]") 
               ctx)
               .intent == I::SELF_ANNOUNCE);
 }
+
+// THE NATO LETTER OF A HOLDING POINT IS SWALLOWED BY THE WORDS AROUND IT.
+//
+// Annecy Ground said "taxi to holding point Delta, runway 22"; the read-back
+// came back as "taxi to holding point, TELDA, runway two-two" (user
+// 2026-09-15). This was NOT a bias gap -- "holding point Delta" was in the STT
+// context at that exact moment, in the form ATC spoke it. Voxtral ran the two
+// words together anyway, so the run-on is repaired rather than hoped away.
+TEST_CASE("a run-on holding-point letter is repaired", "[intent][holdingpoint]") {
+  intent_parser::init();
+  xplane_context::XPlaneContext ctx;
+  ctx.nearest_airport_id = "LFLP";
+  ctx.on_ground = true;
+  ctx.active_runway = "22";
+  using I = intent_parser::PilotIntent;
+
+  // The repair happens in the rule preprocessor, which is what the matcher and
+  // the read-back verifier see. raw_transcript deliberately keeps what the
+  // speech model produced, so assert on the preprocessed form.
+  const std::string fixed = intent_rules::preprocess(
+      "taxi to holding point, telda, runway two-two, november romeo charlie");
+  INFO(fixed);
+  REQUIRE(fixed.find("delta") != std::string::npos);
+  REQUIRE(fixed.find("telda") == std::string::npos);
+
+  // The correct spelling is left alone.
+  const std::string clean = intent_rules::preprocess(
+      "taxi to holding point delta, runway 22, november romeo charlie");
+  REQUIRE(clean.find("delta") != std::string::npos);
+
+  // GUARD: the repair is scoped to the run-on, not to the letter. A taxiway
+  // named in isolation must survive untouched.
+  const std::string other = intent_rules::preprocess("holding point echo");
+  REQUIRE(other.find("echo") != std::string::npos);
+  REQUIRE(other.find("delta") == std::string::npos);
+  (void)I::READBACK;
+}
+
+// THE SEPARATOR CAME OUT IN FRENCH, AND THE FACILITY LOST ITS FIRST LETTER.
+//
+// Two refusals of the same read-back at Annecy, 2026-09-15, both of a correct
+// bare frequency:
+//   "Power on 118, decimal 200"  -> "say again"
+//   "118, decimale 200"          -> "your transmission was garbled"
+// The first is Voxtral hearing "Tower" as "Power"; the second is Voxtral
+// writing the separator in French -- and the accented spelling does not even
+// survive the alphanumeric filter, becoming "dcimale". Neither collapsed, so
+// the bare-frequency rule never saw a frequency. [C. P. Potter]
+TEST_CASE("a bare frequency survives a French separator and a lost T",
+          "[intent][frequency][readback]") {
+  intent_parser::init();
+  xplane_context::XPlaneContext ctx;
+  ctx.nearest_airport_id = "LFLP";
+  ctx.on_ground = true;
+  using I = intent_parser::PilotIntent;
+  auto in = [&](const char *t) { return intent_parser::parse(t, ctx).intent; };
+
+  // The two transmissions that were refused, verbatim.
+  REQUIRE(in("Power on 118, decimal 200, for the runner Charlie.") ==
+          I::READBACK);
+  REQUIRE(in("118, d\u00e9cimale 200, novembre, Romeo, Charlie.") == I::READBACK);
+
+  // The unaccented French spelling too -- the speech model emits both.
+  REQUIRE(in("118, decimale 200, november, Romeo, Charlie.") == I::READBACK);
+
+  // And the forms that already worked, unchanged.
+  REQUIRE(in("118 decimal 200, November Romeo Charlie") == I::READBACK);
+  REQUIRE(in("Contact tower on 118 decimal 200 November Romeo Charlie") ==
+          I::READBACK);
+
+  // GUARD: "power" keeps its meaning where no frequency follows.
+  REQUIRE(intent_rules::preprocess("power lever is stuck").find("tower") ==
+          std::string::npos);
+}

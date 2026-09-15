@@ -288,6 +288,34 @@
     {
       "from": "decimal too ",
       "to": "decimal two "
+    },
+    {
+      "from": "telda",
+      "to": "delta"
+    },
+    {
+      "from": "tel delta",
+      "to": "delta"
+    },
+    {
+      "from": "tedelta",
+      "to": "delta"
+    },
+    {
+      "from": "point telda",
+      "to": "point delta"
+    },
+    {
+      "from": "point tel da",
+      "to": "point delta"
+    },
+    {
+      "from": "power on 1",
+      "to": "tower on 1"
+    },
+    {
+      "from": "power on one",
+      "to": "tower on one"
     }
   ],
   "rules": [
@@ -1457,5 +1485,6 @@
       "set_intent": "INITIAL_CALL_CENTER",
       "set_confidence": 0.85
     }
-  ]
+  ],
+  "_comment_holding_letter": "Run-on repairs for the NATO letter of a holding point: 'holding point Delta' -> 'TELDA'. The bias carried the correct phrase; Voxtral merged the words anyway (2026-09-15). [C. P. Potter]"
 }

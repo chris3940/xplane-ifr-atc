@@ -218,6 +218,32 @@ static std::string current_tower_label() {
         return info_n; // on the ground at an AFIS field, whatever the freq
     }
   }
+  // THE TOWER FREQUENCY HAS A TOWER ON IT, and it had no branch of its own.
+  //
+  // The Ground/Tower transfer at a towered field goes through the generic state
+  // machine, which answers from a template and never sets the engine's
+  // controller label -- that mechanism belongs to the IFR sector handoffs. So
+  // on 118.200 at Annecy nothing was remembered, and the chain fell all the way
+  // to the generic "<airport> ATC": the take-off clearance was signed "Annecy
+  // ATC", a station that does not exist (user 2026-09-15). This is the mirror
+  // of the GROUND branch above, and it is right in the air as much as on the
+  // ground -- on the tower frequency, the tower is speaking. An aerodrome with
+  // no tower never reaches here: the AFIS branch ABOVE runs first.
+  // [C. P. Potter]
+  {
+    const auto &cxt = xplane_context::get();
+    if (cxt.frequency_type == xplane_context::FrequencyType::TOWER) {
+      std::string apt = !cxt.nearest_airport_name.empty()
+                            ? cxt.nearest_airport_name
+                            : cxt.nearest_airport_id;
+      auto sep = apt.find_first_of(" -/");
+      if (sep != std::string::npos)
+        apt = apt.substr(0, sep);
+      if (!apt.empty())
+        return apt + " Tower";
+    }
+  }
+
   // Not on a frequency we can name from the overlay -- fall back to the
   // controller the engine believes we are with.
   const std::string &ctrl = engine::current_controller_label();

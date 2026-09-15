@@ -786,7 +786,10 @@ bool fq_is_num_word(const std::string &lw) {
 // "period". Safe to accept all three here because the collapse ALSO requires
 // number-words on BOTH sides -- "holding point Charlie" never matches.
 bool fq_is_separator(const std::string &lw) {
-  return lw == "decimal" || lw == "point" || lw == "period";
+  // "decimale" / "dcimale" are what the French spelling leaves behind once the
+  // accent is stripped; see the fold in normalize_spoken_frequency.
+  return lw == "decimal" || lw == "decimale" || lw == "dcimale" ||
+         lw == "point" || lw == "period";
 }
 // Parse a run of number-words (lc form): cardinal when it carries hundred/teen/
 // tens, else digit-by-digit concatenation. `digits` preserves leading zeros for
@@ -843,6 +846,25 @@ std::string normalize_spoken_frequency(const std::string &text_in) {
   // digits, so "125 decimal 15" reads 125.150 as a pilot means it.
   // [C. P. Potter]
   std::string res0 = text_in;
+  {
+    // VOXTRAL SLIPS INTO FRENCH ON THE SEPARATOR. "118, decimale 200" and
+    // "118, d\xc3\xa9cimale 200" are both the pilot saying "decimal", and neither
+    // collapsed: the accented form does not survive the alphanumeric filter
+    // (it becomes "dcimale"), and "decimale" is not the word the collapse
+    // looks for. A correct bare read-back of 118.200 was refused twice at
+    // Annecy (user 2026-09-15). Folded to the ICAO word before any other test.
+    // [C. P. Potter]
+    static const char *kDecimalFr[] = {"d\xc3\xa9cimale", "d\xc3\xa9cimal",
+                                       "decimale", "dcimale"};
+    for (const char *fr : kDecimalFr) {
+      const std::string f(fr);
+      std::string::size_type q = 0;
+      while ((q = res0.find(f, q)) != std::string::npos) {
+        res0.replace(q, f.size(), "decimal");
+        q += 7;
+      }
+    }
+  }
   {
     // "TO" IS "TWO" HERE. Voxtral writes the digit two as the preposition when
     // it sits inside a number string: "120 decimal to 30" for 120.230 (real

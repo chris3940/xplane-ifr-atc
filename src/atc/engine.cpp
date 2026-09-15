@@ -6812,15 +6812,60 @@ static bool find_star_entry(const std::string &cifp_dir,
     }
   }
 
-  // Fallback (CIFP has no matching STAR / no CIFP): first fix of the first
+  // Fallback (CIFP has no matching STAR / no CIFP): the first fix of the LAST
   // is_sid_star group, else the last navlog fix before destination.
+  //
+  // THE FIRST SUCH GROUP IS THE SID, NOT THE STAR. is_sid_star marks both ends
+  // of the flight plan, and this loop used to take the first group it met --
+  // which on LFLP -> LFQA was BULOL 2 Alpha, whose first fix SOCOF lies 2 NM
+  // after take-off. The safety net then measured 2 NM to its "STAR entry" and
+  // issued the arrival clearance six seconds after "climb flight level 110":
+  // direct QA702, descend 2500 feet, expect RNAV runway 25 -- 222 NM from the
+  // IAF, with the aeroplane climbing through 4000 ft out of Annecy (user
+  // 2026-09-15). Scanning BACKWARDS finds the arrival group, which is what a
+  // STAR entry is. [C. P. Potter]
   if (star_entry_ident.empty()) {
     bool in_group = false;
-    for (const auto &fix : ofp.navlog) {
-      if (fix.is_sid_star && !in_group && !fix.ident.empty() &&
-          fix.ident != ofp.destination_icao)
+    for (int i = (int)ofp.navlog.size() - 1; i >= 0; --i) {
+      const auto &fix = ofp.navlog[i];
+      const bool group_start = fix.is_sid_star && !in_group;
+      if (group_start && !fix.ident.empty() &&
+          fix.ident != ofp.destination_icao) {
         star_entry_ident = fix.ident;
+        break; // the LAST group, walked from the end -- the arrival one
+      }
       in_group = fix.is_sid_star;
+    }
+    // Walking backwards, the group "start" we meet is its LAST fix; step back
+    // to the first fix of that same contiguous group, which is the entry.
+    if (!star_entry_ident.empty()) {
+      int idx = -1;
+      for (int i = (int)ofp.navlog.size() - 1; i >= 0; --i)
+        if (ofp.navlog[i].ident == star_entry_ident) { idx = i; break; }
+      while (idx > 0 && ofp.navlog[idx - 1].is_sid_star)
+        --idx;
+      if (idx >= 0 && !ofp.navlog[idx].ident.empty() &&
+          ofp.navlog[idx].ident != ofp.destination_icao)
+        star_entry_ident = ofp.navlog[idx].ident;
+    }
+  }
+
+  // A DEPARTURE FIX IS NEVER A STAR ENTRY. Belt to the braces above: whatever
+  // the fallback produced, refuse it if it belongs to the SID we were cleared
+  // on -- there is no arrival that starts on the runway we just left.
+  if (!star_entry_ident.empty() && !ofp.sid_name.empty() && !cifp_dir.empty() &&
+      !ofp.origin_icao.empty()) {
+    const auto sid_wps = cifp_reader::sid_waypoints(
+        cifp_dir, ofp.origin_icao, ofp.sid_name, "",
+        /*constrained_only=*/false);
+    for (const auto &w : sid_wps) {
+      if (w.ident == star_entry_ident) {
+        logging::info("[star] refused '%s' as the STAR entry -- it is a fix of "
+                      "SID %s",
+                      star_entry_ident.c_str(), ofp.sid_name.c_str());
+        star_entry_ident.clear();
+        break;
+      }
     }
   }
   if (star_entry_ident.empty()) {
@@ -7243,7 +7288,20 @@ static bool build_descent_clearance(const xplane_context::XPlaneContext &ctx,
       // IAF clearance when the aircraft is already in the approach environment.
       const bool within_iaf_gate = (dist_aircraft_to_iaf <= 20.0);
 
-      if (past_last_fix || fix_inside_approach || within_iaf_gate) {
+      // AN ARRIVAL CLEARANCE IS A DESCENT CLEARANCE. Conditions A and B are
+      // geometry, and geometry lies at range: on LFLP -> LFQA the bearing test
+      // called the last filed fix "behind us" moments after take-off, and the
+      // aeroplane was sent direct to an IAF 222 NM away with "descend 2500
+      // feet" while climbing out of Annecy (user 2026-09-15, the log printing
+      // dist_iaf=222 NM next to within20=0 and issuing anyway). Whatever the
+      // shape of the route, nobody is cleared for an approach from the far side
+      // of the country. [C. P. Potter]
+      static constexpr double kNoStarMaxIafNm = 100.0;
+      if (dist_aircraft_to_iaf > kNoStarMaxIafNm) {
+        logging::info("IFR descent (no STAR): IAF %s is %.0f NM away (max %.0f) "
+                      "-- too far to clear an approach, holding",
+                      best_iaf.c_str(), dist_aircraft_to_iaf, kNoStarMaxIafNm);
+      } else if (past_last_fix || fix_inside_approach || within_iaf_gate) {
         direct_iaf = best_iaf;
         s_no_star_direct_iaf = best_iaf;
         logging::info(
@@ -7490,8 +7548,20 @@ static bool build_descent_clearance(const xplane_context::XPlaneContext &ctx,
         std::snprintf(alt_str, sizeof(alt_str), "%d feet", star_alt_ft);
       else
         std::snprintf(alt_str, sizeof(alt_str), "%d feet, QNH %d", star_alt_ft, ctx.qnh_hpa);
-      std::snprintf(buf, sizeof(buf), "%s, descend %s%s%s.",
-                    callsign.c_str(), alt_str,
+      // THE VERB FOLLOWS THE AEROPLANE, NOT THE NAME OF THE FUNCTION. This is
+      // the descent clearance, so it said "descend" whatever the aircraft was
+      // doing -- and on 2026-09-15 it told an aeroplane climbing through
+      // 4000 ft to "descend flight level 110", six seconds after another
+      // controller had cleared it to CLIMB to that same level. Below the level
+      // is a climb, at it is a maintain; only above it is a descent.
+      // [C. P. Potter]
+      const float now_ft = ctx.altitude_ft_msl;
+      const char *verb_dc =
+          (now_ft > static_cast<float>(star_alt_ft) + 200.0f) ? "descend"
+          : (now_ft < static_cast<float>(star_alt_ft) - 200.0f) ? "climb"
+                                                                : "maintain";
+      std::snprintf(buf, sizeof(buf), "%s, %s %s%s%s.",
+                    callsign.c_str(), verb_dc, alt_str,
                     star_phrase.c_str(), approach_phrase.c_str());
     }
     *out_text = buf;
