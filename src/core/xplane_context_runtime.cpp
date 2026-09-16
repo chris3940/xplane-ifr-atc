@@ -578,6 +578,18 @@ static std::string apply_runway_hysteresis(const std::string &candidate,
                                            const std::vector<RunwayInfo> &runways,
                                            float wind_dir, float wind_speed) {
   constexpr float kMaxTailwindKt = 7.0f;
+  // A BARE THRESHOLD IS NOT HYSTERESIS. At Annecy on 2026-09-15 the METAR read
+  // 05007KT and runway 22 lies on 220: the tailwind is 7 x cos(170) = 6.9 kt,
+  // one tenth of a knot under the limit. The simulator's live wind wanders
+  // across it, and the runway in use flipped 22/04/22/04/22 in six minutes --
+  // six "be advised, active runway is now..." calls during a single taxi, each
+  // one moving the holding point, and each one flipping which SID the filed
+  // plan matched. Real hysteresis needs a band, not a line: leaving the current
+  // runway costs an extra margin, and no change may follow another inside a
+  // dwell. Coming back is then equally expensive, so the pair cannot ring.
+  // [C. P. Potter]
+  constexpr float kSwitchMarginKt = 2.0f; // must EXCEED the limit by this much
+  constexpr float kDwellSec = 300.0f;     // ... and not within five minutes
   if (current_runway.empty() || candidate == current_runway)
     return candidate;
   for (const auto &rwy : runways)
@@ -589,8 +601,14 @@ static std::string apply_runway_hysteresis(const std::string &candidate,
           std::fmod(wind_dir - end->heading_deg + 540.0f, 360.0f) - 180.0f;
       const float tailwind =
           -wind_speed * std::cos(axis * static_cast<float>(kDeg2Rad));
-      return (tailwind <= kMaxTailwindKt) ? current_runway // within limit -> stay
-                                          : candidate;     // too much tailwind -> switch
+      if (tailwind <= kMaxTailwindKt + kSwitchMarginKt)
+        return current_runway; // inside the band -> stay
+      static float s_last_change_sec = -1e9f;
+      const float now_sec = XPLMGetElapsedTime();
+      if (now_sec - s_last_change_sec < kDwellSec)
+        return current_runway; // too soon after the last change -> stay
+      s_last_change_sec = now_sec;
+      return candidate; // genuinely out of limits, and settled -> switch
     }
   return candidate; // current runway no longer exists -> take the candidate
 }
@@ -1736,13 +1754,56 @@ void update() {
       !ctx.cifp_dir.empty() && !dep_icao.empty() && !dep_rwy.empty()) {
     if (!cifp_reader::is_sid_valid_for_runway(ctx.cifp_dir, dep_icao,
                                               ctx.ifr_sid, dep_rwy)) {
+      // A RUNWAY WITH NO SID OF ITS OWN USES THE RECIPROCAL'S.
+      //
+      // Annecy publishes no SID for runway 04 by design: a 04 departure is a
+      // visual procedure that joins SOCOF at or above 4000 ft and then
+      // "complies with the allocated SID RWY 22" (published chart). So BULOL 2
+      // Alpha IS the allocated SID off 04 -- and this check threw it away,
+      // logging the rejection 15769 times in one flight while the active
+      // runway oscillated between the two ends (user 2026-09-15). The CIFP
+      // reader already knows the idiom; it logs "no SID found, trying
+      // reciprocal" elsewhere. Ask it here too before discarding a filed SID.
+      // [C. P. Potter]
+      std::string recip;
+      if (dep_rwy.size() >= 2) {
+        const int n = std::atoi(dep_rwy.substr(0, 2).c_str());
+        if (n >= 1 && n <= 36) {
+          char rb[8];
+          std::snprintf(rb, sizeof(rb), "%02d", ((n + 17) % 36) + 1);
+          recip = rb;
+          if (dep_rwy.size() > 2) {
+            const char side = dep_rwy[2];
+            recip += (side == 'L') ? 'R' : (side == 'R') ? 'L' : side;
+          }
+        }
+      }
+      const bool ok_recip =
+          !recip.empty() && cifp_reader::is_sid_valid_for_runway(
+                                ctx.cifp_dir, dep_icao, ctx.ifr_sid, recip);
+      // ONCE, NOT EVERY FRAME. This ran at flight-loop rate and wrote 78 % of
+      // a 3.5 MB Log.txt.
+      static std::string s_last_sid_verdict;
       char msg[256];
-      std::snprintf(msg, sizeof(msg),
-                    "[xplane_ifr_atc] CIFP: SimBrief SID %s rejected -- "
-                    "not in CIFP for %s RW%s\n",
-                    ctx.ifr_sid.c_str(), dep_icao.c_str(), dep_rwy.c_str());
-      XPLMDebugString(msg);
-      ctx.ifr_sid.clear();
+      if (ok_recip) {
+        std::snprintf(msg, sizeof(msg),
+                      "[xplane_ifr_atc] CIFP: SimBrief SID %s kept for %s RW%s "
+                      "-- published for the reciprocal RW%s\n",
+                      ctx.ifr_sid.c_str(), dep_icao.c_str(), dep_rwy.c_str(),
+                      recip.c_str());
+      } else {
+        std::snprintf(msg, sizeof(msg),
+                      "[xplane_ifr_atc] CIFP: SimBrief SID %s rejected -- "
+                      "not in CIFP for %s RW%s (nor RW%s)\n",
+                      ctx.ifr_sid.c_str(), dep_icao.c_str(), dep_rwy.c_str(),
+                      recip.empty() ? "--" : recip.c_str());
+      }
+      if (s_last_sid_verdict != msg) {
+        s_last_sid_verdict = msg;
+        XPLMDebugString(msg);
+      }
+      if (!ok_recip)
+        ctx.ifr_sid.clear();
     }
   }
 
