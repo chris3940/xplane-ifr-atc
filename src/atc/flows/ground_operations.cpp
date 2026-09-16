@@ -795,6 +795,46 @@ std::map<std::string, std::string> build_vars(const PilotMessage &msg,
       // ceilings (LSZH 3000, LFPO 4500, LFLP 3500, LIMF 3500).
       // Empty result when no Approach/Departure freq is available.
       {"ifr_departure_contact", [&]() -> std::string {
+        // A VISUAL DEPARTURE IS CLEARED WITH THE TAKE-OFF, not buried in the
+        // en-route clearance. Annecy publishes no SID for runway 04: the pilot
+        // makes for SOCOF on his own navigation, carries the obstacle
+        // clearance to 4000 ft at 180 kt or less, and picks up the allocated
+        // RWY 22 SID from there (published chart). EUROCONTROL practice allows
+        // the approval either with the en-route clearance or before take-off;
+        // here is where the information is used, and it is short enough to say.
+        //
+        // It REPLACES the level report rather than adding to it: telling a
+        // pilot to report passing 3000 immediately after "until passing 4000"
+        // is two altitudes for one climb. The 4000 ft gate is the one that
+        // matters, and the handoff fires on geometry regardless.
+        //
+        // No direction of turn: SOCOF lies 179 degrees behind a runway 04
+        // departure, and the chart leaves that choice to the pilot precisely
+        // because the terrain decides which side is flyable. [C. P. Potter]
+        {
+          std::string vd_fix;
+          int vd_alt = 0, vd_spd = 0;
+          if (airport_overrides::visual_departure(ctx.nearest_airport_id,
+                                                  ctx.active_runway, &vd_fix,
+                                                  &vd_alt, &vd_spd) &&
+              !vd_fix.empty()) {
+            std::string out = ", visual departure approved, direct " + vd_fix;
+            if (vd_alt > 0) {
+              char b[96];
+              std::snprintf(b, sizeof(b),
+                            ", maintain visual reference to the terrain until "
+                            "passing %d feet",
+                            vd_alt);
+              out += b;
+            }
+            if (vd_spd > 0) {
+              char b[40];
+              std::snprintf(b, sizeof(b), ", %d knots or less", vd_spd);
+              out += b;
+            }
+            return out;
+          }
+        }
         // Report-then-transfer mode (tower_report_alt_ft > 0, EUROCONTROL variant):
         // the Tower KEEPS the aircraft after takeoff -- the clearance ends with
         // "report passing N feet" and NO embedded APP contact. poll_departure_handoff

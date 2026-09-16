@@ -55,10 +55,32 @@ float rvr_for_runway(const std::string &metar, const std::string &runway);
 // there is no config or no match -> the caller keeps its own wind-based pick.
 // wind_dir in degrees (FROM), wind_speed in kt. This resolves the L/R split too
 // (e.g. LFMN arrive 04L / depart 04R) which wind alone cannot.
+// A row may also carry PUBLISHED CONDITIONS beyond the wind: min_vis_m,
+// min_ceiling_ft and daytime_only. Annecy's runway 04 has no SID -- a 04
+// departure is an IFR departure with a visual segment, allowed only with
+// 5000 m visibility, a 1500 ft ceiling and in daylight. A condition the caller
+// cannot verify (vis_m / ceiling_ft left at -1) counts as NOT met, so the
+// conditioned row is skipped and the unconditioned fallback wins. Callers that
+// pass no weather therefore behave exactly as before.
 std::string arrival_runway(const std::string &icao, float wind_dir,
-                           float wind_speed);
+                           float wind_speed, float vis_m = -1.0f,
+                           float ceiling_ft = -1.0f, bool is_daytime = true);
 std::string departure_runway(const std::string &icao, float wind_dir,
-                             float wind_speed);
+                             float wind_speed, float vis_m = -1.0f,
+                             float ceiling_ft = -1.0f, bool is_daytime = true);
+
+// Does a departure from `rwy` at `icao` carry a VISUAL SEGMENT? Annecy runway
+// 04 does: no SID is published for it, and the pilot makes for SOCOF on his own
+// navigation, responsible for obstacle clearance until 4000 ft, at 180 kt or
+// less, before complying with the allocated RWY 22 SID. Returns true and fills
+// the non-null out-params from the runway_config row's visual_departure block.
+// The direction of turn is deliberately NOT part of this: the published chart
+// leaves it to the pilot, and SOCOF sits 179 degrees behind a runway 04
+// departure -- exactly the manoeuvre where the terrain decides which side is
+// flyable. [C. P. Potter]
+bool visual_departure(const std::string &icao, const std::string &rwy,
+                      std::string *out_join_fix, int *out_min_alt_ft,
+                      int *out_max_speed_kt);
 
 // SID climb hold override for `icao` whose SID terminates at `sid_last_fix`.
 // Returns true and fills the (non-null) out-params from the first departure_holds

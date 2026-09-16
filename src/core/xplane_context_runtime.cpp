@@ -53,6 +53,7 @@ static XPLMDataRef dr_vertical_speed = nullptr;
 static XPLMDataRef dr_heading_true = nullptr;
 static XPLMDataRef dr_heading_mag = nullptr;
 static XPLMDataRef dr_zulu_time = nullptr;
+static XPLMDataRef dr_date_days = nullptr;
 static XPLMDataRef dr_y_agl = nullptr;
 static XPLMDataRef dr_onground_any = nullptr;
 static XPLMDataRef dr_com1_freq = nullptr;
@@ -368,11 +369,28 @@ static bool compute_tower_only(bool is_towered,
 }
 
 // Forward decl (defined further down).
+// The published minima of a runway rule are a CEILING and a VISIBILITY, both as
+// an aerodrome reports them: the ceiling is the base of a BROKEN or OVERCAST
+// layer above the field, not a cloud base above the sea, and few/scattered is
+// no ceiling at all. [C. P. Potter]
+static float ceiling_agl_ft(const XPlaneContext &ctx) {
+  if (ctx.cloud_type < 3)
+    return 99999.0f; // clear / few / scattered -> no ceiling
+  const float field_ft = ctx.on_ground
+                             ? (ctx.altitude_ft_msl - ctx.height_agl_ft)
+                             : 0.0f;
+  const float agl = ctx.cloud_base_ft_msl - field_ft;
+  return agl > 0.0f ? agl : 0.0f;
+}
+
 static std::string select_active_runway(const std::vector<RunwayInfo> &runways,
                                         float wind_dir, float wind_speed,
                                         const std::string &cifp_dir = {},
                                         const std::string &icao = {},
-                                        const std::string &current_runway = {});
+                                        const std::string &current_runway = {},
+                                        float vis_m = -1.0f,
+                                        float ceiling_ft = -1.0f,
+                                        bool is_daytime = true);
 
 // Populate ctx airport fields from caches for a given ICAO.
 // Used for both the locked-airport path and as the tail of update().
@@ -411,7 +429,9 @@ static void populate_ctx_from_cache(const std::string &icao,
     ctx.runways = rwy_it->second;
     ctx.active_runway = select_active_runway(
         ctx.runways, ctx.wind_direction_deg, ctx.wind_speed_kt, ctx.cifp_dir,
-        icao, ctx.active_runway);
+        icao, ctx.active_runway, ctx.visibility_m, ceiling_agl_ft(ctx),
+        is_daylight(ctx.latitude, ctx.longitude, ctx.date_days,
+                    ctx.zulu_time_sec));
   } else {
     ctx.runways.clear();
     ctx.active_runway.clear();
@@ -617,7 +637,9 @@ static std::string select_active_runway(const std::vector<RunwayInfo> &runways,
                                         float wind_dir, float wind_speed,
                                         const std::string &cifp_dir,
                                         const std::string &icao,
-                                        const std::string &current_runway) {
+                                        const std::string &current_runway,
+                                        float vis_m, float ceiling_ft,
+                                        bool is_daytime) {
   if (runways.empty())
     return "";
 
@@ -629,8 +651,8 @@ static std::string select_active_runway(const std::vector<RunwayInfo> &runways,
   // WITHOUT a runway_config -> falls through to the existing wind/CIFP/longest logic (no
   // regression). [C. P. Potter]
   if (!icao.empty()) {
-    const std::string dep =
-        airport_overrides::departure_runway(icao, wind_dir, wind_speed);
+    const std::string dep = airport_overrides::departure_runway(
+        icao, wind_dir, wind_speed, vis_m, ceiling_ft, is_daytime);
     if (!dep.empty())
       return dep;
   }
@@ -1376,6 +1398,7 @@ void init() {
   dr_heading_true = XPLMFindDataRef("sim/flightmodel/position/psi");
   dr_heading_mag = XPLMFindDataRef("sim/flightmodel/position/mag_psi");
   dr_zulu_time = XPLMFindDataRef("sim/time/zulu_time_sec");
+  dr_date_days = XPLMFindDataRef("sim/time/local_date_days");
   dr_y_agl = XPLMFindDataRef("sim/flightmodel/position/y_agl");
   dr_onground_any = XPLMFindDataRef("sim/flightmodel/failures/onground_any");
   dr_com1_freq =
@@ -1490,6 +1513,8 @@ void update() {
     s_last_zulu_secs = zulu_now;
     ctx.now_secs = s_sim_clock_secs;
     ctx.zulu_time_sec = zulu_now;
+    if (dr_date_days)
+      ctx.date_days = XPLMGetDatai(dr_date_days);
 
     // Report the measured acceleration factor (sim seconds per wall second),
     // change-guarded to one line per band. Time acceleration is a first-class
@@ -2276,7 +2301,10 @@ void update() {
           ctx.runways = it->second;
           ctx.active_runway = select_active_runway(
               ctx.runways, ctx.wind_direction_deg, ctx.wind_speed_kt,
-              ctx.cifp_dir, ctx.nearest_airport_id, ctx.active_runway);
+              ctx.cifp_dir, ctx.nearest_airport_id, ctx.active_runway,
+              ctx.visibility_m, ceiling_agl_ft(ctx),
+              is_daylight(ctx.latitude, ctx.longitude, ctx.date_days,
+                          ctx.zulu_time_sec));
         } else {
           ctx.runways.clear();
           ctx.active_runway.clear();

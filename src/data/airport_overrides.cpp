@@ -36,6 +36,21 @@ struct RunwayRule {
   std::string arrival, departure;
   float max_tailwind_kt = -1.0f;
   float wind_min_dir = -1.0f, wind_max_dir = -1.0f;
+  // A RUNWAY IS NOT CHOSEN BY WIND ALONE. Annecy's runway 04 has no SID: a 04
+  // departure is an IFR departure with a visual segment, published as allowed
+  // only with 5000 m visibility, a 1500 ft ceiling, and in daylight. Without
+  // these the engine picks 04 on the wind at night under an 800 ft ceiling,
+  // which the chart forbids. Unset (-1 / false) means the row has no such
+  // condition and behaves exactly as before. [C. P. Potter]
+  float min_vis_m = -1.0f;
+  float min_ceiling_ft = -1.0f;
+  bool daytime_only = false;
+  // The visual segment itself, when the row describes one: the fix the pilot
+  // makes for, the altitude up to which obstacle clearance is his, and the
+  // speed cap. Empty join_fix = an ordinary instrument departure.
+  std::string vd_join_fix;
+  int vd_min_alt_ft = 0;
+  int vd_max_speed_kt = 0;
 };
 
 // Per-airport SID climb hold: a local procedure NOT derivable from CIFP/airspace
@@ -116,8 +131,18 @@ bool wind_in_range(float wdir, float lo, float hi) {
 // Does `rule` allow `rwy` for the current wind? Wind-range gate + tailwind cap on THIS
 // runway; a rule with neither gate always passes (the unconditional fallback).
 bool rule_allows(const RunwayRule &r, const std::string &rwy, float wdir,
-                 float wspd) {
+                 float wspd, float vis_m, float ceiling_ft, bool is_daytime) {
   if (rwy.empty())
+    return false;
+  // A CONDITION YOU CANNOT VERIFY IS NOT MET. When the caller passes no weather
+  // (-1), a row that carries a published minimum is refused rather than
+  // assumed: the fallback row without conditions then wins, which is the
+  // conservative runway.
+  if (r.min_vis_m >= 0.0f && !(vis_m >= r.min_vis_m))
+    return false;
+  if (r.min_ceiling_ft >= 0.0f && !(ceiling_ft >= r.min_ceiling_ft))
+    return false;
+  if (r.daytime_only && !is_daytime)
     return false;
   if (r.wind_min_dir >= 0.0f && r.wind_max_dir >= 0.0f &&
       !wind_in_range(wdir, r.wind_min_dir, r.wind_max_dir))
@@ -218,6 +243,22 @@ void init(const std::string &path) {
         read_num(entry, "max_tailwind_kt", r.max_tailwind_kt);
         read_num(entry, "wind_min_dir", r.wind_min_dir);
         read_num(entry, "wind_max_dir", r.wind_max_dir);
+        read_num(entry, "min_vis_m", r.min_vis_m);
+        read_num(entry, "min_ceiling_ft", r.min_ceiling_ft);
+        if (auto d = entry.find("daytime_only");
+            d != entry.end() && d->is_boolean())
+          r.daytime_only = d->get<bool>();
+        if (auto vd = entry.find("visual_departure");
+            vd != entry.end() && vd->is_object()) {
+          if (auto f = vd->find("join_fix");
+              f != vd->end() && f->is_string())
+            r.vd_join_fix = upper(f->get<std::string>());
+          if (auto a = vd->find("min_alt_ft"); a != vd->end() && a->is_number())
+            r.vd_min_alt_ft = a->get<int>();
+          if (auto sp = vd->find("max_speed_kt");
+              sp != vd->end() && sp->is_number())
+            r.vd_max_speed_kt = sp->get<int>();
+        }
         rules.push_back(std::move(r));
         ++n_rwy;
       }
@@ -589,29 +630,56 @@ std::string preferred_approach(const std::string &icao, const std::string &runwa
 }
 
 std::string arrival_runway(const std::string &icao, float wind_dir,
-                           float wind_speed) {
+                           float wind_speed, float vis_m, float ceiling_ft,
+                           bool is_daytime) {
   if (!s_ready || icao.empty())
     return {};
   auto it = s_runways.find(upper(icao));
   if (it == s_runways.end())
     return {};
   for (const RunwayRule &r : it->second)
-    if (!r.arrival.empty() && rule_allows(r, r.arrival, wind_dir, wind_speed))
+    if (!r.arrival.empty() && rule_allows(r, r.arrival, wind_dir, wind_speed,
+                                          vis_m, ceiling_ft, is_daytime))
       return r.arrival;
   return {};
 }
 
 std::string departure_runway(const std::string &icao, float wind_dir,
-                             float wind_speed) {
+                             float wind_speed, float vis_m, float ceiling_ft,
+                             bool is_daytime) {
   if (!s_ready || icao.empty())
     return {};
   auto it = s_runways.find(upper(icao));
   if (it == s_runways.end())
     return {};
   for (const RunwayRule &r : it->second)
-    if (!r.departure.empty() && rule_allows(r, r.departure, wind_dir, wind_speed))
+    if (!r.departure.empty() && rule_allows(r, r.departure, wind_dir, wind_speed,
+                                            vis_m, ceiling_ft, is_daytime))
       return r.departure;
   return {};
+}
+
+bool visual_departure(const std::string &icao, const std::string &rwy,
+                      std::string *out_join_fix, int *out_min_alt_ft,
+                      int *out_max_speed_kt) {
+  if (!s_ready || icao.empty() || rwy.empty())
+    return false;
+  auto it = s_runways.find(upper(icao));
+  if (it == s_runways.end())
+    return false;
+  const std::string want = upper(rwy);
+  for (const RunwayRule &r : it->second) {
+    if (r.departure != want || r.vd_join_fix.empty())
+      continue;
+    if (out_join_fix)
+      *out_join_fix = r.vd_join_fix;
+    if (out_min_alt_ft)
+      *out_min_alt_ft = r.vd_min_alt_ft;
+    if (out_max_speed_kt)
+      *out_max_speed_kt = r.vd_max_speed_kt;
+    return true;
+  }
+  return false;
 }
 
 } // namespace airport_overrides

@@ -204,13 +204,29 @@
   "LFLP": {
     "runway_config": [
       {
+        "_note": "DEPARTURE 04 -- the conditioned row, first because it is the specific one. Annecy publishes no SID for runway 04: a 04 departure is an IFR departure with a VISUAL SEGMENT, allowed by the published chart DAYTIME ONLY with 5000 m visibility and a 1500 ft ceiling. The pilot is then responsible for obstacle clearance until SOCOF at or above 4000 ft, 180 kt maximum, and complies with the allocated RWY 22 SID from there. Fail any of the three conditions and this row does not match, so the unconditional row below wins.",
+        "departure": "04",
+        "max_tailwind_kt": 7,
+        "min_vis_m": 5000,
+        "min_ceiling_ft": 1500,
+        "daytime_only": true,
+        "visual_departure": {
+          "join_fix": "SOCOF",
+          "min_alt_ft": 4000,
+          "max_speed_kt": 180
+        }
+      },
+      {
+        "_note": "DEPARTURE 22 -- the fallback, and the normal IFR departure runway: it is the one with a SID. Unconditional on purpose.",
+        "departure": "22"
+      },
+      {
+        "_note": "ARRIVAL -- unchanged, and deliberately NOT conditioned: the visual-departure minima say nothing about landing.",
         "arrival": "04",
-        "departure": "22",
         "max_tailwind_kt": 7
       },
       {
-        "arrival": "22",
-        "departure": "04"
+        "arrival": "22"
       }
     ],
     "approaches": [

@@ -91,6 +91,20 @@ enum class FrequencyType {
 
 const char *frequency_type_name(FrequencyType ft);
 
+// Is the sun above the horizon at (lat, lon) at this UTC time on this day?
+//
+// Some published procedures are gated on daylight -- Annecy's runway 04
+// departure is "DAYTIME ONLY" -- and a rule we cannot evaluate is a rule we
+// must refuse, so this has to be computed rather than assumed. Standard solar
+// position: declination from the day of the year, hour angle from UTC and
+// longitude, elevation from the spherical law of cosines. The horizon is taken
+// at -0.833 degrees, the usual refraction-and-limb correction for sunrise and
+// sunset. Accurate to well under a degree, which is far more than a day/night
+// test needs. Returns false when the day of the year is unknown, so an
+// unverifiable condition stays unmet. [C. P. Potter]
+bool is_daylight(double lat_deg, double lon_deg, int date_days,
+                 float zulu_time_sec);
+
 struct AirportFrequency {
   uint32_t freq_khz =
       0; // e.g. 121900 for 121.900 MHz (exact integer, no float)
@@ -226,6 +240,10 @@ struct XPlaneContext {
   // Sim Zulu (UTC) time of day in seconds, from sim/time/zulu_time_sec. Used to speak
   // a clock-time EFC in a holding clearance ("expect further clearance at HHMM").
   float zulu_time_sec = 0.0f;
+  // Day of the year (0..365) from sim/time/local_date_days. With zulu_time_sec
+  // and the position it is enough to tell day from night, which some published
+  // procedures require: Annecy's runway 04 departure is DAYTIME ONLY.
+  int date_days = -1;
   // Transponder state — read from sim/cockpit/radios/transponder_code and
   // sim/cockpit2/radios/actuators/transponder_mode
   // (0=OFF, 1=STBY, 2=ON/Mode A, 3=ALT/Mode C, 4=TEST). The IFR holding-point

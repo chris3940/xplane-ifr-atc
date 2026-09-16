@@ -221,4 +221,24 @@ std::string pick_ga_stand(const std::vector<ParkingStand> &stands,
   return r;
 }
 
+
+bool is_daylight(double lat_deg, double lon_deg, int date_days,
+                 float zulu_time_sec) {
+  if (date_days < 0 || zulu_time_sec < 0.0f)
+    return false; // unknown -> the condition is not met
+  constexpr double kDeg = M_PI / 180.0;
+  // Solar declination, the usual first-order approximation (Cooper).
+  const double n = static_cast<double>(date_days) + 1.0; // 1..366
+  const double decl =
+      23.44 * kDeg * std::sin(2.0 * M_PI * (284.0 + n) / 365.0);
+  // Hour angle: 15 degrees per hour from local solar noon.
+  const double utc_h = static_cast<double>(zulu_time_sec) / 3600.0;
+  const double solar_h = utc_h + lon_deg / 15.0;
+  const double ha = (solar_h - 12.0) * 15.0 * kDeg;
+  const double lat = lat_deg * kDeg;
+  const double sin_elev = std::sin(lat) * std::sin(decl) +
+                          std::cos(lat) * std::cos(decl) * std::cos(ha);
+  return sin_elev > std::sin(-0.833 * kDeg);
+}
+
 } // namespace xplane_context
