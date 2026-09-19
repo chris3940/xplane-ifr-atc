@@ -661,7 +661,8 @@ std::string departure_runway(const std::string &icao, float wind_dir,
 
 bool visual_departure(const std::string &icao, const std::string &rwy,
                       std::string *out_join_fix, int *out_min_alt_ft,
-                      int *out_max_speed_kt) {
+                      int *out_max_speed_kt, float wind_dir, float wind_speed,
+                      float vis_m, float ceiling_ft, bool is_daytime) {
   if (!s_ready || icao.empty() || rwy.empty())
     return false;
   auto it = s_runways.find(upper(icao));
@@ -671,6 +672,13 @@ bool visual_departure(const std::string &icao, const std::string &rwy,
   for (const RunwayRule &r : it->second) {
     if (r.departure != want || r.vd_join_fix.empty())
       continue;
+    // THE SAME CONDITIONS, OR THE TOWER APPROVES WHAT THE WEATHER FORBIDS.
+    // The row is only a visual departure while its published minima hold; if
+    // the engine reached this runway by its own wind logic in worse weather,
+    // there is nothing to approve.
+    if (!rule_allows(r, want, wind_dir, wind_speed, vis_m, ceiling_ft,
+                     is_daytime))
+      return false;
     if (out_join_fix)
       *out_join_fix = r.vd_join_fix;
     if (out_min_alt_ft)

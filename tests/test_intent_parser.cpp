@@ -553,3 +553,28 @@ TEST_CASE("a bare frequency survives a French separator and a lost T",
   REQUIRE(intent_rules::preprocess("power lever is stuck").find("tower") ==
           std::string::npos);
 }
+
+// A BARE LEVEL IS A LEVEL REPORT.
+//
+// "Flight level 110, November, Romeo Charlie" -- the pilot stating the level he
+// is at -- scored UNKNOWN and drew "your transmission was garbled, say again"
+// three times running on Paris 118.030 (user 2026-09-16). The READBACK clause
+// for levels wanted a VERB beside it (climb / descend / maintain), and a report
+// has none. [C. P. Potter]
+TEST_CASE("a bare flight level is understood", "[intent][level]") {
+  intent_parser::init();
+  xplane_context::XPlaneContext ctx;
+  ctx.nearest_airport_id = "LFQA";
+  using I = intent_parser::PilotIntent;
+  auto in = [&](const char *t) { return intent_parser::parse(t, ctx).intent; };
+
+  REQUIRE(in("Flight level 110, November, Romeo Charlie.") == I::READBACK);
+  REQUIRE(in("November One One One Romeo Charlie, flight level 180") ==
+          I::READBACK);
+  // The verb forms still work.
+  REQUIRE(in("climb flight level 110, November Romeo Charlie") == I::READBACK);
+
+  // GUARD: asking for a level is not reporting one.
+  REQUIRE(in("November Romeo Charlie, request flight level 200") !=
+          I::READBACK);
+}

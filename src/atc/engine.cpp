@@ -2197,6 +2197,16 @@ static std::string runway_between(const xplane_context::XPlaneContext &ctx,
   for (const auto &rwy : ctx.runways) {
     if (rwy.end1.number == dep_rwy || rwy.end2.number == dep_rwy)
       continue;
+    // A GRASS STRIP IS NOT A RUNWAY CROSSING. Annecy has a turf 04R/22L beside
+    // its paved 04/22, and the taxi to the paved runway clips it: the clearance
+    // came out as "taxi to holding point runway 04R" -- holding short of a
+    // grass strip, with no holding point to name because the taxi network has
+    // none there (user 2026-09-16). Nobody is held short of turf, and no Tower
+    // clearance is needed to cross it. Surface codes 1..5 are the hard ones
+    // (asphalt, concrete, and the sealed variants); 12..15 are grass, dirt,
+    // gravel and the like. [C. P. Potter]
+    if (rwy.surface_code < 1 || rwy.surface_code > 5)
+      continue;
     if (!segments_cross(ctx.latitude, ctx.longitude, dep->lat, dep->lon,
                         rwy.end1.lat, rwy.end1.lon, rwy.end2.lat, rwy.end2.lon))
       continue;
@@ -7330,6 +7340,9 @@ static bool build_descent_clearance(const xplane_context::XPlaneContext &ctx,
       direct_iaf_alt_ft = iaf_wpts[0].alt.feet;
   }
   std::string star_phrase;
+  // The IAF platform altitude, held until we know whether this
+  // transmission already clears a level. See the direct-IAF branch.
+  std::string iaf_alt_pending;
   // EUROCONTROL / DGAC: QNH need not be repeated if it was already transmitted
   // in this sector (e.g. a navlog step-down clearance already said "descend
   // 4500 feet, QNH 1025" moments earlier).  s_qnh_stated tracks this.
@@ -7451,7 +7464,17 @@ static bool build_descent_clearance(const xplane_context::XPlaneContext &ctx,
       else
         std::snprintf(iaf_alt_str, sizeof(iaf_alt_str),
                       "%d feet, QNH %d", direct_iaf_alt_ft, ctx.qnh_hpa);
-      star_phrase = std::string(", direct ") + direct_iaf + ", descend " + iaf_alt_str;
+      // ONE LEVEL PER CLEARANCE. This used to append its own "descend 2500
+      // feet" to a transmission that was already clearing a level, and the
+      // pilot heard "descend flight level 110, direct QA702, descend 2500 feet"
+      // -- two descent clearances in one breath, with no way to tell which one
+      // he was on (user 2026-09-17, Paris). The platform altitude is not lost:
+      // it is issued properly with the approach clearance, "descend 2500 feet,
+      // QNH 1019 until established", where it belongs. Held back here and
+      // spoken only when this transmission carries no level of its own.
+      // [C. P. Potter]
+      iaf_alt_pending = iaf_alt_str;
+      star_phrase = ", direct " + direct_iaf;
     } else {
       star_phrase = ", direct " + direct_iaf;
     }
@@ -7480,6 +7503,12 @@ static bool build_descent_clearance(const xplane_context::XPlaneContext &ctx,
   // never wrote it -- so on an external jump it stayed 0, current_cleared_alt_ft()
   // returned 0, and SILENTLY disabled all descent enforcement (LFMN ABDI8R
   // 2026-07-13). Seed to cruise when no step is spoken so it is never left at 0.
+  // No level of our own in this transmission -> the IAF platform altitude is
+  // the only one, so it may be spoken. Otherwise it waits for the approach
+  // clearance rather than contradicting the level just issued.
+  if (!emit_alt && !iaf_alt_pending.empty())
+    star_phrase += ", descend " + iaf_alt_pending;
+
   if (emit_alt)
     s_enroute_cleared_alt_ft = star_alt_ft;
   else if (s_enroute_cleared_alt_ft <= 0 && ctx.ifr_cruise_alt_ft > 0)
@@ -8068,10 +8097,25 @@ static int sector_transfer_floor_ft(const xplane_context::XPlaneContext &ctx,
   constexpr int kMaxTerminalThicknessFt = 15000;
   if (lower.ceiling_ft > kMaxTerminalCeilingFt ||
       (lower.ceiling_ft - lower.floor_ft) > kMaxTerminalThicknessFt) {
-    logging::debug("[DBG] transfer-floor clamp IGNORED: %s %d-%d ft is enroute "
-                   "structure, not a terminal area",
-                   volume_label(lower, ctx.latitude, ctx.longitude, target_ft).c_str(),
-                   lower.floor_ft, lower.ceiling_ft);
+    // ONCE PER VOLUME. The verdict depends only on the volume's own floor and
+    // ceiling, so it cannot change while the same volume is below us -- and
+    // printing it at flight-loop rate wrote 14878 identical lines about PARIS
+    // in one flight, 77 % of a 2.6 MB Log.txt (2026-09-16). [C. P. Potter]
+    {
+      static std::string s_last_ignored;
+      const std::string key = volume_label(lower, ctx.latitude, ctx.longitude,
+                                           target_ft) +
+                              std::to_string(lower.floor_ft) + "-" +
+                              std::to_string(lower.ceiling_ft);
+      if (s_last_ignored != key) {
+        s_last_ignored = key;
+        logging::debug("[DBG] transfer-floor clamp IGNORED: %s %d-%d ft is enroute "
+                       "structure, not a terminal area",
+                       volume_label(lower, ctx.latitude, ctx.longitude,
+                                    target_ft).c_str(),
+                       lower.floor_ft, lower.ceiling_ft);
+      }
+    }
     return 0;
   }
   return lower.ceiling_ft; // inner controller owns everything below this
@@ -17029,13 +17073,23 @@ bool poll_approach(const xplane_context::XPlaneContext &ctx, float dt,
           variant = last;
       }
       const bool circling_variant = (variant == 'A' || variant == 'B' || variant == 'C');
+      // VERTICAL GUIDANCE DOES NOT EXTEND THE LATERAL PATH.
+      //
+      // The question here is lateral: does the coded approach reach the runway,
+      // or does it stop at the missed-approach point and leave the rest to the
+      // pilot's eyes? LFQA's RNAV 25 runs IQA25 -> FQA25 -> MQA25 and then
+      // straight into the missed approach -- there is no RW25 leg at all. It
+      // also publishes a descent angle, as any modern RNAV does, and requiring
+      // BOTH conditions let that angle veto the verdict: the approach was
+      // called fully guided, Tower asked the pilot to "report established", and
+      // the alignment check went on comparing him to a runway axis that the
+      // procedure never joins. Past the MAP there is nothing to be established
+      // on (user 2026-09-17). The glidepath ends at the minima; it does not
+      // carry the track to the threshold. [C. P. Potter]
       s_approach_has_visual_final =
           circling_variant ||
-          (!adsg.empty() &&
-           !cifp_reader::approach_terminates_at_runway(
-               ctx.cifp_dir, s_assigned_dest_icao, adsg) &&
-           !cifp_reader::approach_has_vertical_guidance(
-               ctx.cifp_dir, s_assigned_dest_icao, adsg));
+          (!adsg.empty() && !cifp_reader::approach_terminates_at_runway(
+                                ctx.cifp_dir, s_assigned_dest_icao, adsg));
       logging::info("[approach] Tower: designator=%s rwy=%s visual-final(MDA)=%d",
                     s_assigned_approach_designator.c_str(),
                     s_assigned_approach_runway.c_str(),
@@ -17619,6 +17673,15 @@ bool poll_approach_alignment(const xplane_context::XPlaneContext &ctx, float dt,
   // the earlier 45 s cooldown was too short). Post-clearance it is a genuine
   // "you are cleared but drifting off centerline" warning.
   if (atc_state_machine::get_state() != AS::IFR_LANDING_CLEARED)
+    return false;
+
+  // NOTHING TO BE ESTABLISHED ON. When the coded approach stops at the
+  // missed-approach point, the last segment is flown visually and there is no
+  // published track to measure a cross-track against. Asking "confirm
+  // established on the approach" there is asking about a line that does not
+  // exist -- it fired twice at Reims on 2026-09-17, after the landing clearance
+  // and after the pilot had reported established. [C. P. Potter]
+  if (s_approach_has_visual_final)
     return false;
 
   // Only once the pilot has actually switched to the Tower frequency. The

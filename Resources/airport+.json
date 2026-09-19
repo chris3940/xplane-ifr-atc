@@ -204,9 +204,13 @@
   "LFLP": {
     "runway_config": [
       {
-        "_note": "DEPARTURE 04 -- the conditioned row, first because it is the specific one. Annecy publishes no SID for runway 04: a 04 departure is an IFR departure with a VISUAL SEGMENT, allowed by the published chart DAYTIME ONLY with 5000 m visibility and a 1500 ft ceiling. The pilot is then responsible for obstacle clearance until SOCOF at or above 4000 ft, 180 kt maximum, and complies with the allocated RWY 22 SID from there. Fail any of the three conditions and this row does not match, so the unconditional row below wins.",
+        "_note": "DEPARTURE 22 FIRST -- it is the runway with a SID, so it is the normal IFR departure and it wins while its tailwind stays inside the limit. Putting the conditioned 04 row first made 04 the PREFERRED departure whenever the weather allowed it, and on 2026-09-16 the aircraft took off from 04 with a 3 kt tailwind while 22 had a 3 kt headwind.",
+        "departure": "22",
+        "max_tailwind_kt": 7
+      },
+      {
+        "_note": "DEPARTURE 04 -- the exception, reached only when 22's tailwind is out of limits. Annecy publishes no SID for 04: it is an IFR departure with a VISUAL SEGMENT, allowed by the published chart DAYTIME ONLY with 5000 m visibility and a 1500 ft ceiling. The pilot is then responsible for obstacle clearance until SOCOF at or above 4000 ft, 180 kt maximum, and complies with the allocated RWY 22 SID from there.",
         "departure": "04",
-        "max_tailwind_kt": 7,
         "min_vis_m": 5000,
         "min_ceiling_ft": 1500,
         "daytime_only": true,
@@ -215,10 +219,6 @@
           "min_alt_ft": 4000,
           "max_speed_kt": 180
         }
-      },
-      {
-        "_note": "DEPARTURE 22 -- the fallback, and the normal IFR departure runway: it is the one with a SID. Unconditional on purpose.",
-        "departure": "22"
       },
       {
         "_note": "ARRIVAL -- unchanged, and deliberately NOT conditioned: the visual-departure minima say nothing about landing.",

@@ -80,7 +80,9 @@ std::string departure_runway(const std::string &icao, float wind_dir,
 // flyable. [C. P. Potter]
 bool visual_departure(const std::string &icao, const std::string &rwy,
                       std::string *out_join_fix, int *out_min_alt_ft,
-                      int *out_max_speed_kt);
+                      int *out_max_speed_kt, float wind_dir = 0.0f,
+                      float wind_speed = 0.0f, float vis_m = -1.0f,
+                      float ceiling_ft = -1.0f, bool is_daytime = true);
 
 // SID climb hold override for `icao` whose SID terminates at `sid_last_fix`.
 // Returns true and fills the (non-null) out-params from the first departure_holds

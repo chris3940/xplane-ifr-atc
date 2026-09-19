@@ -822,6 +822,19 @@ def main():
                 pilot.hdg = brg
             idx += 1
         else:
+            # THE STEP BUDGET IS NOT THE LENGTH OF THE ROUTE. In FMS mode the
+            # loop runs to 4000 steps so a vectored arrival can wander, but this
+            # branch reads the recorded track -- and once vectoring stops with
+            # the track already flown out, path[idx] walks off the end and the
+            # whole run dies with IndexError, taking the acceptance report with
+            # it. That crash is a good part of what has been written off as
+            # harness flakiness (replay-star, repeatedly). The route being
+            # finished is a normal end of flight, not an error.
+            if idx >= len(path):
+                sys.stderr.write("fly: route flown out at step %d "
+                                 "(%d track points) -- ending the run\n"
+                                 % (idx, len(path)))
+                break
             pt = path[idx]
             idx += 1
         leg = nm(prev, pt)

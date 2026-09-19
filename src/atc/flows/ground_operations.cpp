@@ -814,9 +814,18 @@ std::map<std::string, std::string> build_vars(const PilotMessage &msg,
         {
           std::string vd_fix;
           int vd_alt = 0, vd_spd = 0;
-          if (airport_overrides::visual_departure(ctx.nearest_airport_id,
-                                                  ctx.active_runway, &vd_fix,
-                                                  &vd_alt, &vd_spd) &&
+          const float vd_ceil =
+              (ctx.cloud_type < 3)
+                  ? 99999.0f
+                  : (ctx.cloud_base_ft_msl -
+                     (ctx.altitude_ft_msl - ctx.height_agl_ft));
+          if (airport_overrides::visual_departure(
+                  ctx.nearest_airport_id, ctx.active_runway, &vd_fix, &vd_alt,
+                  &vd_spd, ctx.wind_direction_deg, ctx.wind_speed_kt,
+                  ctx.visibility_m, vd_ceil,
+                  xplane_context::is_daylight(ctx.latitude, ctx.longitude,
+                                              ctx.date_days,
+                                              ctx.zulu_time_sec)) &&
               !vd_fix.empty()) {
             std::string out = ", visual departure approved, direct " + vd_fix;
             if (vd_alt > 0) {
@@ -1002,10 +1011,20 @@ std::map<std::string, std::string> build_vars(const PilotMessage &msg,
           auto ic = ctx.runway_holding_points.find(cross);
           if (ic != ctx.runway_holding_points.end())
             hp_cross = ic->second;
-          logging::info("[ground] taxi limited at runway %s (departure %s): "
-                        "holding point %s",
-                        cross.c_str(), rwy.c_str(),
-                        hp_cross.empty() ? "(unnamed)" : hp_cross.c_str());
+          // ONCE PER CROSSING. The taxi geometry is re-evaluated every frame and
+          // gives the same answer until the aircraft moves past the runway:
+          // 2068 identical lines in one taxi (2026-09-16). [C. P. Potter]
+          {
+            static std::string s_last_limit;
+            const std::string key = cross + "/" + rwy + "/" + hp_cross;
+            if (s_last_limit != key) {
+              s_last_limit = key;
+              logging::info("[ground] taxi limited at runway %s (departure %s): "
+                            "holding point %s",
+                            cross.c_str(), rwy.c_str(),
+                            hp_cross.empty() ? "(unnamed)" : hp_cross.c_str());
+            }
+          }
           // Remember it: from the hold-short itself the geometry can no longer
           // find this runway, and the Tower needs it to clear the crossing.
           engine::remember_taxi_hold_short(cross);

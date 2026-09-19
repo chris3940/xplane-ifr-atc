@@ -6,6 +6,8 @@
  *   All on RW22. Initial altitude 6500 ft (CF record at seq 010).
  */
 
+#include <cstdlib>
+#include <fstream>
 #include "data/cifp_reader.hpp"
 
 #include <catch2/catch_amalgamated.hpp>
@@ -305,4 +307,24 @@ TEST_CASE("cifp: a runway with no published approach is detectable",
   // And the runway picker only ever offers a runway that has one.
   REQUIRE(cifp_reader::best_runway_for_approach(dir, "LFLP", 220.0f, 10000.0f) ==
           "04");
+}
+
+// AN APPROACH THAT STOPS AT THE MISSED-APPROACH POINT HAS A VISUAL LAST
+// SEGMENT, WHATEVER ITS DESCENT ANGLE.
+//
+// LFQA's RNAV 25 is coded IQA25 -> FQA25 -> MQA25 and then straight into the
+// missed approach: there is no RW25 leg. It also publishes a descent angle, as
+// any modern RNAV does, and the engine used to require BOTH "no runway leg" AND
+// "no vertical guidance" before calling the final visual -- so the angle vetoed
+// the verdict and the pilot was asked to confirm established on a track the
+// procedure never joins (user 2026-09-17). The question is LATERAL.
+TEST_CASE("an RNAV ending at the MAP does not terminate at the runway",
+          "[cifp][approach][visual]") {
+  const std::string cifp = std::string(std::getenv("HOME")) +
+                           "/X-Plane 12/Custom Data/CIFP";
+  if (!std::ifstream(cifp + "/LFQA.dat").good())
+    return; // no local navdata -- nothing to assert against
+
+  REQUIRE_FALSE(
+      cifp_reader::approach_terminates_at_runway(cifp, "LFQA", "R25"));
 }

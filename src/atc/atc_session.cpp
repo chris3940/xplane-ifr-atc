@@ -2589,7 +2589,12 @@ void update() {
           TranscriptKind::Tower,
           vec_text,
           vfreq_str,
-          engine::current_controller_label(),
+          // ONE RESOLVER FOR THE SPEAKER, or the same controller changes name
+          // between two transmissions: "Reims Tower, cleared to land" was
+          // followed fifteen seconds later by "Tower, confirm established"
+          // (user 2026-09-16). current_tower_label() is what every other line
+          // uses. [C. P. Potter]
+          current_tower_label(),
       });
       speak_response(vec_text, role_for_frequency(ctx_now), 1.0f);
       if (vec_rb)
@@ -2611,7 +2616,12 @@ void update() {
           TranscriptKind::Tower,
           approach_text,
           freq_str,
-          engine::current_controller_label(),
+          // ONE RESOLVER FOR THE SPEAKER, or the same controller changes name
+          // between two transmissions: "Reims Tower, cleared to land" was
+          // followed fifteen seconds later by "Tower, confirm established"
+          // (user 2026-09-16). current_tower_label() is what every other line
+          // uses. [C. P. Potter]
+          current_tower_label(),
       });
       auto role = role_for_frequency(ctx_now);
       speak_response(approach_text, role, 1.0f);
@@ -2652,7 +2662,12 @@ void update() {
           TranscriptKind::Tower,
           alignment_text,
           freq_str,
-          engine::current_controller_label(),
+          // ONE RESOLVER FOR THE SPEAKER, or the same controller changes name
+          // between two transmissions: "Reims Tower, cleared to land" was
+          // followed fifteen seconds later by "Tower, confirm established"
+          // (user 2026-09-16). current_tower_label() is what every other line
+          // uses. [C. P. Potter]
+          current_tower_label(),
       });
       auto role = role_for_frequency(ctx_now);
       speak_response(alignment_text, role, 1.0f);
