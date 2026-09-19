@@ -647,12 +647,20 @@ endif
 ifeq ($(OS),Darwin)
 	@# ── macOS: ZIP (-y preserves symlinks) ──
 	@cd dist && zip -qry $(DIST_NAME).zip $(DIST_NAME)/
+	@# THE STAGING TREE IS THE ARCHIVE, TWICE. Once the ZIP/tarball exists the
+	@# staged copy is pure duplication -- 69 MB per build, kept for ever because
+	@# nothing ever removed it. Nine of them had accumulated to 621 MB by
+	@# 2026-09-19, on a disk that was 99 % full. Keep the archive, drop the tree.
+	@# [C. P. Potter]
+	@rm -rf "dist/$(DIST_NAME)"
 	@echo "Package: dist/$(DIST_NAME).zip"
 	@echo "Drop the xplane_ifr_atc/ folder inside the ZIP into:"
 	@echo "  <X-Plane 12>/Resources/plugins/"
 else
 	@# ── Linux: tar.gz (symlinks preserved natively) ──
 	@cd dist && tar -czf $(DIST_NAME).tar.gz $(DIST_NAME)/
+	@# See the note above: the staged tree is the archive a second time.
+	@rm -rf "dist/$(DIST_NAME)"
 	@echo "Package: dist/$(DIST_NAME).tar.gz"
 	@echo "Extract with: tar -xzf $(DIST_NAME).tar.gz -C '<X-Plane 12>/Resources/plugins/'"
 endif
