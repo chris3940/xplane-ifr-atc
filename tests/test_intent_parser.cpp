@@ -578,3 +578,41 @@ TEST_CASE("a bare flight level is understood", "[intent][level]") {
   REQUIRE(in("November Romeo Charlie, request flight level 200") !=
           I::READBACK);
 }
+
+// A FREQUENCY READ BACK IS ONE WHEREVER IT SITS.
+//
+// The bare form was already accepted. Name the station first and it was not:
+// "Tower, 118 decimal 200, November Romeo Charlie" came out INITIAL_CALL_TOWER
+// and was refused, "Chambery, 121.205, ..." scored UNKNOWN -- while the same
+// read-back with the word "on" in the middle passed (user 2026-09-19, Annecy
+// Ground). The linking word decided the verdict, which is not how phraseology
+// works. [C. P. Potter]
+TEST_CASE("a frequency read-back is recognised wherever the frequency sits",
+          "[intent][frequency][readback]") {
+  intent_parser::init();
+  xplane_context::XPlaneContext ctx;
+  ctx.nearest_airport_id = "LFLP";
+  ctx.on_ground = true;
+  using I = intent_parser::PilotIntent;
+  auto in = [&](const char *t) { return intent_parser::parse(t, ctx).intent; };
+
+  // The two shapes that were refused, verbatim.
+  REQUIRE(in("Tower, 118, decimal 200, November One One One Romeo Charlie.") ==
+          I::READBACK);
+  REQUIRE(in("Chambery, 121.205, November Romeo Charlie") == I::READBACK);
+
+  // And the shapes that already worked, unchanged.
+  REQUIRE(in("118.200, November Romeo Charlie") == I::READBACK);
+  REQUIRE(in("Contact tower on 118.200, November Romeo Charlie") ==
+          I::READBACK);
+  REQUIRE(in("Tower on 118.200, November Romeo Charlie") == I::READBACK);
+
+  // GUARD: an initial call carries no frequency, and stays an initial call.
+  REQUIRE(in("Annecy Tower, November One One One Romeo Charlie, holding point "
+             "Alpha, runway 04, ready for departure") != I::READBACK);
+  // GUARD: asking for a frequency is not reading one back.
+  REQUIRE(in("November Romeo Charlie, request frequency change") !=
+          I::READBACK);
+  // GUARD: a report that happens to carry one is still a report.
+  REQUIRE(in("November Romeo Charlie, established on 118.200") != I::READBACK);
+}

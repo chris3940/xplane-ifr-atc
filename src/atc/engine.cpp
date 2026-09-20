@@ -743,6 +743,13 @@ static cifp_reader::FafFix s_approach_faf;                   // FAF from CIFP + 
 static bool s_star_shortcut_offered  = false; // one-shot: the roll happened this arrival
 static bool s_star_shortcut_pending  = false; // direct issued, awaiting accept/refuse
 static int  s_star_shortcut_prev_idx = -1;    // route idx before the jump (UNABLE restore)
+// A DIRECT-TO IS A ROUTE CHANGE, NOT A SENTENCE. Declared here because
+// build_descent_clearance needs them and they live further down the file.
+static void apply_direct_to(const std::string &fix_ident);
+static void arm_direct_settle(const std::string &ident);
+static void rebuild_route_direct_to_iaf(const xplane_context::XPlaneContext &ctx,
+                                        const std::string &iaf_ident);
+
 static std::string s_star_shortcut_iaf;       // IAF a STAR shortcut directed to; guards the
                                               // approach-check-in init_route_fixes from
                                               // reverting the rebuilt route to the default
@@ -2202,10 +2209,16 @@ static std::string runway_between(const xplane_context::XPlaneContext &ctx,
     // came out as "taxi to holding point runway 04R" -- holding short of a
     // grass strip, with no holding point to name because the taxi network has
     // none there (user 2026-09-16). Nobody is held short of turf, and no Tower
-    // clearance is needed to cross it. Surface codes 1..5 are the hard ones
-    // (asphalt, concrete, and the sealed variants); 12..15 are grass, dirt,
-    // gravel and the like. [C. P. Potter]
-    if (rwy.surface_code < 1 || rwy.surface_code > 5)
+    // clearance is needed to cross it.
+    //
+    // The first version of this guard accepted surface codes 1..5 on the belief
+    // that they were all hard surfaces. They are not: apt.dat codes 1 and 2 are
+    // asphalt and concrete, 3 is turf, 4 dirt, 5 gravel. LFLP's 04R carries
+    // code 3, so the guard passed it straight through and the clearance was
+    // unchanged on the next flight (2026-09-19). Paved means 1 or 2, which is
+    // exactly what is_paved() in the context runtime has always said.
+    // [C. P. Potter]
+    if (rwy.surface_code != 1 && rwy.surface_code != 2)
       continue;
     if (!segments_cross(ctx.latitude, ctx.longitude, dep->lat, dep->lon,
                         rwy.end1.lat, rwy.end1.lon, rwy.end2.lat, rwy.end2.lon))
@@ -7477,6 +7490,40 @@ static bool build_descent_clearance(const xplane_context::XPlaneContext &ctx,
       star_phrase = ", direct " + direct_iaf;
     } else {
       star_phrase = ", direct " + direct_iaf;
+    }
+    // A DIRECT-TO IS A ROUTE CHANGE, NOT A SENTENCE.
+    //
+    // The standalone "direct BULOL, when able" retargets the tracker, remembers
+    // the fix and arms the settle. The direct embedded in this arrival clearance
+    // only built the words -- so the course monitor went on expecting the fix it
+    // had before, and challenged the pilot for flying where he had just been
+    // sent: "direct QA702" at 38:21, then "confirm route, you appear tracking
+    // heading 2, expected 297 to SOMDA" two minutes later (user 2026-09-19, and
+    // the same on the previous flight). The transcript shows the difference --
+    // the standalone direct prints "ATC direct: BULOL", this one printed
+    // nothing. Same three steps as the shortcut path. [C. P. Potter]
+    {
+      bool in_route = false;
+      for (int i = std::max(0, s_route_fix_idx);
+           i < static_cast<int>(s_route_fixes.size()); ++i)
+        if (s_route_fixes[i].ident == direct_iaf) {
+          in_route = true;
+          break;
+        }
+      if (in_route) {
+        apply_direct_to(direct_iaf);
+      } else {
+        // Not on the filed route (an approach fix) -- rebuild onto it, as the
+        // shortcut does when pick.route_idx is negative.
+        rebuild_route_direct_to_iaf(ctx, direct_iaf);
+        arm_direct_settle(direct_iaf);
+      }
+      // Persist it so the terminal check-in does not rebuild via the default
+      // transition and silently revert the direct.
+      s_star_shortcut_iaf = direct_iaf;
+      s_pending_route_direct = "ATC direct: " + direct_iaf;
+      logging::info("[route] arrival clearance direct: %s (in_route=%d)",
+                    direct_iaf.c_str(), in_route ? 1 : 0);
     }
   }
 

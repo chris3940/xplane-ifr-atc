@@ -45,6 +45,7 @@ enum class PredKind {
   HAS_FACILITY,
   ENDS_WITH_RUNWAY_TOKEN,
   STARTS_WITH_VHF_FREQ, // text begins with ddd.ddd VHF frequency (118–136 MHz)
+  HAS_VHF_FREQ,         // a ddd.ddd VHF frequency anywhere in the text
   COMPOUND, // nested any/all/none — same evaluation logic as a Rule body
 };
 
@@ -191,6 +192,42 @@ static bool starts_with(const std::string &hay, const std::string &needle) {
 // Returns true when `text` begins with a VHF aviation frequency token of the
 // form ddd.ddd (e.g. "121.905") followed by a space or end-of-string.
 // Covers 118.000–136.999 MHz (three leading digits starting with 1).
+// A FREQUENCY READ BACK IS A FREQUENCY READ BACK, WHEREVER IT SITS.
+//
+// starts_with_vhf_freq only sees "118.200, November Romeo Charlie". The pilot
+// who names the station first -- "Tower, 118 decimal 200, November Romeo
+// Charlie" -- was classified INITIAL_CALL_TOWER and refused, and "Chambery,
+// 121.205, ..." scored UNKNOWN, while the very same read-back with the word
+// "on" in the middle was accepted (user 2026-09-19). The linking word decided
+// the verdict, which is not how phraseology works. This predicate finds the
+// frequency anywhere in the transmission; the rule that uses it keeps the
+// guards against requests and queries. [C. P. Potter]
+static bool has_vhf_freq(const std::string &text) {
+  for (size_t i = 0; i + 7 <= text.size(); ++i) {
+    const bool left_ok =
+        (i == 0) || (!std::isdigit(static_cast<unsigned char>(text[i - 1])) &&
+                     text[i - 1] != '.');
+    if (!left_ok)
+      continue;
+    if (!std::isdigit(static_cast<unsigned char>(text[i])) ||
+        !std::isdigit(static_cast<unsigned char>(text[i + 1])) ||
+        !std::isdigit(static_cast<unsigned char>(text[i + 2])) ||
+        text[i + 3] != '.' ||
+        !std::isdigit(static_cast<unsigned char>(text[i + 4])) ||
+        !std::isdigit(static_cast<unsigned char>(text[i + 5])) ||
+        !std::isdigit(static_cast<unsigned char>(text[i + 6])))
+      continue;
+    if (i + 7 < text.size() &&
+        std::isdigit(static_cast<unsigned char>(text[i + 7])))
+      continue;
+    const int mhz = (text[i] - '0') * 100 + (text[i + 1] - '0') * 10 +
+                    (text[i + 2] - '0');
+    if (mhz >= 118 && mhz <= 136)
+      return true;
+  }
+  return false;
+}
+
 static bool starts_with_vhf_freq(const std::string &text) {
   if (text.size() < 7)
     return false;
@@ -252,6 +289,8 @@ static bool eval_predicate(const Predicate &p, const std::string &text) {
     return false;
   case PredKind::STARTS_WITH_VHF_FREQ:
     return starts_with_vhf_freq(text);
+  case PredKind::HAS_VHF_FREQ:
+    return has_vhf_freq(text);
   case PredKind::COMPOUND:
     return none_match(p.none_, text) && any_match(p.any_, text) &&
            all_match(p.all_, text);
@@ -326,6 +365,8 @@ static Predicate parse_predicate(const nlohmann::json &node) {
     p.kind = PredKind::ENDS_WITH_RUNWAY_TOKEN;
   } else if (node.contains("starts_with_vhf_freq")) {
     p.kind = PredKind::STARTS_WITH_VHF_FREQ;
+  } else if (node.contains("has_vhf_freq")) {
+    p.kind = PredKind::HAS_VHF_FREQ;
   } else if (node.contains("any") || node.contains("all") ||
              node.contains("none")) {
     p.kind = PredKind::COMPOUND;
