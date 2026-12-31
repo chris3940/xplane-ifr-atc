@@ -3,7 +3,7 @@
 Specification of the IFR arrival descent: which altitude ATC gives, and the moment
 it decides to give it.
 
-**Spec version:** 1.5 · **Dated:** 2026-12-30 · **Build:** v4.4.0-beta (`903f678`, pkg 25)
+**Spec version:** 1.6 · **Dated:** 2026-12-31 · **Build:** v4.4.0-beta (pkg 46)
 **Reference slope:** `kDescentSlopeFtPerNm = 265 ft/NM` = 2.5°
 
 All figures below are measured on the DIK → EDLW replay of the flown route, taken
@@ -410,3 +410,4 @@ one published on the airport's SID records, else 5 000 ft.
 | 1.4 | 2026-08-29 | v4.4.0-beta (pkg 133+) | new §10 **the climb is the same ladder, upside down**: `kMaxSingleClimbFt`, `climb_step_ft`, `poll_climb_next_step`, and the two rules that keep a rung from being lost across a handoff (silence during the transfer, 180 s grace if the check-in never comes) |
 | 1.2 | 2026-08-17 | v4.4.0-beta (`d7c3f64`, pkg 87) | D2 measured on a real flight — routed overstates by 17.1 NM before the vectors and collapses to the straight line once on downwind, so the error has two signs; all three distances now logged at every clearance. New D4: the vectored descent held one level to the FAF (1460 ft high at 1.6 NM), now derived from the glide path and stepped |
 | 1.5 | 2026-12-30 | v4.4.0-beta (`903f678`, pkg 25) | new §11 **the floor of an arrival without a STAR**, and the source of the transition altitude (LSZS: FL110 cleared under a 16 000 ft IAF minimum) |
+| 1.6 | 2026-12-31 | v4.4.0-beta (pkg 44-46) | **One limit between FL and feet**: the transition level (`compute_tl_ft`), the departure's until the descent, then the destination's; `level_is_fl()` / `alt_for_level()` are the only judges. A level given as a flight level stays one until another level is transmitted (`s_flight_level_kept_ft`). QNH once per frequency, in the arrival clearance too |

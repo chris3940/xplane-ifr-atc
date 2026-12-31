@@ -164,6 +164,57 @@ the speech recognition hints and the window. The level comes from the published
 transition altitude and the QNH: the departure's until the descent, then the
 destination's.
 
+### Fixed — vectors to final given too late, and away from the field
+
+LFLP-LSZS runway 21, 2026-12-31: arriving from the far side of the FAF, the vectors
+were judged once, 23 NM out, refused for good as too long, and the reversal at the IAF
+took over at RONAG: heading 007, away from the field.
+
+- A leg too long for now is looked at again as the route shortens it. From the far
+  side the first heading now comes a minute or so after "direct RONAG", straight to
+  the turning point.
+- The circuit is shorter: two more headings, on the axis 3 to 5 NM before the FAF.
+- The reversal at the IAF is only flown where the final cannot be joined before the FAF
+  (LOWI). Elsewhere: vectors to final, or the published procedure.
+- Vectors are refused when high ground leaves more than 3500 ft to lose after the last
+  turn (LSZS runway 03): the published procedure is flown.
+- An approach cleared with the last vector is now handed to Tower or Information.
+
+### Fixed — sent to Tower while still flying away from the runway
+
+- On a published reversal that passes beside the FAF on its way out (EDLW ILS 06 from
+  DOR), the aircraft was transferred to Tower and cleared to land on heading 244. The
+  transfer now waits for the turn to final.
+- Test bench: `replay-star` flies the approach in half-mile steps with real turns;
+  `test-crossing` tells the engine which runways are paved, with a grass case added.
+
+### Fixed — flight plan closed while taxiing in
+
+- Where Tower gives the taxi itself, reading back "taxi to the apron, report on stand"
+  closed the flight plan. It is now closed by the call from the stand.
+- The seven IFR scenarios set aside are repaired and back in `make test`; new
+  `replay-lfmn` (LFLP-LFMN, ABDI8R, ILS 04L).
+
+### Fixed — a flight level turned into an altitude without QNH
+
+- FL160 in force stayed the clearance, yet ATC asked "confirm your level, cleared
+  16000 feet" once it applied Samedan's transition altitude. A flight level stays one
+  until another level is given; an altitude always comes with the QNH the first time
+  each controller gives one.
+- "Can you give me the QNH?" is answered.
+
+### Fixed — "direct SOPER" refused as already passed, 50 NM ahead
+
+LFLP-LSZS, 2026-12-31. At the first call after a runway 22 take-off the aircraft
+headed south-west and the whole route lay north-east: every fix was behind its
+heading, so ATC believed the route finished. Directs were refused and the course was
+no longer watched for the rest of the climb and cruise. The place on the route now
+comes from the position of the aircraft, never from its heading, and "already passed"
+is checked against that position before it is said.
+
+In the Flight tab, *In force* shows the next fix cleared to or the assigned heading,
+and `---` when there is neither: never the destination in its place.
+
 ### Fixed — "3000 feet" answered "say again"
 
 After "report passing 3000 feet", a call as short as "3000 feet, Oscar Tango" is the

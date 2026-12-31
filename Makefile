@@ -48,7 +48,7 @@ LINT_EXCLUDE := $(LINT_EXCLUDE_WIN) src/audio/audio_input_coreaudio.cpp
 endif
 LINT_SOURCES := $(filter-out $(LINT_EXCLUDE),$(wildcard src/main.cpp src/*/*.cpp))
 
-.PHONY: all help setup setup-cloud build install install-mac install-linux install-data package clean distclean format lint sanitize release release-build cleanup-tags cleanup-branches cleanup-runs cleanup-cache repl run-repl ifr-repl run-ifr-repl replay replay-star replay-lsgg replay-lowi replay-join replay-lszs test-sid-direct test-no-plan test-nice test-requests test-restart test-depfield test-climb test-lineup test test-unit test-scenarios test-afis test-stars test-crossing ui-check sim-check ci-remote win-artifact skunkcrafts
+.PHONY: test-departure-tracker test-arrival-level all help setup setup-cloud build install install-mac install-linux install-data package clean distclean format lint sanitize release release-build cleanup-tags cleanup-branches cleanup-runs cleanup-cache repl run-repl ifr-repl run-ifr-repl replay replay-star replay-lsgg replay-lfmn replay-lowi replay-join replay-lszs test-sid-direct test-no-plan test-nice test-requests test-restart test-depfield test-climb test-lineup test test-unit test-scenarios test-afis test-stars test-crossing ui-check sim-check ci-remote win-artifact skunkcrafts
 
 .DEFAULT_GOAL := help
 
@@ -296,15 +296,10 @@ test-unit: $(SDK_SENTINEL) $(IMGUI_SENTINEL) $(JSON_SENTINEL) $(CATCH2_SENTINEL)
 
 test-scenarios: repl
 	@echo "=== Running scenario tests ==="
-	# Non-recursive glob: testscripts/experimental_ifr/ is intentionally
-	# excluded — those IFR scenarios are quarantined (see that dir's README).
-	./build/atc_repl run testscripts/*.json
+	@# experimental_ifr is back in the default suite since 2026-12-31: all pass.
+	./build/atc_repl run testscripts/*.json testscripts/experimental_ifr/*.json
 
-# Quarantined IFR departure scenarios — currently failing against the merged
-# IFR feature code (PR #11). Not part of `make test`. See
-# testscripts/experimental_ifr/README.md for the known root causes.
 test-scenarios-ifr: repl
-	@echo "=== Running quarantined IFR scenario tests ==="
 	./build/atc_repl run testscripts/experimental_ifr/*.json
 
 # Real-data AFIS scenario harness (LFLU->LFLP): drives atc_ifr_repl against the
@@ -545,6 +540,7 @@ replay-lowi: ifr-repl
 replay-lszs: ifr-repl
 	@set -e; for r in lszs lszs21; do for v in "" XP_ATC_FORCE_VECTORING=1; do \
 	    env $$v ATC_SEED=1 ATC_FMS=1 XP_ATC_HOLD_PCT=0 \
+	        XP_AIRSPACE_OVERLAY="$(CURDIR)/Resources/airspace+.txt" \
 	        XP_AIRPORT_OVERRIDES="$(CURDIR)/Resources/airport+.json" \
 	        python3 testscripts/ifr_real/fly.py testscripts/ifr_real/route_$$r.json; \
 	done; done
@@ -571,6 +567,12 @@ test-depfield: ifr-repl
 test-climb: ifr-repl
 	@testscripts/ifr_real/climb_ladder_regression.sh
 
+test-arrival-level: ifr-repl
+	@./testscripts/ifr_real/arrival_level_qnh_regression.sh
+
+test-departure-tracker: ifr-repl
+	@./testscripts/ifr_real/departure_tracker_regression.sh
+
 test-lineup: ifr-repl
 	@testscripts/ifr_real/lineup_prompt_regression.sh
 
@@ -586,6 +588,12 @@ replay-join: ifr-repl
 	    python3 testscripts/ifr_real/fly.py testscripts/ifr_real/route_lowi_join.json
 	@echo
 	@grep -hE "\[route\] (NOT )?passed|route_idx" build/replay-join-raw.log | head -8 || true
+
+replay-lfmn: ifr-repl
+	@echo "=== Replay: LFLP -> LFMN 04L, ABDI8R, ILS ==="
+	@ATC_SEED=$(ATC_SEED) ATC_FMS=1 XP_ATC_FORCE_ILS=1 XP_ATC_HOLD_PCT=0 \
+	    ATC_RAW=build/replay-lfmn-raw.log \
+	    python3 testscripts/ifr_real/fly.py testscripts/ifr_real/route_lfmn.json
 
 replay-lsgg: ifr-repl
 	@echo "=== Replay: BELU3R -> LSGG 22, CIFP-prescribed vectors, ILS ==="

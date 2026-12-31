@@ -291,7 +291,7 @@ RE_MAINTAIN_FL = re.compile(r"maintain flight level (\d{2,3})", re.I)
 VECTOR_VERDICTS = []   # "[vector] released at ..." / "[vector] refused: ..."
 
 RE_HEADING = re.compile(r"(?:turn (?:left|right)|continue) heading (\d{2,3})", re.I)
-RE_RESUME = re.compile(r"resume own navigation", re.I)
+RE_RESUME = re.compile(r"resume own navigation|disregard vectors", re.I)
 RE_SPEED = re.compile(r"reduce speed(?: to)?,? (\d{3}) knots", re.I)
 # "contact Tower" arrives WITHOUT a frequency when the engine fails to resolve
 # one -- which is the state of things today. RE_CONTACT needs "on NNN.NNN", so
@@ -846,6 +846,18 @@ def main():
                 brg = bearing(prev, (tgt["lat"], tgt["lon"]))
                 d_t = nm(prev, (tgt["lat"], tgt["lon"]))
                 step = min(4.0, max(0.3, d_t))
+                if pilot.cleared_approach and pilot.faf_track:
+                    # THE PUBLISHED PROCEDURE IS FLOWN, NOT JUMPED. 4 NM steps
+                    # passed the turn fix and the FAF in one poll (EDLW: CF06,
+                    # KOLOT), still on the outbound heading, so the transfer came
+                    # before the turn. Half-mile steps and a standard-rate turn.
+                    # [C. P. Potter]
+                    step = 0.5
+                    mx = TURN_RATE_DEG_S * step / max(60.0, gs) * 3600.0
+                    d_h = (brg - (pilot.hdg if pilot.hdg is not None else brg)
+                           + 540.0) % 360.0 - 180.0
+                    brg = ((pilot.hdg if pilot.hdg is not None else brg)
+                           + max(-mx, min(mx, d_h))) % 360.0
                 pt = advance(prev, brg, step)
                 pilot.hdg = brg
             idx += 1

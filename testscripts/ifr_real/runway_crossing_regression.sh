@@ -77,6 +77,10 @@ echo "--- heading ALONG the runway, far side: geometry still says cross ---"
 run "$(setup 43.661325 7.213975 45)"
 want "a curved hold-short is not rejected on its heading" "cross runway 04L"
 
+echo "--- FAR side, but the runway in between is turf (LFLP 04R) ---"
+run "$(setup 43.661325 7.213975 135 | sed '/^add_runway 04L/s/$/ 3/')"
+reject "nobody is held short of a grass strip" "cross runway"
+
 # The Ground side: the taxi clearance must STOP at the runway, and the reply to a
 # hold-short report must name it. A bare "roger, contact Tower" reads as
 # permission to carry on -- which is how 13R/31L was crossed at Marseille.

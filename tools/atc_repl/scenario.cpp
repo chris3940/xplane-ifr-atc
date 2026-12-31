@@ -16,6 +16,7 @@
 #include "atc/intent_parser.hpp"
 #include "atc/intent_rules.hpp"
 #include "data/airport_vrps.hpp"
+#include "data/simbrief_ofp.hpp"
 #include "data/traffic_context.hpp"
 #include "persistence/settings.hpp"
 #include "traffic_fixture.hpp"
@@ -33,7 +34,19 @@
 
 namespace xplane_context {
 extern XPlaneContext g_cli_ctx;
+
+// The scenario's own frequency list is the apt.dat of this harness. Without it
+// every field looked like one with no controller, and Nice answered "land at your
+// discretion". [C. P. Potter]
+bool has_ground_freq_for(const std::string &icao) {
+  return icao == g_cli_ctx.nearest_airport_id &&
+         g_cli_ctx.airport_freqs.has(FrequencyType::GROUND);
 }
+bool has_approach_freq_for(const std::string &icao) {
+  return icao == g_cli_ctx.nearest_airport_id &&
+         g_cli_ctx.airport_freqs.has(FrequencyType::APPROACH);
+}
+} // namespace xplane_context
 
 namespace scenario {
 
@@ -141,7 +154,9 @@ static void apply_field(xplane_context::XPlaneContext &ctx,
   // departure scenario stalled in TAXI_CLEARED. mode: 0=OFF 1=STBY 2=ALT.
   // [C. P. Potter]
   else if (field == "transponder_code")
-    ctx.transponder_code = std::stoi(value);
+    // "assigned" = the code ATC gave in this run (it is drawn at random).
+    ctx.transponder_code = std::stoi(
+        value == "assigned" ? atc_state_machine::session_squawk() : value);
   else if (field == "transponder_mode")
     ctx.transponder_mode = std::stoi(value);
   else
@@ -240,6 +255,8 @@ Scenario load(const std::string &path) {
     ctx.latitude    = c.value("lat", ctx.airport_lat);
     ctx.longitude   = c.value("lon", ctx.airport_lon);
     scn.no_atis = c.value("no_atis", false);
+    scn.flight_plan = c.value("flight_plan", false);
+    scn.atis_letter = c.value("atis_letter", std::string{});
   } else {
     ctx.is_towered_airport = true;
     ctx.on_ground = true;
@@ -386,9 +403,21 @@ RunResult run(const Scenario &scn) {
 
   atc_state_machine::reset();
   engine::reset();
+  // No IFR clearance without an imported plan. [C. P. Potter]
+  simbrief_ofp::clear();
+  if (scn.flight_plan) {
+    simbrief_ofp::OfpData ofp;
+    ofp.origin_icao = ctx.nearest_airport_id;
+    ofp.destination_icao = ctx.ifr_destination;
+    ofp.cruise_alt_ft = ctx.ifr_cruise_alt_ft;
+    ofp.valid = true;
+    simbrief_ofp::set(ofp);
+  }
   atis_generator::init(); // reset to 'A'; scenario no_atis overrides below
   if (scn.no_atis)
     atis_generator::set_letter('\0');
+  else if (!scn.atis_letter.empty())
+    atis_generator::set_letter(scn.atis_letter.front());
 
   // Optional traffic fixture: load + push into the singleton snapshot
   // so engine::poll_traffic_advisory() sees a known traffic picture.
@@ -605,11 +634,22 @@ RunResult run(const Scenario &scn) {
       continue;
     }
 
-    std::printf("PILOT : %s\n", step.text.c_str());
+    // "{squawk}" reads back the code ATC gave in this run.
+    std::string said = step.text;
+    if (const auto at = said.find("{squawk}"); at != std::string::npos) {
+      static const char *kDigits[] = {"zero", "one", "two",   "three", "four",
+                                      "five", "six", "seven", "eight", "nine"};
+      std::string spoken;
+      for (char ch : atc_state_machine::session_squawk())
+        if (ch >= '0' && ch <= '9')
+          spoken += (spoken.empty() ? "" : " ") + std::string(kDigits[ch - '0']);
+      said.replace(at, 8, spoken);
+    }
+    std::printf("PILOT : %s\n", said.c_str());
 
     ctx.now_secs = now_secs;
     engine::Input in{
-        /*transcript=*/step.text,
+        /*transcript=*/said,
         /*quality=*/step.quality.value_or(1.0f),
         /*ctx=*/&ctx,
         /*pilot_callsign=*/scn.pilot_callsign,

@@ -420,7 +420,8 @@ struct VecDownwindSizing {
                                         // fly the aircraft away
 };
 double vec_downwind_need_nm(double y, double alt_ft, int platform_ft,
-                            VecDownwindSizing *out = nullptr);
+                            VecDownwindSizing *out = nullptr,
+                            bool from_ahead = false);
 
 // DEBUG (atc_ifr_repl 'route' command): the FULL route table with the tracker index,
 // each fix marked [*] if it is the current target (idx). Lets a test verify exactly

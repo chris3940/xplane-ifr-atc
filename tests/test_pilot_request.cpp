@@ -79,3 +79,13 @@ TEST_CASE("pilot requests need no language model", "[pilotrequest][intent]") {
   CHECK(intent_parser::parse("NorCal Approach, November One Two Three, request flight following to Monterey at 5,500 feet.", air).intent != I::REQUEST_LEVEL);
   CHECK(intent("Direct PELAD, November Romeo Charlie.") == I::READBACK);
 }
+
+TEST_CASE("asking for the QNH is not reading it back", "[pilotrequest]") {
+  using pilot_request::asks_qnh;
+  CHECK(asks_qnh("16000 feet, can you give me the QNH, Oscar Tango?"));
+  CHECK(asks_qnh("Oscar Tango, request QNH."));
+  CHECK(asks_qnh("Say again the QNH, Oscar Tango."));
+  CHECK_FALSE(asks_qnh("Descending 14000 feet, QNH 1000, Oscar Tango."));
+  CHECK_FALSE(asks_qnh("Confirm QNH one zero zero zero, Oscar Tango."));
+  CHECK_FALSE(asks_qnh("Request descent, Oscar Tango."));
+}

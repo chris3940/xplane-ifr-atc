@@ -194,4 +194,24 @@ std::string direct_fix(const std::string &transcript,
   return tie ? std::string() : best;
 }
 
+bool asks_qnh(const std::string &transcript) {
+  const auto w = words(transcript);
+  const auto has = [&](const char *t) {
+    return std::find(w.begin(), w.end(), t) != w.end();
+  };
+  const auto q = std::find(w.begin(), w.end(), "qnh");
+  if (q == w.end())
+    return false;
+  // A figure after it: the pilot is giving the QNH, not asking for it.
+  static const char *kDigits[] = {"zero", "one", "niner", "nine"};
+  if (q + 1 != w.end() &&
+      (std::isdigit(static_cast<unsigned char>((q + 1)->front())) != 0 ||
+       std::find(std::begin(kDigits), std::end(kDigits), *(q + 1)) !=
+           std::end(kDigits)))
+    return false;
+  return has("request") || has("requesting") || has("give") || has("can") ||
+         has("could") || has("what") || has("what's") || has("whats") ||
+         has("say") || has("confirm") || has("need");
+}
+
 } // namespace pilot_request

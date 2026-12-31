@@ -1,0 +1,44 @@
+{
+  "_comment": "LFLP -> LFMN arrival by ABDI8R onto runway 04L. The STAR and the approach come from the real CIFP. Replaces two scripts that asserted nothing. [C. P. Potter]",
+  "dest": "LFMN",
+  "runway": "04L",
+  "field": [
+    43.6584,
+    7.2158
+  ],
+  "cruise_ft": 27000,
+  "start_ft": 27000,
+  "com": "132.615",
+  "gs_kt": 290,
+  "navlog": [
+    [
+      "ROMAM",
+      45.102639,
+      5.163444,
+      27000,
+      "CRZ",
+      0
+    ],
+    [
+      "ABDIL",
+      44.1525,
+      5.341944,
+      27000,
+      "CRZ",
+      0
+    ]
+  ],
+  "path": [
+    [
+      45.102639,
+      5.163444
+    ],
+    [
+      44.1525,
+      5.341944
+    ]
+  ],
+  "field_elev_ft": 13,
+  "tower_freq": "118.700",
+  "active_airport": true
+}

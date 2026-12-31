@@ -50,6 +50,8 @@ struct Scenario {
   // scenario that drives advisor_tick.
   std::optional<std::string> traffic_fixture_path;
   bool no_atis = false; // true → atis_generator seeded with '\0' (no ATIS station)
+  std::string atis_letter;  // "Golf": the field broadcasts information Golf
+  bool flight_plan = false; // an OFP to ifr_destination is imported
 };
 
 // Throws std::runtime_error on parse failure (missing required field,

@@ -33,6 +33,9 @@ std::string direct_fix(const std::string &transcript,
 // right after "direct". Only then can it be refused rather than asked again.
 bool ident_heard(const std::string &transcript);
 
+// "Request QNH", "can you give me the QNH?": asked for, not read back.
+bool asks_qnh(const std::string &transcript);
+
 } // namespace pilot_request
 
 #endif

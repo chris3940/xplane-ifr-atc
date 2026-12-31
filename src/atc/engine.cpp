@@ -292,6 +292,9 @@ static bool   s_vector_mode_final_known = false; // the verdict is in
 // just headings (user, 2026-08-16). It exists only so the vectors never take the
 // aircraft across the axis.
 static bool   s_vtf_turn_left    = true;
+// The aircraft reached the final from its far side (over the field, toward the FAF)
+// and turns back onto it: the short circuit, see vec_downwind_need_nm().
+static bool   s_vtf_from_ahead   = false;
 // Compliance allowance for the CURRENT vector, frozen when the turn is issued.
 static float  s_vtf_nudge_allow  = 0.0f;
 static double s_vtf_hdg          = 0.0;   // heading currently assigned
@@ -344,6 +347,13 @@ static bool   s_speed_released = false;
 // every arrival and suppressed the descent itself. This one is written only
 // where a level is put into a transmission. [C. P. Potter]
 static int    s_last_transmitted_alt_ft = 0;
+// The flight level still in force when the descent begins. From then on levels are
+// measured against the DESTINATION's transition altitude, 16000 ft at Samedan: an
+// FL160 already given turned into "cleared 16000 feet", an altitude nobody had
+// assigned, without a QNH, 600 ft above an aircraft exactly at FL160 (real flight
+// 2026-12-31). A level keeps the unit it was given in until a new one is spoken.
+// [C. P. Potter]
+static int    s_flight_level_kept_ft = 0;
 // The approach clearance has been DEFERRED to the platform transmission.
 // ICAO Doc 4444 6.7.3.2.7: with the final heading to intercept, the aircraft is
 // advised of (a) its position relative to a fix on the final approach track,
@@ -528,6 +538,7 @@ static std::string resolve_approach_iaf(const xplane_context::XPlaneContext &ctx
                                         const std::string &approach_designator,
                                         std::string *out_connector = nullptr);
 static void build_sid_route_table(const xplane_context::XPlaneContext &ctx); // departure half of the route table
+static int route_position_idx(const xplane_context::XPlaneContext &ctx);
 static std::string approach_clearance_phrase(
     const xplane_context::XPlaneContext &ctx); // "RNAV Zulu approach runway 08"; defined near poll_approach
 // "'AIRSPACE CLASS C' (Langen)" -- the OpenAir name a log line would otherwise show
@@ -1378,6 +1389,7 @@ void reset() {
   // NOT a controller handoff: an instruction stays in force across a transfer,
   // and the receiving controller does not repeat it (user, 2026-08-19).
   s_last_transmitted_alt_ft = 0;
+  s_flight_level_kept_ft = 0;
   s_speed_released = false;
   profanity_warnings_ = 0;
   lm_inferences_ = 0;
@@ -1547,6 +1559,7 @@ void training_jump_enroute(int cleared_alt_ft) {
   // NOT a controller handoff: an instruction stays in force across a transfer,
   // and the receiving controller does not repeat it (user, 2026-08-19).
   s_last_transmitted_alt_ft = 0;
+  s_flight_level_kept_ft = 0;
   s_speed_released = false;
   // Aircraft is already at cruise altitude — skip phases that have already passed.
   s_enroute_direct_issued = true;    // skip "direct X, when able" shortcut
@@ -2662,6 +2675,18 @@ static std::string answer_direct_request(const std::string &transcript,
       if (i >= s_route_fix_idx)
         break;
     }
+  // "Already passed" is said on the aircraft's position, not on the tracker's word.
+  if (idx < s_route_fix_idx) {
+    const int here = route_position_idx(ctx);
+    if (idx > here || (idx == here && traffic_geometry::distance_nm(
+                                          ctx.latitude, ctx.longitude,
+                                          s_route_fixes[idx].lat,
+                                          s_route_fixes[idx].lon) > 5.0)) {
+      logging::info("[route] tracker was at %d, the aircraft is at %d (%s): corrected",
+                    s_route_fix_idx, here, s_route_fixes[here].ident.c_str());
+      s_route_fix_idx = here;
+    }
+  }
   const auto &rf = s_route_fixes[idx];
   if (idx < s_route_fix_idx)
     return "unable direct " + fix + ", point already passed";
@@ -2787,11 +2812,27 @@ static bool is_unprompted_direct(const std::string &call,
   return !fix.empty() && fix != s_last_direct_ident && fix != s_pilot_direct_ident;
 }
 
+static float active_freq_mhz(const xplane_context::XPlaneContext &ctx);
+
 static bool answer_pilot_request(const Input &in,
                                  const xplane_context::XPlaneContext &ctx,
                                  intent_parser::PilotMessage &parsed,
                                  const Done &done) {
   using PI = intent_parser::PilotIntent;
+  // "16000 feet, can you give me the QNH?" was filed as a readback and got silence.
+  if (ctx.qnh_hpa > 0 && pilot_request::asks_qnh(in.transcript) &&
+      std::string(atc_state_machine::state_name(atc_state_machine::get_state()))
+              .rfind("IFR", 0) == 0) {
+    Output out;
+    out.parsed = parsed;
+    out.response_text =
+        spoken_callsign(ctx) + ", QNH " + std::to_string(ctx.qnh_hpa) + ".";
+    s_qnh_stated = true;
+    s_qnh_stated_freq = active_freq_mhz(ctx);
+    logging::info("Pilot request (QNH) -> \"%s\"", out.response_text.c_str());
+    done(std::move(out));
+    return true;
+  }
   std::string call = in.transcript;
   const bool asked_again = s_direct_say_again;
   s_direct_say_again = false;
@@ -4741,10 +4782,14 @@ void process_transcript(Input in, Done done) {
     // "request taxi to general aviation parking", garbled "at the parking
     // position request ...").
     const bool is_request = tx_contains("request");
+    // Reading back "taxi to the apron, report on stand" is not being there: both
+    // triggers below must ignore it. [C. P. Potter]
+    const bool taxi_readback_echo =
+        tx_contains("report on stand") || tx_contains("taxi to");
     // Intent-based trigger only applies in IFR_LANDING_CLEARED (and only for
     // non-request transmissions via the is_request guard below).
     const bool closure_intent =
-        in_landing_cleared &&
+        in_landing_cleared && !taxi_readback_echo &&
         (parsed.intent == PI::LEAVING_FREQUENCY ||
          parsed.intent == PI::REPORT_POSITION   ||
          parsed.intent == PI::REQUEST_TAXI_PARKING);
@@ -4757,8 +4802,6 @@ void process_transcript(Input in, Done done) {
     // must not fire the IFR closure while the aircraft is still taxiing in (LFMN
     // 2026-07-20: closure fired on the taxi readback, before the stand). The real
     // arrival call is a bare "on/at the stand" (no "report", no "taxi to").
-    const bool taxi_readback_echo =
-        tx_contains("report on stand") || tx_contains("taxi to");
     const bool at_stand_report =
         !taxi_readback_echo &&
         (tx_contains("at the stand") || tx_contains("at stand") ||
@@ -6109,6 +6152,8 @@ static int compute_tl_ft(int ta_ft, int qnh_hpa) {
 // Watching by the transition ALTITUDE disagreed with the words in between: QNH
 // 970, "6000 feet" was spoken and FL060 was watched. [C. P. Potter]
 static bool level_is_fl(const xplane_context::XPlaneContext &ctx, int level_ft) {
+  if (level_ft > 0 && level_ft == s_flight_level_kept_ft)
+    return true;
   return level_ft >= compute_tl_ft(level_ta_ft(ctx), ctx.qnh_hpa);
 }
 
@@ -7421,6 +7466,7 @@ static std::string alt_clearance_qnh_once(const xplane_context::XPlaneContext &c
   const std::string::size_type q = out.find(", QNH ");
   if (q == std::string::npos)
     return out; // spoken as a flight level
+  s_flight_level_kept_ft = 0;
   const float f = active_freq_mhz(ctx);
   if (s_qnh_stated && std::fabs(f - s_qnh_stated_freq) < 0.006f) {
     logging::debug("[phraseo] QNH omitted: already stated on %.3f MHz", f);
@@ -8096,7 +8142,10 @@ static bool build_descent_clearance(const xplane_context::XPlaneContext &ctx,
   // in this sector (e.g. a navlog step-down clearance already said "descend
   // 4500 feet, QNH 1025" moments earlier).  s_qnh_stated tracks this.
   // The suppression applies only to the spoken text; logging always includes QNH.
-  const bool qnh_omit = s_qnh_stated;
+  // By THIS controller: the QNH read out by Annecy Ground is not Zurich's.
+  const bool qnh_omit =
+      s_qnh_stated &&
+      std::fabs(active_freq_mhz(ctx) - s_qnh_stated_freq) < 0.006f;
 
   // "DESCEND VIA (STAR) TO (level)" [ICAO Doc 4444 (since 2016) / EUROCONTROL
   // AMC1 SERA.14001]: the phrase that AUTHORISES the pilot to descend on the STAR's
@@ -8270,6 +8319,9 @@ static bool build_descent_clearance(const xplane_context::XPlaneContext &ctx,
                                            s_assigned_approach_designator,
                                            direct_iaf, star_alt_ft);
   s_enroute_descent_issued = true;
+  // Judged before the state changes: after it, the destination's figures apply.
+  const bool level_given_as_fl =
+      s_enroute_cleared_alt_ft > 0 && level_is_fl(ctx, s_enroute_cleared_alt_ft);
   atc_state_machine::set_state(atc_state_machine::ATCState::IFR_DESCENT);
   // Store for poll_approach() to load STAR waypoints at Approach check-in.
   s_assigned_star_name = star_name;
@@ -8304,6 +8356,9 @@ static bool build_descent_clearance(const xplane_context::XPlaneContext &ctx,
   if (speak_iaf_alt)
     star_phrase += ", descend " + iaf_alt_pending;
 
+  s_flight_level_kept_ft = !emit_alt && !speak_iaf_alt && level_given_as_fl
+                               ? s_enroute_cleared_alt_ft
+                               : 0;
   if (emit_alt)
     s_enroute_cleared_alt_ft = star_alt_ft;
   else if (speak_iaf_alt)
@@ -12608,6 +12663,10 @@ static constexpr double kVecOffsetNm      = 8.0;  // downwind displacement
 // both would make the manoeuvre refuse geometries it can still fly.
 static constexpr double kVecAlignNm       = 5.0;  // aligned before the FAF (target)
 static constexpr double kVecAlignMinNm    = 2.0;  // ICAO minimum before abandoning
+static constexpr double kVecAlignFromAheadNm = 3.0; // see vec_downwind_need_nm()
+// Negative: outbound, the time to read back and start the turn takes the aircraft
+// 2 NM further than where the turn was given (replayed, LSZS 21).
+static constexpr double kVecTurnFromAheadNm  = -3.0;
 static constexpr double kVecInterceptDeg  = 30.0; // nominal intercept angle
 static constexpr double kVecInterceptMaxDeg = 45.0; // ICAO maximum, used when tight
 // WHERE THE VECTORS ARE AIMED. Not the FAF: a point on the final approach course
@@ -12668,6 +12727,10 @@ static constexpr double kVecLeadMaxNm     = 4.0;  // ceiling, fast aircraft
 // procedure is shorter: LSZS 21 reached from the west wanted 38 NM away from the
 // field, and the pilot flew nine minutes without a word (2026-12-30).
 static constexpr double kVecMaxOutboundNm = 15.0;
+// Coming from the far side the outbound leg is mostly the way it was going anyway:
+// one heading to the turning point, given early. At RONAG it came far too late
+// (user, 2026-12-31). [C. P. Potter]
+static constexpr double kVecMaxOutboundFromAheadNm = 25.0;
 static constexpr double kVecFinalNm       = 6.0;  // aimed length of the final
 static constexpr double kVecDisplaceDeg   = 40.0; // opening angle to build the offset
 // Slack kept when deciding a direct intercept is flyable. Deliberately SMALL: it
@@ -12757,7 +12820,7 @@ static double vec_required_s(double y, double angle_deg = kVecInterceptDeg,
 // Capped so a descent that never keeps up cannot fly the aircraft away.
 // [C. P. Potter]
 double vec_downwind_need_nm(double y, double alt_ft, int platform_ft,
-                            VecDownwindSizing *out) {
+                            VecDownwindSizing *out, bool from_ahead) {
   VecDownwindSizing d{};
   if (platform_ft > 0 && alt_ft > static_cast<double>(platform_ft))
     d.descent_nm = (alt_ft - platform_ft) / kDescentSlopeFtPerNm + 2.0;
@@ -12765,6 +12828,12 @@ double vec_downwind_need_nm(double y, double alt_ft, int platform_ft,
   const double y_at_intercept = std::min(std::fabs(y), kVecOffsetNm * 0.6);
   d.lateral_nm =
       vec_required_s(y_at_intercept, kVecDownwindInterceptDeg) + kVecTurnAllowNm;
+  // Coming from the far side of the FAF every mile outbound is flown twice. Join
+  // 3 NM before the FAF, the near end of the user's 3 to 5, at the ICAO 45 degrees:
+  // four miles less than the sequencing leg of a STAR. [C. P. Potter]
+  if (from_ahead)
+    d.lateral_nm = vec_required_s(y_at_intercept, kVecInterceptMaxDeg,
+                                  kVecAlignFromAheadNm) + kVecTurnFromAheadNm;
 
   const double base_nm = std::max(0.0, std::fabs(y) - y_at_intercept);
   const double icpt_nm =
@@ -13718,6 +13787,7 @@ bool poll_vector_to_final(const xplane_context::XPlaneContext &ctx, float dt,
         return false;
     }
     bool at_prescribed_fix = false;
+    s_vtf_from_ahead = false;
     // THE PROCEDURE SAYS VECTORS **FROM** A NAMED FIX -- so fly to it first.
     // An FM leg means "track to this fix, then expect vectors": at LSGG that is
     // GG512, and the aircraft owes the whole BELU3R -- PITOM, BIVLO, GG525,
@@ -13901,7 +13971,9 @@ bool poll_vector_to_final(const xplane_context::XPlaneContext &ctx, float dt,
       // back.
       if (d_faf > trigger)
         return false; // outside the terminal area -- not yet ours to vector
-      if (d_faf < kVecFinalNm) {
+      // Past the FAF, the room is on the other side of it.
+      s_vtf_from_ahead = s < 0.0;
+      if (d_faf < kVecFinalNm && !s_vtf_from_ahead) {
         s_vtf_leg = VecLeg::Refused;
         logging::info("[vector] refused: %.1f NM from FAF %s (s=%.1f) -- no room "
                       "left, keeping the published procedure",
@@ -13910,12 +13982,24 @@ bool poll_vector_to_final(const xplane_context::XPlaneContext &ctx, float dt,
       }
       const double out_nm =
           vec_downwind_need_nm(y, static_cast<double>(ctx.altitude_ft_msl),
-                               approach_platform_ft(ctx, faf), nullptr) - s;
-      if (out_nm > kVecMaxOutboundNm) {
-        s_vtf_leg = VecLeg::Refused;
-        logging::info("[vector] refused: %.0f NM outbound before the turn (max "
-                      "%.0f; s=%.1f y=%.1f) -- keeping the published procedure",
-                      out_nm, kVecMaxOutboundNm, s, y);
+                               approach_platform_ft(ctx, faf), nullptr,
+                               s_vtf_from_ahead) - s;
+      // TOO EARLY, NOT IMPOSSIBLE. This refused for good, 23 NM out, on an
+      // aircraft whose own route was bringing it alongside the final: minutes later
+      // the vectors would have been short, nobody asked again, and the reversal at
+      // the IAF took it away from the field instead (LSZS runway 21, real flight
+      // 2026-12-31). Its route closes the distance; look again. [C. P. Potter]
+      const double max_out_nm =
+          s_vtf_from_ahead ? kVecMaxOutboundFromAheadNm : kVecMaxOutboundNm;
+      if (out_nm > max_out_nm) {
+        static int s_wait_logged = -1;
+        const int bucket = static_cast<int>(out_nm / 5.0);
+        if (s_wait_logged != bucket) {
+          s_wait_logged = bucket;
+          logging::info("[vector] waiting: %.0f NM outbound before the turn (max "
+                        "%.0f; s=%.1f y=%.1f) -- the route is shorter for now",
+                        out_nm, max_out_nm, s, y);
+        }
         return false;
       }
       logging::info("[vector] downwind needed: s=%.1f NM (window wants %.0f-%.1f)"
@@ -13935,9 +14019,12 @@ bool poll_vector_to_final(const xplane_context::XPlaneContext &ctx, float dt,
     // The earlier version always flew downwind then base, which on an aircraft
     // arriving from the side sent it AWAY from the field for no reason.
     const double turn0 = s_vtf_turn_left ? -1.0 : 1.0;
-    const VecShape shape = vec_shape_for(
-        s, y, static_cast<double>(ctx.altitude_ft_msl),
-        approach_platform_ft(ctx, faf));
+    // Beyond the FAF there is nothing to close onto yet: alongside the axis first.
+    const VecShape shape =
+        s_vtf_from_ahead
+            ? VecShape::Extend
+            : vec_shape_for(s, y, static_cast<double>(ctx.altitude_ft_msl),
+                            approach_platform_ft(ctx, faf));
     if (shape == VecShape::Displace) {
       s_vtf_leg = VecLeg::Displace;
       s_vtf_hdg = std::fmod(course + 180.0 - kVecDisplaceDeg * turn0 + 360.0, 360.0);
@@ -14004,8 +14091,17 @@ bool poll_vector_to_final(const xplane_context::XPlaneContext &ctx, float dt,
       // same class of error as the vec_project sign. [C. P. Potter]
       s_vtf_leg = VecLeg::Extend;
       double conv = 0.0;
-      if (std::fabs(y) > kVecOffsetNm + 2.0)
+      if (std::fabs(y) > kVecOffsetNm + 2.0 && !s_vtf_from_ahead)
         conv = (y > 0.0 ? 1.0 : -1.0) * kVecDownwindConvDeg;
+      else if (s_vtf_from_ahead) {
+        // The turn back takes 180 degrees: too close to the axis it ends on the
+        // other side. Open out, or in, to 5.5 NM on the way.
+        const double run = std::max(
+            5.0, vec_downwind_need_nm(kVecOffsetNm, 0.0, 0, nullptr, true) - s);
+        const double open =
+            std::atan2(5.5 - std::fabs(y), run) * 180.0 / M_PI;
+        conv = (y > 0.0 ? -1.0 : 1.0) * std::clamp(open, -45.0, 20.0);
+      }
       s_vtf_hdg = std::fmod(course + 180.0 + conv + 360.0, 360.0);
       logging::info("[vector] downwind hdg %03d (reciprocal %03d, converging "
                     "%+.0f deg on the %.0f NM offset, y=%.1f)",
@@ -14055,6 +14151,18 @@ bool poll_vector_to_final(const xplane_context::XPlaneContext &ctx, float dt,
                     s_vtf_cleared_ft, static_cast<double>(ctx.altitude_ft_msl));
       return false;
     }
+    // The terrain holds the short circuit up until it turns in: what is left to
+    // lose must fit in the last turn and the intercept, some 9 NM. LSZS 03 wants
+    // 4200 ft there and reached its FAF at 16000. [C. P. Potter]
+    constexpr int kMaxLossFromAheadFt = 3500;
+    if (s_vtf_from_ahead && faf.alt_ft > 0 &&
+        s_vtf_cleared_ft - faf.alt_ft > kMaxLossFromAheadFt) {
+      s_vtf_leg = VecLeg::Refused;
+      logging::info("[vector] refused: %d ft to lose from the terrain floor to the "
+                    "%d ft FAF after the turn -- keeping the published "
+                    "procedure", s_vtf_cleared_ft - faf.alt_ft, faf.alt_ft);
+      return false;
+    }
     std::string txt = callsign + ", " + vec_turn_phrase(ctx.heading_mag, s_vtf_hdg);
     // The level is spoken ONCE. On an intercept leg it goes out inside the
     // "until established" phrase, with the clearance; on any other leg it is a
@@ -14073,7 +14181,8 @@ bool poll_vector_to_final(const xplane_context::XPlaneContext &ctx, float dt,
         // The other text builder has carried this test since 2026-08-19
         // (s_last_transmitted_alt_ft, which records only levels actually
         // SPOKEN); this one never did. [C. P. Potter]
-        if (s_vtf_cleared_ft == s_last_transmitted_alt_ft) {
+        if (s_vtf_cleared_ft == s_last_transmitted_alt_ft ||
+            s_vtf_cleared_ft == s_flight_level_kept_ft) {
           logging::info("[vector] leg level %d ft not restated: already in force",
                         s_vtf_cleared_ft);
         } else {
@@ -14170,7 +14279,8 @@ bool poll_vector_to_final(const xplane_context::XPlaneContext &ctx, float dt,
         // later -- and was then challenged for correctly reading back the first.
         // Compared against s_last_transmitted_alt_ft, which holds only levels that
         // have actually been transmitted.
-        if (s_vtf_cleared_ft == s_last_transmitted_alt_ft)
+        if (s_vtf_cleared_ft == s_last_transmitted_alt_ft ||
+            s_vtf_cleared_ft == s_flight_level_kept_ft)
           logging::info("[vector] leg level %d ft not restated: just transmitted",
                         s_vtf_cleared_ft);
         else {
@@ -14188,7 +14298,8 @@ bool poll_vector_to_final(const xplane_context::XPlaneContext &ctx, float dt,
       // 2026-09-22). ICAO Doc 4444 requires the reason for vectoring anyway;
       // here it is not the approach, it is the room the approach needs.
       // [C. P. Potter]
-      if (s_vtf_leg == VecLeg::Extend) {
+      // Turning back from the far side is the way to the approach, not spacing.
+      if (s_vtf_leg == VecLeg::Extend && !s_vtf_from_ahead) {
         txt += appr_phrase.empty()
                    ? ", extending for spacing."
                    : (", extending for spacing, vectoring for " + appr_phrase + ".");
@@ -14659,7 +14770,7 @@ bool poll_vector_to_final(const xplane_context::XPlaneContext &ctx, float dt,
     const int plat_ft = approach_platform_ft(ctx, faf);
     VecDownwindSizing dw{};
     const double dw_need = vec_downwind_need_nm(
-        y, static_cast<double>(ctx.altitude_ft_msl), plat_ft, &dw);
+        y, static_cast<double>(ctx.altitude_ft_msl), plat_ft, &dw, s_vtf_from_ahead);
     const double dw_lat = dw.lateral_nm;
     const double desc_need = dw.descent_nm;
     const double desc_dw_need = dw.descent_after_credit_nm;
@@ -14711,7 +14822,7 @@ bool poll_vector_to_final(const xplane_context::XPlaneContext &ctx, float dt,
       // picked out of the air: it is as far toward the intercept as one vector
       // is allowed to turn. The Intercept block completes it on the next pass,
       // by then a much smaller turn. [C. P. Potter]
-      if (std::fabs(y) <= kVecOffsetNm * 0.6) {
+      if (std::fabs(y) <= kVecOffsetNm * 0.6 || s_vtf_from_ahead) {
         const double icpt_hdg = std::fmod(
             course + kVecInterceptDeg * (y >= 0.0 ? -1.0 : 1.0) + 360.0, 360.0);
         s_vtf_hdg = vec_limit_turn(ctx.heading_mag, icpt_hdg);
@@ -14837,6 +14948,9 @@ bool poll_vector_to_final(const xplane_context::XPlaneContext &ctx, float dt,
         s_vtf_clearance_pending   = false;
         s_approach_cleared_issued = true;
         s_approach_final_issued   = true; // opens the Approach -> Tower handoff
+        // The bypassed fixes stop counting, as with every other vectored clearance:
+        // left on the IAF, the tracker held the transfer at the FAF for ever.
+        apply_direct_to(faf.ident);
         const auto st_now = atc_state_machine::get_state();
         if (st_now == AS::IFR_ARRIVAL || st_now == AS::IFR_DESCENT ||
             st_now == AS::IFR_APPROACH_CONTACT)
@@ -15103,6 +15217,11 @@ static bool poll_vector_to_intercept(const xplane_context::XPlaneContext &ctx, f
   // sequence (it needs the published transition), but state it rather than rely
   // on that.
   if (vectoring_active())
+    return false;
+  // The teardrop leads AWAY from the field. It is for an approach whose axis cannot
+  // be joined before the FAF (LOWI). Elsewhere the arrival is vectored to final, or
+  // flies the published procedure when ATC does not vector. [C. P. Potter]
+  if (s_vec_step < 0 && s_vector_mode_final_known && s_vtf_to_final)
     return false;
 
   // Diagnostic: log WHY the vector-to-intercept declines to arm, once per changed
@@ -16844,6 +16963,49 @@ std::string assigned_approach_spoken(const xplane_context::XPlaneContext &ctx) {
 // Build the ordered route fix list from OFP navlog + STAR/APP waypoints.
 // Looks up lat/lon for STAR/APP idents from earth_fix.dat.
 // Called once when STAR/approach waypoints are loaded.
+// Index of the fix ending the leg the aircraft is nearest to: WHERE it is, never
+// where it points. Runway 22 at Annecy is flown south-west and the route goes
+// north-east: every fix was "behind the heading", the tracker started past the last
+// one, the course watch slept for the whole flight and "direct SOPER", 50 NM ahead,
+// was refused as already passed (real flight LFLP-LSZS 2026-12-31). The first leg
+// starts at the departure field. Between legs equally near (a procedure that comes
+// back on itself) the earliest wins; the tracker then advances by itself.
+// [C. P. Potter]
+static int route_position_idx(const xplane_context::XPlaneContext &ctx) {
+  constexpr double kTieNm = 3.0;
+  const double coslat = std::cos(ctx.latitude * M_PI / 180.0);
+  // Local frame centred on the aircraft, in NM.
+  const auto x = [&](double lon) { return (lon - ctx.longitude) * 60.0 * coslat; };
+  const auto y = [&](double lat) { return (lat - ctx.latitude) * 60.0; };
+  bool have_prev = s_departure_apt_lat != 0.0 || s_departure_apt_lon != 0.0;
+  double px = have_prev ? x(s_departure_apt_lon) : 0.0;
+  double py = have_prev ? y(s_departure_apt_lat) : 0.0;
+  std::vector<std::pair<int, double>> legs;
+  double best = 1e18;
+  for (int i = 0; i < static_cast<int>(s_route_fixes.size()); ++i) {
+    const auto &f = s_route_fixes[i];
+    if (f.lat == 0.0 && f.lon == 0.0)
+      continue;
+    const double fx = x(f.lon), fy = y(f.lat);
+    double d = std::hypot(fx, fy);
+    if (have_prev) {
+      const double lx = fx - px, ly = fy - py, len2 = lx * lx + ly * ly;
+      const double t =
+          len2 > 0.0 ? std::clamp(-(px * lx + py * ly) / len2, 0.0, 1.0) : 1.0;
+      d = std::hypot(px + t * lx, py + t * ly);
+    }
+    legs.emplace_back(i, d);
+    best = std::min(best, d);
+    px = fx;
+    py = fy;
+    have_prev = true;
+  }
+  for (const auto &[i, d] : legs)
+    if (d <= best + kTieNm)
+      return i;
+  return 0;
+}
+
 // Build the DEPARTURE portion of the unified route table: enroute navlog fixes
 // enriched with the assigned SID's CIFP climb constraints (floor / block /
 // speed). Lets the shared compliance monitor + poll_speed_restriction enforce
@@ -16910,21 +17072,12 @@ static void build_sid_route_table(const xplane_context::XPlaneContext &ctx) {
                 sid.empty() ? "(none)" : sid.c_str(), dep.c_str(),
                 ctx.active_runway.c_str());
 
-  // Advance past fixes already behind the aircraft (proximity + bearing),
-  // same rule as init_route_fixes.
-  while (s_route_fix_idx < static_cast<int>(s_route_fixes.size())) {
-    const auto &rf = s_route_fixes[s_route_fix_idx];
-    if (rf.lat == 0.0 && rf.lon == 0.0) { s_route_fix_idx++; continue; }
-    const float d = static_cast<float>(traffic_geometry::distance_nm(
-        ctx.latitude, ctx.longitude, rf.lat, rf.lon));
-    if (d < 1.5f) { s_route_fix_idx++; continue; }
-    double brg = traffic_geometry::bearing_deg(ctx.latitude, ctx.longitude,
-                                               rf.lat, rf.lon);
-    double diff = std::abs(brg - static_cast<double>(ctx.heading_true));
-    if (diff > 180.0) diff = 360.0 - diff;
-    if (diff > 90.0) { s_route_fix_idx++; continue; }
-    break;
-  }
+  s_route_fix_idx = route_position_idx(ctx);
+  logging::info("[route] departure tracker: next fix %s (idx %d of %d)",
+                s_route_fix_idx < static_cast<int>(s_route_fixes.size())
+                    ? s_route_fixes[s_route_fix_idx].ident.c_str()
+                    : "none",
+                s_route_fix_idx, static_cast<int>(s_route_fixes.size()));
 }
 
 static std::string resolve_approach_iaf(const xplane_context::XPlaneContext &ctx,
@@ -18578,6 +18731,20 @@ bool poll_approach(const xplane_context::XPlaneContext &ctx, float dt,
         logging::info("[approach] Tower handoff held -- %s", msg);
       }
     };
+    // OUTBOUND IS NOT AT THE FAF. A published reversal passes beside the FAF on its
+    // way out (EDLW ILS 06 from DOR: 1.8 NM from KOLOT on heading 244): the aircraft
+    // was sent to Tower and cleared to land with the runway behind it. Wait for the
+    // turn back. A curved final publishes no track and is not judged. [C. P. Potter]
+    if (at_faf && s_approach_faf.final_track_deg > 0) {
+      const float off = std::fabs(
+          std::remainder(ctx.heading_mag -
+                             static_cast<float>(s_approach_faf.final_track_deg),
+                         360.0f));
+      if (off > 90.0f) {
+        hold_log("outbound", "still outbound, waiting for the turn to final");
+        at_faf = false;
+      }
+    }
     if (at_faf && s_vec_step >= 0 && !s_vec_done) {
       hold_log("vec", "vector-to-intercept in progress");
       at_faf = false;

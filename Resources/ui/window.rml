@@ -170,11 +170,11 @@
                 <div class="cell" data-class-new="level_new"><div class="value">{{level}}</div><div class="name">[[Niveau||Level]]</div></div>
                 <div class="cell" data-if="heading != ''"><div class="value">{{heading}}</div><div class="name">[[Cap||Heading]]</div></div>
                 <div class="cell" data-if="heading == '' &amp;&amp; fix != ''"><div class="value">{{fix}}</div><div class="name">[[Prochain point||Next fix]]</div></div>
-                <div class="cell" data-if="heading == '' &amp;&amp; fix == ''"><div class="value">{{route}}</div><div class="name">[[Route||Route]]</div></div>
+                <div class="cell" data-if="heading == '' &amp;&amp; fix == ''"><div class="value">---</div><div class="name">[[Prochain point||Next fix]]</div></div>
                 <div class="cell"><div class="value">{{speed}}</div><div class="name">[[Vitesse||Speed]]</div></div>
                 <div class="cell last"><div class="value">{{squawk}}</div><div class="name">[[Transpondeur||Squawk]]</div></div>
             </div>
-            <div class="row" data-if="heading != '' || fix != ''"><span class="muted">[[Route||Route]]</span><b class="gap grow">{{route}}</b><span class="chip idle gap" data-if="fix_limit != ''">{{fix_limit}}</span><span class="gap">{{fix_distance}}</span></div>
+            <div class="row"><span class="muted">[[Route||Route]]</span><b class="gap grow">{{route}}</b><span class="chip idle gap" data-if="fix_limit != ''">{{fix_limit}}</span><span class="gap">{{fix_distance}}</span></div>
         </div>
     </div>
 

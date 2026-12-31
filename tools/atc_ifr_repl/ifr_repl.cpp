@@ -846,7 +846,9 @@ int run(xplane_context::XPlaneContext ctx, std::string callsign) {
       }
     }
     else if (cmd == "add_runway") {
-      // add_runway <n1> <lat1> <lon1> <n2> <lat2> <lon2>
+      // add_runway <n1> <lat1> <lon1> <n2> <lat2> <lon2> [surface]
+      // surface is the apt.dat code (1 asphalt, 2 concrete, 3 turf); asphalt when
+      // omitted, because only a paved runway is held short of. [C. P. Potter]
       // The runway table comes from apt.dat, parsed plugin-side, so headless
       // ctx.runways is empty -- and the runway-crossing decision, which reads it,
       // could not be exercised at all.
@@ -855,8 +857,13 @@ int run(xplane_context::XPlaneContext ctx, std::string callsign) {
       if (!(ri >> rw.end1.number >> rw.end1.lat >> rw.end1.lon >>
                  rw.end2.number >> rw.end2.lat >> rw.end2.lon)) {
         std::fprintf(stderr,
-                     "Usage: add_runway <n1> <lat1> <lon1> <n2> <lat2> <lon2>\n");
+                     "Usage: add_runway <n1> <lat1> <lon1> <n2> <lat2> <lon2> [surface]\n");
       } else {
+        int surface = 1;
+        if (ri >> surface)
+          rw.surface_code = surface;
+        else
+          rw.surface_code = 1;
         rw.end1.heading_deg = static_cast<float>(traffic_geometry::bearing_deg(
             rw.end1.lat, rw.end1.lon, rw.end2.lat, rw.end2.lon));
         rw.end2.heading_deg =

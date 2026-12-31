@@ -8,7 +8,7 @@
     "towered": true,
     "tower_only": false,
     "on_ground": true,
-    "com": 121.930,
+    "com": 121.93,
     "freq_type": "DELIVERY",
     "runway": "28",
     "altitude_ft": 1416,
@@ -22,80 +22,132 @@
     "ifr_cruise_alt_ft": 35000,
     "transition_alt_ft": 7000,
     "freqs": [
-      { "mhz": 125.730, "type": "ATIS"      },
-      { "mhz": 121.930, "type": "DELIVERY"  },
-      { "mhz": 121.905, "type": "GROUND"    },
-      { "mhz": 118.100, "type": "TOWER"     },
-      { "mhz": 125.955, "type": "DEPARTURE" }
-    ]
+      {
+        "mhz": 125.73,
+        "type": "ATIS"
+      },
+      {
+        "mhz": 121.93,
+        "type": "DELIVERY"
+      },
+      {
+        "mhz": 121.905,
+        "type": "GROUND"
+      },
+      {
+        "mhz": 118.1,
+        "type": "TOWER"
+      },
+      {
+        "mhz": 125.955,
+        "type": "DEPARTURE"
+      }
+    ],
+    "flight_plan": true
   },
   "say": [
-    { "note": "1 — Delivery: clearance request without ATIS → refused",
+    {
+      "note": "1 — Delivery: clearance request without ATIS → refused",
       "text": "Zurich Delivery Swiss One Two Three request IFR clearance to Paris Charles de Gaulle",
       "expect": "advise information",
-      "expect_state": "IDLE" },
-
-    { "note": "2 — Delivery: clearance with information Golf → issued",
+      "expect_state": "IDLE"
+    },
+    {
+      "note": "2 — Delivery: clearance with information Golf → issued",
       "text": "Zurich Delivery Swiss One Two Three request IFR clearance to Paris Charles de Gaulle information Golf",
       "expect": "Zurich Delivery",
-      "expect_state": "IFR/PREDEP_CLEARANCE" },
-
-    { "note": "3 — Delivery: full readback → startup approved, contact Ground 121.905",
-      "text": "Swiss One Two Three cleared to Paris Charles de Gaulle as filed via AMIKI one Mike initial climb seven thousand feet squawk one five two three QNH one zero one three information Golf",
+      "expect_state": "IFR/PREDEP_CLEARANCE"
+    },
+    {
+      "note": "3 — Delivery: full readback → startup approved, contact Ground 121.905",
+      "text": "Swiss One Two Three cleared to Paris Charles de Gaulle as filed via AMIKI one Mike initial climb seven thousand feet squawk {squawk} QNH one zero one three information Golf",
       "expect": "startup approved",
-      "expect_state": "IFR/CLEARED" },
-
-    { "note": "3b — Pilot reads back Ground frequency",
+      "expect_state": "IFR/CLEARED"
+    },
+    {
+      "note": "3b — Pilot reads back Ground frequency",
       "text": "121.905 Swiss One Two Three",
       "expect": "",
-      "expect_state": "IFR/CLEARED" },
-
-    { "set": { "com": "121.905", "freq_type": "GROUND" } },
-
-    { "note": "4 — Ground: request taxi to RW28",
+      "expect_state": "IFR/CLEARED"
+    },
+    {
+      "set": {
+        "com": "121.905",
+        "freq_type": "GROUND",
+        "transponder_code": "assigned",
+        "transponder_mode": "3"
+      }
+    },
+    {
+      "note": "4 — Ground: request taxi to RW28",
       "text": "Zurich Ground Swiss One Two Three request taxi runway two eight",
       "expect": "holding point",
-      "expect_state": "TAXI_CLEARED" },
-
-    { "note": "5 — Ground: taxi readback (silent)",
+      "expect_state": "TAXI_CLEARED"
+    },
+    {
+      "note": "5 — Ground: taxi readback (silent)",
       "text": "Swiss One Two Three taxi holding point runway two eight",
       "expect": "",
-      "expect_state": "TAXI_CLEARED" },
-
-    { "note": "6 — Ground: holding short → contact Tower 118.100",
+      "expect_state": "TAXI_CLEARED"
+    },
+    {
+      "note": "6 — Ground: holding short → contact Tower 118.100",
       "text": "Zurich Ground Swiss One Two Three holding short runway two eight",
       "expect": "contact Tower",
-      "expect_state": "TOWER_CONTACT" },
-
-    { "set": { "com": "118.100", "freq_type": "TOWER" } },
-
-    { "note": "7 — Tower: holding short → line up and wait",
+      "expect_state": "TOWER_CONTACT"
+    },
+    {
+      "set": {
+        "com": "118.100",
+        "freq_type": "TOWER"
+      }
+    },
+    {
+      "note": "7 — Tower: holding short → line up and wait",
       "text": "Zurich Tower Swiss One Two Three holding short runway two eight",
       "expect": "line up and wait",
-      "expect_state": "IFR/LINE_UP_AND_WAIT" },
-
-    { "note": "8 — Tower: ready → cleared for takeoff",
+      "expect_state": "IFR/LINE_UP_AND_WAIT"
+    },
+    {
+      "note": "8 — Tower: ready → cleared for takeoff",
       "text": "Swiss One Two Three ready for departure",
       "expect": "cleared for takeoff",
-      "expect_state": "IFR/DEPARTURE_CLEARED" },
-
-    { "note": "9 — Takeoff readback is silent (freq handoff fires only when above CTR)",
-      "text": "Swiss One Two Three runway two eight cleared for takeoff",
+      "expect_state": "IFR/DEPARTURE_CLEARED"
+    },
+    {
+      "note": "9 — Takeoff readback, complete: silent",
+      "text": "Swiss One Two Three runway two eight cleared for takeoff report passing three thousand feet",
       "expect": "",
-      "expect_state": "IFR/DEPARTURE_CLEARED" },
-
-    { "set": { "on_ground": false, "agl_ft": 2600, "altitude_ft": 4016, "groundspeed_kt": 220, "vertical_speed_fpm": 600, "lat": 47.484, "lon": 8.402 } },
-
-    { "note": "10 — Above fallback CTR ceiling (2600 AGL > 2500): handoff fires — contact Zurich Departure",
+      "expect_state": "IFR/DEPARTURE_CLEARED"
+    },
+    {
+      "set": {
+        "on_ground": false,
+        "agl_ft": 2600,
+        "altitude_ft": 4016,
+        "groundspeed_kt": 220,
+        "vertical_speed_fpm": 600,
+        "lat": 47.484,
+        "lon": 8.402
+      }
+    },
+    {
+      "note": "10 — Above fallback CTR ceiling (2600 AGL > 2500): handoff fires — contact Zurich Departure (the state waits for the first call there)",
       "departure_tick": true,
       "expect": "Zurich Departure",
-      "expect_state": "IFR/EN_ROUTE" },
-
-    { "set": { "freq_type": "DEPARTURE" } },
-
-    { "note": "11 — Zurich Departure: initial call → radar contact",
+      "expect_state": "IFR/FREQ_HANDOFF"
+    },
+    {
+      "set": {
+        "freq_type": "DEPARTURE",
+        "com": "125.955"
+      }
+    },
+    {
+      "note": "11 — Departure: first call. The answer is merged with the next climb, which this runner does not play (test-climb does).",
       "text": "Zurich Departure Swiss One Two Three passing four thousand feet climbing to seven thousand",
-      "expect": "radar contact",
-      "expect_state": "IFR/RADAR_CONTACT" }
+      "expect": "",
+      "expect_state": "IFR/RADAR_CONTACT"
+    }
   ]
 }
