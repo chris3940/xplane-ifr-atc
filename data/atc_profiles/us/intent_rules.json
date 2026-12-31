@@ -5,6 +5,25 @@
 
   "rules": [
     {
+      "_note": "IFR pilot requests. Answered by engine.cpp (answer_pilot_request), which reads the fix or the level itself. First in the list: the READBACK rule claims 'direct' and 'flight level'. [C. P. Potter]",
+      "intent": "REQUEST_DIRECT",
+      "confidence": 0.93,
+      "all": [
+        "direct",
+        { "any": ["request", "requesting", "can we", "could we", "if possible"] }
+      ],
+      "none": ["following", "vfr", "landing", "inbound", "ready for departure", "clearance", "startup", "start up", "taxi", "confirm"]
+    },
+    {
+      "intent": "REQUEST_LEVEL",
+      "confidence": 0.93,
+      "all": [
+        { "any": ["request", "requesting", "can we", "could we"] },
+        { "any": ["flight level", "request fl", " feet", " thousand"] }
+      ],
+      "none": ["following", "vfr", "landing", "inbound", "ready for departure", "clearance", "startup", "start up", "taxi", "request higher", "request lower", "request descent", "request climb higher"]
+    },
+    {
       "_note": "Profanity / insults toward ATC. Highest priority so tone is caught even when other intent keywords are present.",
       "intent": "INAPPROPRIATE_LANGUAGE",
       "confidence": 0.99,
@@ -104,6 +123,20 @@
         "hold short",
         "qnh",
         "hold position",
+        "speed restriction",
+        {
+          "all": [
+            "ready",
+            "taxi",
+            {
+              "any": [
+                "report when",
+                "report ready",
+                "reporter"
+              ]
+            }
+          ]
+        },
         "startup approved",
         "start up approved",
         { "all": [ "taxi", " via " ] },

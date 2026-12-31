@@ -90,6 +90,31 @@ TEST_CASE("parse: facility keyword is punctuation-tolerant", "[intent][parse]")
              m.intent == PilotIntent::REQUEST_TAXI));
 }
 
+// Both went to the LM on 2026-12-30, which was rate limited: a correct readback
+// was answered "say again" three times. [C. P. Potter]
+TEST_CASE("parse: speed release and report-ready-to-taxi readbacks need no LM", "[intent][parse][readback]")
+{
+    auto air = airborne_ctx();
+    for (const char *t : {"No speed restrictions, November Romeo Charlie.",
+                          "No speed restriction November Romeo Charlie."})
+    {
+        auto m = parse(t, air);
+        CHECK(m.intent == PilotIntent::READBACK);
+        CHECK(m.confidence >= 0.7f);
+    }
+    auto gnd = airborne_ctx();
+    gnd.on_ground = true;
+    for (const char *t : {"Report when ready to taxi, November Romeo Charlie.",
+                          "Reporter and when ready to taxi, November Romeo Charlie."})
+    {
+        auto m = parse(t, gnd);
+        CHECK(m.intent == PilotIntent::READBACK);
+        CHECK(m.confidence >= 0.7f);
+    }
+    CHECK(parse("November Romeo Charlie, ready to taxi.", gnd).intent ==
+          PilotIntent::REQUEST_TAXI);
+}
+
 // Pilot's clearance readback after Approach/Tower issues "cleared into the
 // control zone, runway X, joining instructions ..." must classify as
 // READBACK rather than UNKNOWN. Whisper sometimes drops the leading word
@@ -461,6 +486,49 @@ TEST_CASE("the AFIS calls that drew 'garbled' are recognised",
   // GUARD: asking is not announcing.
   REQUIRE(in("November Romeo Charlie, ready for departure runway 01") !=
           I::REPORT_TAKING_OFF);
+}
+
+// THE LEVEL REPORT THE CONTROLLER ASKED FOR.
+//
+// The Tower ends the takeoff clearance with "report passing 3000 feet". The
+// pilot's answer matched no rule -- READBACK excludes the participles on
+// purpose -- so it was routed to the LM, which answered HTTP 403, and the call
+// came back "your transmission was garbled, say again". Three flights in a row
+// (user, last one LFLP 118.200 on 2026-09-16). [C. P. Potter]
+TEST_CASE("a level report is a report", "[intent][reportlevel]") {
+  intent_parser::init();
+  xplane_context::XPlaneContext ctx{};
+  ctx.on_ground = false;
+  using I = intent_parser::PilotIntent;
+  auto in = [&](const char *t) { return intent_parser::parse(t, ctx).intent; };
+
+  // The exact transcript that was refused (transcript.log, vol 53).
+  REQUIRE(in("November, Romeo Charlie  passing 3000 feet, climb into 6500 "
+             "feet.") == I::REPORT_LEVEL);
+  REQUIRE(in("November Romeo Charlie passing 3000 feet") == I::REPORT_LEVEL);
+  REQUIRE(in("November Romeo Charlie, reaching flight level 110") ==
+          I::REPORT_LEVEL);
+
+  // The answer to "confirm level" (transcript of 2026-12-30).
+  REQUIRE(in("Confirmed being 13,000 feet November One One One Romeo "
+             "Charlie.") == I::REPORT_LEVEL);
+  REQUIRE(in("Climb flight level 130 November Romeo Charlie") == I::READBACK);
+  REQUIRE(in("Confirming descent of flight level 110") == I::READBACK);
+  REQUIRE(in("maintain flight level 130 November Romeo Charlie") ==
+          I::READBACK);
+
+  // GUARD: the sector CHECK-IN names its facility and stays a check-in --
+  // INITIAL_CALL_CENTER owns the "radar contact" reply.
+  REQUIRE(in("Marseille Control, November Romeo Charlie, passing flight level "
+             "180 climbing flight level 210") != I::REPORT_LEVEL);
+  // GUARD: the controller's own wording is not the pilot's report.
+  REQUIRE(in("wilco, report passing 3000 feet, November Romeo Charlie") !=
+          I::REPORT_LEVEL);
+  // GUARD: a plain readback keeps its intent -- no participle, no report.
+  REQUIRE(in("climb flight level 110, November Romeo Charlie") == I::READBACK);
+  // GUARD: asking for a level is not reporting one.
+  REQUIRE(in("November Romeo Charlie request flight level 150") !=
+          I::REPORT_LEVEL);
 }
 
 // A GENUINE SELF-ANNOUNCEMENT STILL WORKS.

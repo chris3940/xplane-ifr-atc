@@ -316,6 +316,19 @@ std::string connector_star(const std::string &cifp_dir,
                            const std::string &from_fix,
                            const std::vector<std::string> &to_fixes);
 
+// The airport's PUBLISHED transition altitude, from the transition-altitude
+// field of its SID records (LSZS 16000, LSZH 7000, LFMN 5000). apt.dat carries
+// the same figure in an optional 1302 row that most airports omit.
+//
+// Do NOT infer it from the highest constraint coded in feet: that overstates it
+// at 321 airports of the cycle this was written against (LSZH codes 14 000 ft
+// with a transition altitude of 7 000).
+//
+// Returns 0 when the airport has no CIFP file or publishes no SID. The lowest
+// value wins if the records disagree. Cached per airport. [C. P. Potter]
+int published_transition_altitude_ft(const std::string &cifp_dir,
+                                     const std::string &icao);
+
 // Returns constrained waypoints from the approach procedure transition
 // for approach_designator (e.g. "R04LZ"), matching the given
 // transition_ident (e.g. "MUS" — the last STAR fix / IAF).
@@ -461,6 +474,14 @@ std::vector<std::string>
 approach_transition_idents(const std::string &cifp_dir,
                             const std::string &icao,
                             const std::string &approach_designator);
+
+// Where an approach can be joined: its named transitions or, when it has none,
+// the initial fix its final segment starts on (LSZS R21 begins at RONAG).
+// About one approach in eighteen is coded that way; without this they had no
+// entry fix, so no direct, no waypoints and no approach clearance.
+std::vector<std::string>
+approach_entry_idents(const std::string &cifp_dir, const std::string &icao,
+                      const std::string &approach_designator);
 
 // Looks up lat/lon for a list of fix idents from earth_fix.dat (one directory
 // above cifp_dir). When multiple entries share the same ident, the one whose

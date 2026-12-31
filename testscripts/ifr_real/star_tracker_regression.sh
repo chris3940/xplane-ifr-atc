@@ -101,7 +101,7 @@ print(f"{lat:.5f} {lon:.5f}")
 PY
 )
 read WLAT WLON <<<"$widept"
-out="$(printf 'set cifp_dir %s\nset dest LFLB\nset alt 8000\nset on_ground 0\nset gs 220\ngoto COLLO\narrival LFLB SALE3P R04-Z\nset lat %s\nset lon %s\nset heading 60\nroute\npoll 5\nroute\nquit\n' "$CIFP" "$WLAT" "$WLON" | "$REPL" 2>&1)"
+out="$(printf 'set cifp_dir %s\nset dest LFLB\nset alt 8000\nset on_ground 0\nset gs 220\ngoto COLLO\narrival LFLB SALE3P R04-Z\nset lat %s\nset lon %s\nset heading 220\nroute\npoll 5\nroute\nquit\n' "$CIFP" "$WLAT" "$WLON" | "$REPL" 2>&1)"
 finalidx=$(grep -oE "route \(idx=[0-9]+" <<<"$out" | tail -1 | grep -oE "[0-9]+")
 if grep -qE "passed COLLO .* along-track" <<<"$out" && \
    ! grep -qE "route \(idx=[0-9]+[^)]*PIRUV\[\*\]" <<<"$out"; then

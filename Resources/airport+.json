@@ -300,5 +300,31 @@
       "R25": "GS604",
       "_comment": "Sion RNP 25 (CIFP designator R25 -- RNP AR, heavily curved: 5 RF legs down the Rhone valley GS616->GS608(FAF)->GS607->GS606(RF)->GS605->GS604(RF)->GS617->GS609->GS610(RF)->GS611->GS612(RF)->GS613->SIO). Approach->Tower handoff at the established/last-turn fix per the published chart = GS604 (user 2026-08-02). NOTE GS604 is mid-final (several RF legs still follow to SIO); adjust to a later fix if the chart's 'established' point differs. The other approach G25 (LNAV) is straight-in -> no override (FAF handoff is fine)."
     }
+  },
+  "LFQA": {
+    "controllers": [
+      {
+        "role": "info",
+        "name": "Reims Prunay Information",
+        "freq_mhz": 134.925,
+        "_comment": "LFQA Reims-Prunay is an AFIS field: the station gives INFORMATION ONLY -- runway in use, QNH, known traffic -- and issues NO clearances. Without this role the apt.dat entry (a TOWER frequency and no separate Ground) made the engine read tower_only=1, so the arrival was worked by a 'Reims Tower' that does not exist and the aircraft was CLEARED TO LAND by a station with no authority to do so (user 2026-09-20, confirmed AFIS). 134.925 is the frequency the arrival is actually worked on, seen in that flight. Same shape as the LFLU entry above. [C. P. Potter]"
+      }
+    ]
+  },
+  "LSZS": {
+    "controllers": [
+      {
+        "role": "info",
+        "name": "Samedan Information",
+        "freq_mhz": 135.325,
+        "_comment": "Samedan is an AFIS field (published by the airport operator): information only, no clearances. apt.dat codes 135.325 as a Tower."
+      },
+      {
+        "role": "approach",
+        "name": "Swiss Radar",
+        "freq_mhz": 128.050,
+        "_comment": "Samedan has no approach unit; the arrival stays with the lower Zurich area sector (same frequency as ZURICH CTA in airspace+.txt) until transfer to Samedan Information. Without this the ZURICH CTA overhead resolved to 'Zurich Approach 120.755'."
+      }
+    ]
   }
 }

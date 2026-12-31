@@ -18,7 +18,7 @@ descent, holds, AFIS fields, and an airspace layer that no longer needs a navdat
 subscription to answer.** 183 commits, ~20 000 lines.
 
 Everything below is off-by-default where it changes existing behaviour, and the
-[Limitations](README.md#limitations) section still applies: these flows have
+[What is supported, and what is not](README.md#what-is-supported-and-what-is-not) still applies: these flows have
 been flown in a limited set of configurations.
 
 ### New — radar vectors to final
@@ -52,14 +52,18 @@ platform**, the FAF crossing altitude, so the aircraft meets the glide path from
 below as 8.9.3.6 requires. On the simulated Dortmund arrival it crosses 5.9 NM
 from the FAF at 2685 ft with the path at 4360: 1675 ft below it.
 
-- Geometry follows the runway axis and the side the aircraft arrives from —
-  intercept straight away when there is room, displace first when sitting on the
-  centreline, downwind only to gain axis distance. No circuit is flown: IFR radar
-  vectoring has no pattern, only headings. **The downwind shape is not reachable
-  in this release**: the manoeuvre arms on the distance measured back from the
-  FAF along the final approach track, which is negative for an aircraft arriving
-  from the far side of the field, so those arrivals keep the published procedure
-  instead of being vectored. Measured on LSGG runway 22 (`make replay-lsgg`).
+- **No circuit is flown.** IFR radar vectoring has no traffic pattern, no
+  downwind and no base — only headings that deliver the aircraft to one place:
+  the point the intercept starts from, abeam the final approach course and far
+  enough out that the last turn is the nominal 30 degrees. The closing heading is
+  simply the bearing to that point, so the ordinary arrival gets **one vector,
+  then the intercept that carries the clearance**. The entry point moves further
+  out when the descent needs the miles, which is how height is absorbed without a
+  leg of its own. An outbound extension survives only as the declared exception —
+  a procedure that prescribes one, or genuinely no room — and is announced as
+  "extending for spacing". No single vector asks for more than 110 degrees of
+  turn; a larger reversal is split. Measured on LSGG runway 22
+  (`make replay-lsgg`) and on a real LFQA arrival.
 - **Every leg level is floored by the sector MSA, then by grid MORA.** Where
   neither source answers, ATC refuses to vector and the panel says
   `DISABLED: NO MSA` rather than inventing a safe altitude.
@@ -107,6 +111,156 @@ MORA) were added as prerequisites and are used wherever a floor is needed.
 - Every descent clearance writes one line to `Log.txt` saying which fix
   constrained it, what was transmitted, whether that level is a rung, and the
   arithmetic that fired it.
+
+### New — "request direct" and "request flight level"
+
+Recognised without the language model, and always answered. In cruise:
+
+- "Request direct PELAD (if possible)": granted for a fix still ahead on the
+  route, which ATC then follows; also during the arrival, up to the last fix
+  before the final approach. Refused under vectors, in a hold, below the grid
+  MORA of the direct track, or for a point that is not on the route.
+- "Request (climb / descent) flight level 190": the level asked for is the level
+  given, above the filed one included. Refused when it is not a whole thousand,
+  below terrain over the next 100 NM (ATC gives the minimum), or to climb when
+  the descent is due. The filed step levels stay quiet while it holds.
+- Traffic and airspace limits are not taken into account.
+- Wording after ICAO Doc 4444, 16th edition: "proceed direct PELAD", "unable flight
+  level 90 due terrain, alternative is flight level 170, advise", "expect descent
+  at (UTC time)" instead of "in N minutes", "stand by" instead of "expect lower
+  shortly".
+
+### Fixed — a cruise nobody was watching
+
+LFLP-LSZS, 2026-12-30: FL180 flown on an FL170 clearance, then headings of the
+pilot's own, without a word from ATC, and "direct PELAD" refused twice although
+PELAD is on the route.
+
+- The cruise watch (level, track, direct, top of descent) stopped as soon as the
+  tuned frequency was *classified* Approach. 119.175 is, since `airport+.json`
+  names it as Samedan's approach unit. The frequency of the sector that holds the
+  aircraft now always counts, so the watch also runs on Geneva Approach.
+- A route point spelled in the phonetic alphabet ("Papa Echo Lima Alpha Delta") is
+  put together in everything the pilot says: requests, readbacks and reports. A
+  point garbled into a word ("Pelater") is recognised in a direct request. A point ATC did not catch draws "say again
+  requested point"; only one heard in full is refused as not on the route.
+- "Direct to PELAD" without the word "request" is answered in cruise when ATC has
+  nothing to be read back.
+- The next 12 route fixes, not 8, are given to the speech recognition.
+
+### Fixed — held at FL140 for good on a low QNH
+
+LFLP to LSZS filed at FL170, QNH 1000: cleared to FL140, never higher. The climb
+compared the altitude on the QNH with the flight level, and level at FL140 the
+aircraft was at 13 600 ft, never "close enough". Every rung of the climb is now judged
+on the standard setting, and by the transition altitude of the departure, not by the
+16 000 ft of Samedan. The level watch in cruise follows the same rule.
+
+### Fixed — one limit between flight levels and feet: the transition level
+
+At or above the transition level ATC now speaks and watches flight levels on the
+standard setting, below it feet on the QNH: climb, cruise, descent, holds, vectors,
+the speech recognition hints and the window. The level comes from the published
+transition altitude and the QNH: the departure's until the descent, then the
+destination's.
+
+### Fixed — "3000 feet" answered "say again"
+
+After "report passing 3000 feet", a call as short as "3000 feet, Oscar Tango" is the
+report. It used to draw "say again" seconds before the transfer.
+
+### Changed — the phase never follows the kind of frequency
+
+An approach unit also works aircraft in cruise. The flight is in the approach phase
+when the approach phase has begun, whatever the frequency.
+
+- In cruise, descent and arrival, calls on an approach frequency are handled exactly
+  as on an area frequency; "radio check" is no longer answered "radar contact".
+- The cruise watch is held back only on Tower, Ground, ATIS and the like.
+- In the climb, a call on an area frequency is no longer ignored as a wrong one.
+- The ENR button names the unit and frequency of the zone (Swiss Radar 128.050).
+
+### New — Geneva and Zurich area sectors, and a mark on corrected frequencies
+
+The same flight crossed ZURICH CTA on 119.175. The zone was recognised, but
+nothing said who works it, so the national frequency was kept.
+
+- `airspace+.txt` can now name the unit of an existing zone without redrawing it: a
+  record with `AN`, `AG` (unit) and `AF` (frequency) and no geometry. The polygons of
+  the navigation data stay in force.
+- GENEVA CTA is worked by Swiss Radar on 124.225 and ZURICH CTA on 128.050, Samedan
+  arrivals included. A small volume with no known unit (CORRIDOR A9.1) no longer
+  takes the aircraft away from the zone around it.
+- A frequency that comes from the plugin's own files is marked "corrected" in the
+  Flight and Frequencies tabs: an AIRAC update does not refresh it.
+
+### Fixed — vectored away for nine minutes, at a VFR level
+
+LFLP-LSZS, 2026-12-30: fifteen seconds after "direct RONAG", a vector took the
+aircraft the other way, "heading 073, descend 15500 feet", and nothing more was
+said for almost nine minutes: the next turn was some 38 NM away from the field.
+
+- A vector that needs more than 15 NM outbound is no longer given. The published
+  procedure is flown instead, even with vectors forced on every arrival.
+- Vectoring levels are whole thousands of feet; x500 is a VFR level.
+- "No speed restrictions" no longer cancels a speed given seconds before.
+- "No speed restrictions" and "report when ready to taxi" are recognised as
+  readbacks without the language model.
+
+### Fixed — no-STAR arrival sent direct to an approach fix
+
+- "Direct RONAG" (LSZS runway 21): the route was rebuilt right after and ATC went
+  on following the last filed fix, PELAD. An aircraft that obeyed never overflew
+  PELAD and was never cleared for the approach. ATC now follows the fix it gave.
+
+### New — a new window
+
+- Plugins menu, *IFR AI ATC window* (or the command `xplane_ifr_atc/window`): one
+  window, six tabs, French or English after X-Plane's language. It remembers its
+  place and folds into two lines.
+  - **Flight**: controller, frequency, airspace, last instruction, what is still to
+    be read back and how to say it, values in force: level, the heading ATC
+    assigned or else the next fix cleared to, speed, squawk.
+  - **Frequencies**: controllers here, nearest airport, destination; a click puts a
+    frequency in standby, *Swap* makes it active. Airspace the aircraft is in.
+  - **Radio**: every exchange, newest first; optional text line.
+  - **Plan**: SimBrief import, procedures given by ATC, the route ATC follows with
+    its limits, resuming ATC at a phase.
+  - **Settings**: Mistral key (pasted, never shown), navigation data, callsign,
+    radio, microphone test, ATC behaviour, voices.
+  - **About**.
+- The former windows stay in the menu.
+- The callsign typed in OpenTBM is taken over, once per change and never under a
+  clearance. Nothing changes without OpenTBM.
+
+### New — the plan imported in OpenTBM
+
+- When OpenTBM has imported a SimBrief flight during the session, from the airport
+  the aircraft is at, ATC uses it without a second import, and takes the SimBrief
+  pilot ID too. An older plan, or one leaving from elsewhere, is offered in the IFR
+  tab and never taken in silence; a route is never swapped under a clearance.
+
+### New — X-Plane's own navigation data
+
+- Without a complete set in `Custom Data`, procedures, fixes, airspace and safety
+  altitudes are read from the data shipped with X-Plane 12. The IFR tab shows which
+  set is in use, its cycle and whether it has expired, and can force X-Plane's own.
+- Mistral is the default voice engine.
+
+### Fixed — arrivals without a STAR into high terrain
+
+- The first descent is no longer cleared below the IAF's published minimum, nor
+  below sector MSA / grid MORA.
+- Approaches coded without a named transition (about one in eighteen) are joined
+  at the fix their final segment starts on, and are cleared like the others.
+- A clearance request without an imported SimBrief plan is refused, with the reason.
+- Levels are spoken in feet up to the airport's published transition altitude,
+  read from the CIFP when the scenery does not carry it.
+- A fix the aircraft is still flying to is no longer counted as passed where the
+  procedure doubles back; the approach clearance is no longer withheld for
+  vectors that were refused; an AFIS destination now gets its transfer.
+- "Direct" to a SID exit fix is offered only when it cuts something.
+- Reading a traffic advisory back is accepted as an answer to it.
 
 ### New — airspace that answers without a navdata subscription
 

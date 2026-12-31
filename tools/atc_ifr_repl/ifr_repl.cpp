@@ -207,6 +207,18 @@ void run_polls(float dt) {
   if (engine::poll_descent(ctx, dt, &out, &rb))      { emit("descent", out); out.clear(); }
   if (engine::poll_arrival(ctx, dt, &out, &rb))      { emit("arrival", out); out.clear(); }
   if (engine::poll_vector_to_final(ctx, dt, &out, &rb)) { emit("vector", out); out.clear(); }
+  {
+    // What the "In force" card of the window shows, one line per change.
+    static std::string s_steer;
+    const auto steer = engine::steering_in_force(ctx);
+    const std::string now = steer.heading_deg >= 0
+                                ? "HDG " + std::to_string(steer.heading_deg)
+                                : steer.fix.empty() ? "-" : steer.fix;
+    if (now != s_steer) {
+      s_steer = now;
+      std::printf("STEER : %s\n", now.c_str());
+    }
+  }
   if (engine::poll_approach(ctx, dt, &out))          { emit("approach", out); out.clear(); }
   if (engine::poll_approach_alignment(ctx, dt, &out)){ emit("align", out); out.clear(); }
   if (engine::poll_lineup_ready_prompt(ctx, dt, &out)) { emit("lineup", out); out.clear(); }
@@ -803,6 +815,8 @@ int run(xplane_context::XPlaneContext ctx, std::string callsign) {
       cmd_say(callsign, rest);
     else if (cmd == "load_ofp")
       cmd_load_ofp(rest);
+    else if (cmd == "clear_ofp")
+      simbrief_ofp::clear();
     else if (cmd == "set")
       cmd_set(callsign, rest);
     else if (cmd == "poll")

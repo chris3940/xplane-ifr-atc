@@ -14,6 +14,7 @@
 #include "data/airport_overrides.hpp"
 #include "data/airspace_db.hpp"
 #include "data/cifp_reader.hpp"
+#include "data/navdata_source.hpp"
 #include "data/simbrief_ofp.hpp"
 #include "data/traffic_geometry.hpp"
 #include "persistence/settings.hpp"
@@ -325,13 +326,31 @@ holding_point_for(const std::vector<xplane_context::HoldingCandidate> &cands,
     return ex * py - ey * px;
   };
   const double s_acft = side(acft_lat, acft_lon);
+  // A NODE ON THE CENTRELINE HAS NO SIDE.
+  //
+  // side() returns a cross product in square nautical miles; divided by the
+  // runway length it is the lateral offset. Holding-point nodes sit AT the
+  // junction with the runway, so that offset is a metre or less and its SIGN is
+  // numerical noise. At Annecy the two candidates for runway 04 came out
+  // +0.0001 and -0.0004 -- 0.2 m and 0.8 m off the axis -- and Alpha, 27 m from
+  // the threshold and the one that gives full length, was discarded as being
+  // "across the runway" while Bravo at 383 m was kept, costing the take-off run
+  // (user 2026-09-20). Anything inside this band is on the axis and belongs to
+  // neither side, so it is never excluded; the nearest-to-threshold rule then
+  // decides, which is what it is for. [C. P. Potter]
+  const double rwy_len_nm =
+      std::max(0.05, haversine_distance(thr_lat, thr_lon, far_lat, far_lon));
+  constexpr double kOnAxisM = 30.0; // half a runway width plus a margin
   const xplane_context::HoldingCandidate *best = nullptr;
   double best_d = 1e18;
   for (const auto &c : cands) {
     if (c.lat == 0.0 && c.lon == 0.0)
       continue;
-    // Same side only: the others are reached by crossing the runway.
-    if (s_acft != 0.0 && side(c.lat, c.lon) * s_acft <= 0.0)
+    // Same side only: the others are reached by crossing the runway. A
+    // candidate on the axis itself is not on the far side of anything.
+    const double s_cand = side(c.lat, c.lon);
+    const double lateral_m = std::fabs(s_cand) / rwy_len_nm * 1852.0;
+    if (lateral_m > kOnAxisM && s_acft != 0.0 && s_cand * s_acft <= 0.0)
       continue;
     const double d = haversine_distance(thr_lat, thr_lon, c.lat, c.lon);
     if (d < best_d) {
@@ -1287,6 +1306,9 @@ static void parse_apt_file(const std::string &path, AptParseData &d) {
   finalize_holding_points(); // finalize last airport block
 }
 
+// Joinable handle for the apt.dat parse below -- see init() / stop().
+static std::thread cache_thread_;
+
 static void build_towered_cache() {
   XPLMDebugString("[xplane_ifr_atc] Building airport cache from apt.dat...\n");
 
@@ -1452,10 +1474,15 @@ void init() {
       XPLMFindDataRef("sim/weather/region/dewpoint_deg_c"); // float[13]
 
   // CIFP directory — set once; stays valid for the entire plugin session.
-  ctx.cifp_dir = xplane_system_path() + "Custom Data/CIFP";
+  ctx.cifp_dir = navdata_source::current().cifp_dir;
 
-  // Build towered cache on background thread
-  std::thread(build_towered_cache).detach();
+  // Build towered cache on background thread. The handle is kept, not
+  // detached: stop() wipes `ctx` -- the very struct this worker fills -- and
+  // runs at plugin unload, microseconds before X-Plane dlcloses the library
+  // the worker's code lives in. It must be JOINED first. [C. P. Potter]
+  if (cache_thread_.joinable())
+    cache_thread_.join();
+  cache_thread_ = std::thread(build_towered_cache);
 }
 // Monotonic sim-seconds clock + its zulu reference. Rationale in update().
 static double s_sim_clock_secs = 0.0;
@@ -1466,6 +1493,9 @@ static double s_accel_sim_ref = 0.0;
 static int s_accel_band_logged = -1;
 
 void stop() {
+  // Join before anything the apt.dat worker writes into is destroyed.
+  if (cache_thread_.joinable())
+    cache_thread_.join();
   ctx = XPlaneContext{};
   frame_counter = 0;
   locked_airport_id_.clear();
@@ -1694,7 +1724,12 @@ void update() {
   // nearest_airport_id drifts to every field along the route and would make
   // the CIFP block below resolve a SID for an airport being overflown.
   // Fallback for a session started airborne: the OFP origin. [C. P. Potter]
-  if (ctx.on_ground && !ctx.nearest_airport_id.empty()) {
+  // Not on the landing roll: touching down at the filed destination is an
+  // arrival. The field becomes a departure once the aircraft has slowed to taxi.
+  const bool rolling_out = !ctx.ifr_departure_icao.empty() &&
+                           ctx.ifr_departure_icao != ctx.nearest_airport_id &&
+                           ctx.groundspeed_kts > 40.0f;
+  if (ctx.on_ground && !ctx.nearest_airport_id.empty() && !rolling_out) {
     if (ctx.ifr_departure_icao != ctx.nearest_airport_id) {
       ctx.ifr_departure_icao = ctx.nearest_airport_id;
       char dbg[96];
@@ -1703,6 +1738,7 @@ void update() {
                     ctx.ifr_departure_icao.c_str());
       XPLMDebugString(dbg);
     }
+    ctx.ifr_departure_ta_ft = ctx.transition_alt_ft;
     ctx.ifr_departure_lat = ctx.airport_lat;
     ctx.ifr_departure_lon = ctx.airport_lon;
     if (!ctx.active_runway.empty())
@@ -1735,6 +1771,9 @@ void update() {
     //    and handles SimBrief routes where the first token after the SID is
     //    a downstream fix rather than the SID exit fix itself.
     // Fallback: alphabetically first SID for the active runway.
+    // Resolved afresh: a leftover from the previous field was read out at Annecy
+    // as "PELA 1 Victor", a Samedan SID.
+    ctx.ifr_cifp_sid.clear();
     if (!ctx.ifr_fpl_first_fix.empty()) {
       ctx.ifr_cifp_sid = cifp_reader::sid_name_for_last_fix(
           ctx.cifp_dir, dep_icao, dep_rwy,

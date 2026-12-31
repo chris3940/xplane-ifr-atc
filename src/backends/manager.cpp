@@ -117,24 +117,42 @@ void enqueue_callback(std::function<void()> fn) {
   g_callbacks.emplace_back(std::move(fn));
 }
 
-// Spawn a detached worker. The atomic counter tracks lifetime so
-// stop() can wait for them; we don't keep std::thread handles around.
+// Spawn a worker. The handle is KEPT so stop() can join it. The old code
+// detached and merely waited on an atomic counter for 5 s, then "dropped the
+// backend regardless" -- a worker that outlived that wait kept executing code
+// inside a library X-Plane was about to dlclose, and wrote into backends that
+// stop() had already reset. A bounded wait is not a lifetime. [C. P. Potter]
 //
 // Workers run at QOS_CLASS_UTILITY so the macOS scheduler deprioritizes
 // them against X-Plane's renderer thread. Whisper STT and Llama LM both
 // hit the Metal command queue — without QoS hints they compete equally
 // with X-Plane and FPS drops during landing-phase ATC calls. TTS is
 // CPU-only so the QoS hint is harmless there.
+std::mutex g_worker_mtx;
+std::vector<std::thread> g_workers;
+
+// Reap the handles of workers that have already returned, so a long session
+// does not accumulate one std::thread object per PTT press.
+void reap_finished_workers_locked() {
+  if (g_active_workers.load(std::memory_order_relaxed) != 0)
+    return; // at least one is still running: cannot tell which, keep them all
+  for (auto &t : g_workers)
+    if (t.joinable())
+      t.join();
+  g_workers.clear();
+}
+
 template <class Fn> void spawn_worker(Fn &&fn) {
+  std::lock_guard<std::mutex> lk(g_worker_mtx);
+  reap_finished_workers_locked(); // must run BEFORE the counter goes up
   g_active_workers.fetch_add(1, std::memory_order_relaxed);
-  std::thread t([fn = std::forward<Fn>(fn)]() mutable {
+  g_workers.emplace_back([fn = std::forward<Fn>(fn)]() mutable {
 #if defined(__APPLE__)
     pthread_set_qos_class_self_np(QOS_CLASS_UTILITY, 0);
 #endif
     fn();
     g_active_workers.fetch_sub(1, std::memory_order_relaxed);
   });
-  t.detach();
 }
 
 // 16-bit signed PCM → float [-1, 1]. If `src_rate_hz` is not 16 kHz,
@@ -220,14 +238,17 @@ void init() {
 }
 
 void stop() {
-  // Wait for any in-flight worker to finish before tearing down. The
-  // wait is bounded by the longest possible inference (~1 s for
-  // llama.cpp on M1); cap at 5 s and drop the backend regardless so a
-  // wedged worker cannot block plugin unload indefinitely.
-  using clock = std::chrono::steady_clock;
-  auto deadline = clock::now() + std::chrono::seconds(5);
-  while (g_active_workers.load() > 0 && clock::now() < deadline) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+  // JOIN every worker before tearing anything down. There is no safe timeout
+  // here: this runs at plugin unload, and a worker that is still running when
+  // the .xpl is unmapped takes the whole simulator down. Every network call
+  // the workers make carries its own libcurl timeout, so the join is bounded
+  // by those, not by a wedged thread. [C. P. Potter]
+  {
+    std::lock_guard<std::mutex> lk(g_worker_mtx);
+    for (auto &t : g_workers)
+      if (t.joinable())
+        t.join();
+    g_workers.clear();
   }
 
   {
@@ -241,10 +262,18 @@ void stop() {
     g_callbacks.clear();
   }
 
-  // Pair with the init-time curl_global_init. Safe even if init
-  // failed — curl_global_cleanup is documented as no-op when the
-  // library was not initialised.
-  curl_global_cleanup();
+  // DELIBERATELY NOT curl_global_cleanup().
+  //
+  // libcurl's global state is per-PROCESS, not per-plugin. X-Plane itself and
+  // several other plugins (Navigraph Simlink, IVAO Altitude, ...) link the
+  // same shared libcurl; curl's own documentation states the call is not
+  // thread-safe and must not run while any other thread in the program may
+  // still use the library. A plugin can never know that, and at this point in
+  // XPluginStop the simulator is still alive and still has its own transfers
+  // and its own SSL state. Tearing that down from inside a plugin is a
+  // process-wide crash waiting to happen -- which is what we were seeing on
+  // quit. Leaking curl's global allocation in a process that is exiting
+  // anyway costs nothing. [C. P. Potter]
 }
 
 void register_stt(std::unique_ptr<ISpeechToText> stt) {

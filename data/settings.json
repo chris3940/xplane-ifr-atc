@@ -11,7 +11,7 @@
   "traffic_features_enabled": true,
   "hold_enabled": true,
   "start_mode": "engines_running",
-  "backend_mode": "local",
+  "backend_mode": "mistral",
   "local_stt_model": "ggml-base.en-atc.bin",
   "whisper_gpu_min_free_vram_gb": 8,
   "api_key_saved": false,

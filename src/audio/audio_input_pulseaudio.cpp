@@ -123,9 +123,19 @@ bool PulseAudioInput::open() {
   mic_permission::check_and_request(); // no-op on Linux, kept for symmetry
 
   static const pa_sample_spec ss = {PA_SAMPLE_S16LE, kSampleRate, kNumChannels};
+  // Ask for fragments of one chunk. Left to its default the server delivers
+  // capture in ~2 s blocks: pa_simple_read() then held close() -- and the
+  // simulator with it, at plugin unload -- for 1.4 s, and a transmission reached
+  // the buffer in lumps. [C. P. Potter]
+  pa_buffer_attr attr;
+  attr.maxlength = static_cast<uint32_t>(-1);
+  attr.tlength = static_cast<uint32_t>(-1);
+  attr.prebuf = static_cast<uint32_t>(-1);
+  attr.minreq = static_cast<uint32_t>(-1);
+  attr.fragsize = static_cast<uint32_t>(kCaptureFrames * sizeof(int16_t));
   int error = 0;
   pa_stream_ = pa_simple_new(nullptr, "xplane_ifr_atc", PA_STREAM_RECORD,
-                             nullptr, "mic", &ss, nullptr, nullptr, &error);
+                             nullptr, "mic", &ss, nullptr, &attr, &error);
   if (!pa_stream_) {
     char log[128];
     std::snprintf(log, sizeof(log),
@@ -145,11 +155,14 @@ bool PulseAudioInput::open() {
 
 void PulseAudioInput::close() {
   capture_running_ = false;
-  if (capture_thread_.joinable())
+  if (capture_thread_.joinable()) {
     capture_thread_.join();
+    XPLMDebugString("[xplane_ifr_atc] Shutdown: capture thread joined\n");
+  }
   if (pa_stream_) {
     pa_simple_free(pa_stream_);
     pa_stream_ = nullptr;
+    XPLMDebugString("[xplane_ifr_atc] Shutdown: PulseAudio stream freed\n");
   }
   recording_ = false;
   std::lock_guard<std::mutex> lock(buffer_mutex_);

@@ -38,11 +38,11 @@
     ],
     "lm": [
       {"id": "mistral-small-latest",
-       "label": "mistral-small-latest (fast)"},
+       "label": "mistral-small-latest (default)"},
       {"id": "mistral-medium-latest",
        "label": "mistral-medium-latest"},
       {"id": "mistral-large-latest",
-       "label": "mistral-large-latest (recommended)"},
+       "label": "mistral-large-latest (needs a higher Mistral plan)"},
       {"id": "magistral-medium-latest",
        "label": "magistral-medium-latest (reasoning, overkill for ATC)"}
     ],

@@ -79,6 +79,9 @@ void update();
 PTTState ptt_state();
 std::string ptt_state_label();
 
+// Who the pilot is talking to, as the transcript names them.
+std::string controller_name();
+
 // Last recording info (populated after stop_recording)
 float last_recording_duration();
 size_t last_recording_samples();

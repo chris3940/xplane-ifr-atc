@@ -602,10 +602,8 @@ std::map<std::string, std::string> build_vars(const PilotMessage &msg,
         }
         const int current_cleared_ft = engine::current_cleared_alt_ft();
         if (current_cleared_ft > 0) {
-          const int ta = ctx.transition_alt_ft > 0 ? ctx.transition_alt_ft
-                                                   : 5000;
           char buf[16];
-          if (current_cleared_ft >= ta)
+          if (current_cleared_ft >= engine::transition_level_ft(ctx))
             std::snprintf(buf, sizeof(buf), "FL%d",
                           current_cleared_ft / 100);
           else
@@ -1746,22 +1744,29 @@ bool check_freq_precondition(const PilotMessage &msg, const XPlaneContext &ctx,
   return true;
 }
 
+// NO PLAN, NO CLEARANCE. The guard used to look at ctx.ifr_destination, which
+// falls back on the FMS: with a route in the avionics but no OFP imported, that
+// is the ACTIVE LEG. Ground answered "cleared to VENAT as filed" with nothing
+// filed, and the flight then ran without a route or a level to work with (real
+// flight 2026-12-30). It also only looked in IDLE, so an initial call to Ground
+// was enough to walk past it. The OFP is the flight plan. [C. P. Potter]
 bool check_no_flight_plan(const PilotMessage &msg, const XPlaneContext &ctx,
                           ATCResponse &resp) {
   if (msg.intent != intent_parser::PilotIntent::REQUEST_IFR_CLEARANCE)
     return false;
-  if (internal::get_state_ref() != ATCState::IDLE)
-    return false;
-  if (!ctx.ifr_destination.empty())
+  if (!internal::ifr_squawk_ref().empty())
+    return false; // already cleared
+  if (simbrief_ofp::get().valid)
     return false;
 
   auto vars = build_vars(msg, ctx);
   resp.text = atc_templates::fill(
-      "{callsign}, unable IFR clearance, no flight plan on file."
-      " Load your SimBrief OFP in the IFR tab first.",
+      "{callsign}, negative, no flight plan received. Import your SimBrief "
+      "flight plan, then request clearance again.",
       vars);
-  resp.next_state = ATCState::IDLE;
-  logging::info("IFR clearance blocked: no flight plan (ifr_destination empty)");
+  resp.next_state = internal::get_state_ref();
+  logging::info("IFR clearance blocked: no OFP imported (FMS shows '%s')",
+                ctx.ifr_destination.c_str());
   return true;
 }
 

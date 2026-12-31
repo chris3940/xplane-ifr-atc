@@ -54,6 +54,22 @@ TEST_CASE_METHOD(Fixture, "openair: the fixture loads", "[openair]") {
   REQUIRE(openair_db::ready());
 }
 
+// A record without geometry gives the base volumes of that name their unit; the
+// vendor polygon stays, and a neighbour is untouched.
+TEST_CASE("openair: an overlay names the unit that works a CTA", "[openair]") {
+  const std::string dir =
+      std::string(XP_WELLYS_ATC_TEST_FIXTURES_DIR) + "/openair/";
+  openair_db::init(dir + "classify.txt", dir + "unit_link.txt");
+  for (int i = 0; i < 200 && !openair_db::ready(); ++i)
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  const auto cta = openair_db::find_enclosing(kLat, lon_of(2), 12000);
+  CHECK(cta.name == "CHARLIE CTA");
+  CHECK(cta.station == "Swiss Radar");
+  CHECK(cta.freq_khz == 128050);
+  CHECK(openair_db::find_enclosing(kLat, lon_of(1), 5000).station.empty());
+  openair_db::stop();
+}
+
 // ── Classification ────────────────────────────────────────────────────
 
 TEST_CASE_METHOD(Fixture, "openair: AC CTR is a control zone", "[openair]") {

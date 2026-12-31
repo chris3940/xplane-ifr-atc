@@ -76,3 +76,21 @@ DP 45:04:01.2 N 005:08:01.4 E
 DP 45:11:10.3 N 005:08:01.9 E
 DP 45:12:49.5 N 004:53:11.2 E
 DP 44:55:26.5 N 004:42:53.4 E
+
+* --- WHO WORKS THE SWISS CTAs ---------------------------------------------------
+* A record WITHOUT geometry (no DP): it adds a unit (AG) and its frequency (AF) to
+* the volumes of that name in the base file, whose polygons stay in force. The base
+* file knows the zone but not the unit, and atc.dat lists some 35 Swiss frequencies
+* without their sector. Lower area sectors, grouped configuration: 128.050 for the
+* whole Zurich area up to FL240 (Samedan included), 124.225 for Geneva. Both are in
+* the Swiss list of atc.dat. Not updated by AIRAC: check here if they change.
+* [C. P. Potter]
+AC C
+AN ZURICH CTA
+AG Swiss Radar
+AF 128.050
+
+AC C
+AN GENEVA CTA
+AG Swiss Radar
+AF 124.225

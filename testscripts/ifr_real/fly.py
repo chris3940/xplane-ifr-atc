@@ -39,9 +39,10 @@ import json
 import math
 import os
 import re
-import select
+import queue
 import subprocess
 import sys
+import threading
 
 REPL = os.environ.get("ATC_REPL", "./build/atc_ifr_repl")
 # Set ATC_RAW=<file> to keep the REPL's full output. The driver only PRINTS the
@@ -188,6 +189,24 @@ class Repl:
             text=True,
             bufsize=1,
         )
+        # A reader thread, not select(): readline() pulls several lines into its
+        # own buffer, after which select() reports an empty pipe while replies
+        # are still waiting. ATC calls then surfaced one command late, and the
+        # verdict depended on machine load.
+        self.q = queue.Queue()
+        threading.Thread(target=self._read, daemon=True).start()
+
+    def _read(self):
+        for line in self.p.stdout:
+            self.q.put(line)
+        self.q.put(None)
+
+    def _line(self, timeout_s):
+        """Next output line, "" on timeout, None at end of stream."""
+        try:
+            return self.q.get(timeout=timeout_s)
+        except queue.Empty:
+            return ""
 
     def send(self, cmd):
         self.p.stdin.write(cmd + "\n")
@@ -199,10 +218,7 @@ class Repl:
         slowly enough that a plain quiet-period read silently loses output."""
         chunks, waited = [], 0.0
         while waited < cap_s:
-            r, _, _ = select.select([self.p.stdout], [], [], quiet_s)
-            if not r:
-                break
-            line = self.p.stdout.readline()
+            line = self._line(quiet_s)
             if not line:
                 break
             chunks.append(line)
@@ -220,13 +236,12 @@ class Repl:
         out = []
         waited = 0.0
         while waited < timeout_s:
-            r, _, _ = select.select([self.p.stdout], [], [], 0.05)
-            if not r:
+            line = self._line(0.05)
+            if line is None:
+                break
+            if not line:
                 waited += 0.05
                 continue
-            line = self.p.stdout.readline()
-            if not line:
-                break
             out.append(line)
             if _raw_fh:
                 _raw_fh.write(line)
@@ -363,6 +378,8 @@ class Pilot:
             # land", which the engine issued correctly and which the replay then
             # scored as never received (user, 2026-08-19: "pourquoi ton outil de
             # test ne fait pas les choses jusqu'au bout ?"). [C. P. Potter]
+            if "STEER :" in line:
+                self.events.append((where, alt, "in force: " + line.split("STEER :", 1)[1].strip()))
             if "ATC [" in line:
                 msg = line.split("ATC [", 1)[1]
                 self.events.append((where, alt, "ATC [" + msg))
@@ -384,8 +401,10 @@ class Pilot:
                 self.repl.send(
                     "say %s with you, %s" % (self.callsign, self._level_words(alt))
                 )
-                self.repl.sync()
+                reply = self.repl.sync()
                 self.events.append((where, alt, ">> pilot: checks in on %s (%s)" % (freq, who)))
+                # Tower may answer the check-in itself with the clearance.
+                self.react(reply, where, alt)
                 # A handoff that names TOWER is the Tower handoff, frequency and
                 # all. The generic handler runs first and continues, so the Tower
                 # test further down never saw it and the arrival was scored as
@@ -401,13 +420,14 @@ class Pilot:
                     # short of the clearance while the real flight got it
                     # (user, 2026-08-19: "pourquoi ton outil de test ne fait pas
                     # les choses jusqu'au bout ?").
-                    if self.established and self.runway:
+                    if self.established and self.runway and not self.finished:
                         self.repl.send("say %s established ILS runway %s"
                                        % (self.callsign, self.runway))
-                        self.repl.sync()
+                        reply = self.repl.sync()
                         self.events.append(
                             (where, alt,
                              ">> pilot: reports established to Tower on %s" % freq))
+                        self.react(reply, where, alt)
                 continue
 
             if RE_TOWER.search(msg) and not self.tower_called:
@@ -719,6 +739,14 @@ def main():
     if isinstance(route.get("field"), list) and len(route["field"]) == 2:
         setup.append("airport_pos %s %.4f %.4f"
                      % (route["dest"], route["field"][0], route["field"][1]))
+    # In the sim the destination becomes the active airport inside 60 NM. Opt-in:
+    # the older routes were recorded without it.
+    if route.get("wind"):
+        setup.append("set wind_dir %d" % route["wind"][0])
+        setup.append("set wind_kt %d" % route["wind"][1])
+    if route.get("active_airport"):
+        setup.append("set airport_lat %.4f" % route["field"][0])
+        setup.append("set airport_lon %.4f" % route["field"][1])
     if route.get("tower_freq") is not None:
         setup.append("tower_freq %s %s" % (route["dest"], route["tower_freq"]))
     if route.get("field_elev_ft") is not None:
@@ -1017,14 +1045,22 @@ def main():
 
     print("\n=== acceptance ===")
     est = [e for e in pilot.events if "established" in str(e[2]).lower()]
-    verdict(pilot.established, "the pilot never reported established")
+    if not route.get("afis"):
+        verdict(pilot.established, "the pilot never reported established")
     print("  %-34s %s" % ("established reported by the pilot",
                           "yes" if pilot.established else "NO"))
     print("  %-34s %s" % ("Tower handoff received",
                           "NO" if not (pilot.tower_called or pilot.tower_no_freq)
                           else ("yes, but WITHOUT a frequency" if pilot.tower_no_freq
                                 else "yes, with a frequency")))
-    verdict(pilot.finished, "no landing clearance")
+    if route.get("afis"):
+        # An information station issues no landing clearance: the arrival is
+        # complete once the approach was cleared and the pilot transferred.
+        verdict(pilot.cleared_approach, "the approach was never cleared")
+        verdict(any("Information on" in str(e[2]) for e in pilot.events),
+                "never transferred to the AFIS frequency")
+    else:
+        verdict(pilot.finished, "no landing clearance")
     print("  %-34s %s" % ("cleared to land", "yes" if pilot.finished else "NO"))
     print("  %-34s %s" % ("final speed assigned",
                           ("%.0f kt" % pilot.assigned_kt) if pilot.assigned_kt else "none"))
@@ -1065,7 +1101,8 @@ def main():
     for _, _, msg in pilot.events:
         m = re.search(r"cleared .*runway (\d{2})", str(msg), re.I)
         if m:
-            rwy_deg = int(m.group(1)) * 10
+            # A final offset from the runway (LSZS 03: track 065) is the axis.
+            rwy_deg = int(route.get("final_track", int(m.group(1)) * 10))
     if rwy_deg is not None and vec_hdgs:
         icpt = abs((vec_hdgs[-1] - rwy_deg + 180) % 360 - 180)
         print("  %-34s %d deg%s"
@@ -1086,7 +1123,8 @@ def main():
     print("  %-34s %s" % ("vectoring refused",
                           "NO (correct)" if not ref
                           else "yes   <-- " + ref[0].split("refused:")[-1].strip()))
-    verdict(not ref, "vectoring refused: " + (ref[0] if ref else ""))
+    # Over high ground a refusal is the right answer.
+    verdict(not ref or route.get("vectors_may_refuse"), "vectoring refused: " + (ref[0] if ref else ""))
     print("  %-34s %s" % ("expect-vectors after a vector",
                           "NO (correct)" if not expect_after_vector
                           else "yes   <-- promised to an aircraft already vectored"))

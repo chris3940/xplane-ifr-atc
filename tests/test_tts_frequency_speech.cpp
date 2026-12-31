@@ -71,3 +71,35 @@ TEST_CASE("the spelled frequency matches what the STT bias injects",
           "one two zero decimal two three zero");
   REQUIRE(atc_phonetic::spell_digits("730") == "seven three zero");
 }
+
+// A RUNWAY IS SPOKEN DIGIT BY DIGIT, AND 0 IS "ZERO".
+//
+// The TTS expander only ever touched the L/R/C suffix; the digits went to the
+// voice as numerals and Voxtral said "runway OH four" (user, real flight
+// 2026-09-21, Annecy runway 04). ICAO Annex 10: the designator is spoken digit
+// by digit and the figure 0 is ZERO, never the letter O. [C. P. Potter]
+TEST_CASE("a runway designator is spoken digit by digit", "[tts][runway]") {
+  using atc_phonetic::speak_runways;
+
+  // The exact call that was mispronounced.
+  REQUIRE(speak_runways("taxi to holding point Alpha, runway 04.") ==
+          "taxi to holding point Alpha, runway zero four.");
+  REQUIRE(speak_runways("runway 22, cleared to land") ==
+          "runway two two, cleared to land");
+  // The side letter still becomes a word, and the digits are spelled too.
+  REQUIRE(speak_runways("runway 04L") == "runway zero four left");
+  REQUIRE(speak_runways("cleared ILS approach runway 22R, wind calm") ==
+          "cleared ILS approach runway two two right, wind calm");
+  // Several in one transmission.
+  REQUIRE(speak_runways("runway 07 in use, expect runway 25 later") ==
+          "runway zero seven in use, expect runway two five later");
+
+  // GUARD: a waypoint ident that merely contains digits is untouched -- the
+  // expander only fires after the word "runway".
+  REQUIRE(speak_runways("direct ABDI8R then FN04A") == "direct ABDI8R then FN04A");
+  // GUARD: "runway" with no designator behind it is left alone.
+  REQUIRE(speak_runways("report runway vacated") == "report runway vacated");
+  REQUIRE(speak_runways("the runway is wet") == "the runway is wet");
+  // GUARD: a trailing letter that is not a side is not eaten.
+  REQUIRE(speak_runways("runway 04X ahead") == "runway zero fourX ahead");
+}

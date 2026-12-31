@@ -1,0 +1,75 @@
+{
+  "_comment": "No-STAR arrival into LSZS runway 21 (RNAV 21), runway and approach of the flight of 2026-12-30. That flight itself had no flight plan imported; this replay loads one. The approach has no named transition: its final segment starts on RONAG, off the filed route. [C. P. Potter]",
+  "dest": "LSZS",
+  "runway": "21",
+  "active_airport": true,
+  "afis": true,
+  "final_track": 233,
+  "field": [
+    46.5341,
+    9.8841
+  ],
+  "field_elev_ft": 5600,
+  "tower_freq": "135.325",
+  "cruise_ft": 17000,
+  "start_ft": 16000,
+  "com": "128.050",
+  "gs_kt": 260,
+  "navlog": [
+    [
+      "GERSA",
+      47.039375,
+      8.532114,
+      19000,
+      "CRZ",
+      0
+    ],
+    [
+      "KELIP",
+      46.956194,
+      8.761667,
+      19000,
+      "CRZ",
+      0
+    ],
+    [
+      "SOPER",
+      46.889444,
+      8.944444,
+      16000,
+      "CRZ",
+      0
+    ],
+    [
+      "PELAD",
+      46.598889,
+      9.725833,
+      10700,
+      "DSC",
+      0
+    ]
+  ],
+  "path": [
+    [
+      47.039375,
+      8.532114
+    ],
+    [
+      46.956194,
+      8.761667
+    ],
+    [
+      46.889444,
+      8.944444
+    ],
+    [
+      46.598889,
+      9.725833
+    ]
+  ],
+  "wind": [
+    210,
+    10
+  ],
+  "vectors_may_refuse": true
+}

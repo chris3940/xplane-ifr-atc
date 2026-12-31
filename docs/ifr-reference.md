@@ -50,12 +50,11 @@ flights.
 
 ### Data dependencies
 
-- **A Navigraph subscription is effectively required for PROCEDURES.** SIDs, STARs
-  and approaches come from the CIFP, and without current data the plugin will pick
-  wrong procedures or fall silent. **Airspace is no longer in that category**:
-  sector boundaries come from the OpenAir export when it is present, and where it
-  is silent the same query is retried against X-Plane's own `atc.dat`, so
-  controllers and handoffs still resolve without a subscription.
+- **No subscription is required, current data is recommended.** Procedures, fixes
+  and airspace are read from `Custom Data` when a complete set is there, otherwise
+  from the set X-Plane 12 ships in `Resources/default data`. That one is never
+  updated, so its procedures age. Procedures, fixes and navaids always come from a
+  single set; airspace, safety altitudes and `atc.dat` fall back one by one.
 - **Sector handoffs are only as good as the OpenAir coverage.** Where a country's
   export omits a volume — upper airspace is the usual gap — no controller
   resolves and the handoff does not happen. Gaps are patched by hand in

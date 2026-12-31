@@ -40,6 +40,10 @@ enum class PilotIntent {
   // itself. It drew "unable" at Valence (2026-09-08) because no intent existed.
   REQUEST_BACKTRACK,
   REPORT_TAKING_OFF,
+  // "passing 3000 feet" / "reaching flight level 110" -- the level REPORT the
+  // controller asked for. READBACK excludes the participles on purpose (a
+  // report is not a readback), which left the call owning no intent at all.
+  REPORT_LEVEL,
   READY_FOR_DEPARTURE,
   READY_FOR_DEPARTURE_VFR,
   REPORT_POSITION,
@@ -71,6 +75,8 @@ enum class PilotIntent {
                          // ("Control", "Centre")
   REQUEST_DESCENT,       // "request descent" / "ready to descend" — IFR en-route
   REQUEST_HIGHER,        // "request higher" / "for higher" — IFR en-route climb request
+  REQUEST_LEVEL,         // "request flight level 190" -- a level is stated
+  REQUEST_DIRECT,        // "request direct PELAD if possible"
 };
 
 struct PilotMessage {

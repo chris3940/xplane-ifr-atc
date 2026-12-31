@@ -18,6 +18,7 @@ SDK_SENTINEL    := sdk/XPLM/XPLMPlugin.h
 IMGUI_SENTINEL  := vendor/imgui/imgui.h
 JSON_SENTINEL   := vendor/json.hpp
 CATCH2_SENTINEL := vendor/catch2/catch_amalgamated.hpp
+UI_SENTINEL     := vendor/ui/freetype/CMakeLists.txt
 
 # SkunkCrafts Updater staging dir (under build/, already gitignored).
 SKUNK_DIR := build/skunkcrafts
@@ -47,7 +48,7 @@ LINT_EXCLUDE := $(LINT_EXCLUDE_WIN) src/audio/audio_input_coreaudio.cpp
 endif
 LINT_SOURCES := $(filter-out $(LINT_EXCLUDE),$(wildcard src/main.cpp src/*/*.cpp))
 
-.PHONY: all help setup setup-cloud build install install-mac install-linux install-data package clean distclean format lint sanitize release release-build cleanup-tags cleanup-branches cleanup-runs cleanup-cache repl run-repl ifr-repl run-ifr-repl replay replay-star replay-lsgg replay-lowi replay-join test-nice test-restart test-depfield test-climb test-lineup test test-unit test-scenarios test-afis test-stars test-crossing ci-remote win-artifact skunkcrafts
+.PHONY: all help setup setup-cloud build install install-mac install-linux install-data package clean distclean format lint sanitize release release-build cleanup-tags cleanup-branches cleanup-runs cleanup-cache repl run-repl ifr-repl run-ifr-repl replay replay-star replay-lsgg replay-lowi replay-join replay-lszs test-sid-direct test-no-plan test-nice test-requests test-restart test-depfield test-climb test-lineup test test-unit test-scenarios test-afis test-stars test-crossing ui-check sim-check ci-remote win-artifact skunkcrafts
 
 .DEFAULT_GOAL := help
 
@@ -87,14 +88,14 @@ help:
 	@echo "  make help              Show this help"
 
 # ── Setup ─────────────────────────────────────────────────────────────────────
-setup: $(SUBMODULES_SENTINEL) $(SDK_SENTINEL) $(IMGUI_SENTINEL) $(JSON_SENTINEL) $(CATCH2_SENTINEL)
+setup: $(SUBMODULES_SENTINEL) $(SDK_SENTINEL) $(IMGUI_SENTINEL) $(JSON_SENTINEL) $(CATCH2_SENTINEL) $(UI_SENTINEL)
 	@echo "Setup complete. Run 'make build' to compile."
 
 # Cloud-only setup: SDK + ImGui + json + Catch2, WITHOUT the local-inference
 # submodules (whisper.cpp / llama.cpp / Piper). Used by CI, which builds
 # cloud-only and never compiles those trees — skipping the multi-GB submodule
 # fetch is the bulk of the CI speedup.
-setup-cloud: $(SDK_SENTINEL) $(IMGUI_SENTINEL) $(JSON_SENTINEL) $(CATCH2_SENTINEL)
+setup-cloud: $(SDK_SENTINEL) $(IMGUI_SENTINEL) $(JSON_SENTINEL) $(CATCH2_SENTINEL) $(UI_SENTINEL)
 	@echo "Cloud-only setup complete (no local-inference submodules)."
 
 $(SUBMODULES_SENTINEL):
@@ -145,6 +146,23 @@ $(IMGUI_SENTINEL):
 	cp "$$SRC"/backends/imgui_impl_opengl2.{h,cpp} vendor/imgui/backends/
 	@echo "Dear ImGui installed."
 
+# RmlUi + FreeType for the Flight view, at fixed versions.
+$(UI_SENTINEL):
+	@tools/fetch_ui_libs.sh
+
+# The real Flight view, off-screen: clicks, warnings, pictures (needs an X display).
+ui-check: $(UI_SENTINEL)
+	cmake -B build -DCMAKE_BUILD_TYPE=Release -DXPWELLYS_USE_LOCAL_INFERENCE=OFF -Wno-dev > /dev/null
+	cmake --build build --target ui_check --parallel
+	@mkdir -p build/ui-check
+	@./build/ui_check Resources/ui build/ui-check
+
+# The packaged plugin in a stand-in for X-Plane: loads, opens, clicks, unloads.
+# Needs an X display and nav data in $(SIM_ROOT); writes only under build/.
+SIM_ROOT ?= $(HOME)/X-Plane 12
+sim-check:
+	@tools/sim_stub/run.sh "$(SIM_ROOT)" "$(PLAN)"
+
 $(JSON_SENTINEL):
 	@echo "Downloading nlohmann/json v3.11.3..."
 	@mkdir -p vendor
@@ -186,7 +204,7 @@ $(CATCH2_SENTINEL):
 # (regular dev build); `release-build` sets it to `-DRELEASE=ON`.
 RELEASE_FLAG ?=
 
-build: $(SUBMODULES_SENTINEL) $(SDK_SENTINEL) $(IMGUI_SENTINEL) $(JSON_SENTINEL) $(CATCH2_SENTINEL)
+build: $(SUBMODULES_SENTINEL) $(SDK_SENTINEL) $(IMGUI_SENTINEL) $(JSON_SENTINEL) $(CATCH2_SENTINEL) $(UI_SENTINEL)
 	@touch src/main.cpp   # refresh the __DATE__/__TIME__ build stamp logged at startup
 ifeq ($(OS),Darwin)
 	@echo "=== Building universal xplane_ifr_atc (arm64 local+cloud, x86_64 cloud-only) ==="
@@ -393,6 +411,7 @@ install-data:
 	    cp "Resources/airport+.json" "$(PLUGIN_DIR)/Resources/"; \
 	    echo "Installed: $(PLUGIN_DIR)/Resources/airport+.json"; \
 	fi
+	@cp -R Resources/ui "$(PLUGIN_DIR)/Resources/"
 	@mkdir -p "$(PLUGIN_DIR)/data"
 	@if [ ! -f "$(PLUGIN_DIR)/data/settings.json" ]; then \
 	    cp data/settings.json "$(PLUGIN_DIR)/data/"; \
@@ -466,7 +485,7 @@ DIST_STAGE    := dist/$(DIST_NAME)/xplane_ifr_atc
 # A TEST BUILD MUST NOT OFFER ITSELF TO THE WORLD.
 #
 # The SkunkCrafts client acts on the cfg it finds in the plugin folder: with
-# `disabled|false` it will offer whatever sits on the `release` branch to every
+# `disabled|false` it will offer whatever sits in the `release/` depot to every
 # copy of the plugin, a beta tester's included. The flag is therefore derived
 # from the version string rather than remembered -- a version carrying a
 # pre-release suffix IS a test build, and cannot be anything else. Override
@@ -520,6 +539,25 @@ replay-lowi: ifr-repl
 	    python3 testscripts/ifr_real/fly.py testscripts/ifr_real/route_lowi.json || true
 	@echo
 	@grep -h "\[vector\]" build/replay-lowi-raw.log | grep -v "turn word" || true
+
+# No-STAR arrival into a high field, on the SHIPPED overlay (the other replays
+# read the installed copy). Published procedure, then forced vectors.
+replay-lszs: ifr-repl
+	@set -e; for r in lszs lszs21; do for v in "" XP_ATC_FORCE_VECTORING=1; do \
+	    env $$v ATC_SEED=1 ATC_FMS=1 XP_ATC_HOLD_PCT=0 \
+	        XP_AIRPORT_OVERRIDES="$(CURDIR)/Resources/airport+.json" \
+	        python3 testscripts/ifr_real/fly.py testscripts/ifr_real/route_$$r.json; \
+	done; done
+
+test-no-plan: ifr-repl
+	@testscripts/ifr_real/no_flight_plan_regression.sh
+
+test-sid-direct: ifr-repl
+	@testscripts/ifr_real/sid_direct_regression.sh
+
+test-requests: ifr-repl
+	@testscripts/ifr_real/pilot_request_regression.sh
+	@testscripts/ifr_real/cruise_watch_regression.sh
 
 test-nice: ifr-repl
 	@testscripts/ifr_real/nice_departure_regression.sh
@@ -612,12 +650,13 @@ endif
 	@# ── Hand-maintained overlays (additional airspace + per-airport overrides) ──
 	@[ -f Resources/airspace+.txt ] && cp "Resources/airspace+.txt" "$(DIST_STAGE)/Resources/" || true
 	@[ -f Resources/airport+.json ] && cp "Resources/airport+.json" "$(DIST_STAGE)/Resources/" || true
+	@cp -R Resources/ui "$(DIST_STAGE)/Resources/"
 	@# -- SkunkCrafts Updater hook ------------------------------------------
 	@# The client SCANS X-Plane for skunkcrafts_updater.cfg files: without one
 	@# inside the plugin folder the addon is invisible to the updater, however
 	@# well the server side is published. Shipping it in the package is what
 	@# makes a MANUALLY installed copy updatable. The `module` URL in the
-	@# template points at this project's `release` branch; `version` is filled
+	@# template points at this project's `release/` depot; `version` is filled
 	@# from VERSION.txt, which the updater compares against the cfg published
 	@# there. [C. P. Potter]
 	@sed -e 's|@VERSION@|$(DIST_VERSION)|' -e 's|@DISABLED@|$(SKUNK_DISABLED)|' \
@@ -765,7 +804,7 @@ skunkcrafts:
 	    "$(PLUGIN_DIR)/" "$(SKUNK_DIR)/"; \
 	python3 tools/skunkcrafts/generate.py --tree "$(SKUNK_DIR)" --version "$$VER"; \
 	echo "Staged release tree at $(SKUNK_DIR)/ (version $$VER)."; \
-	echo "Publish its contents to the 'release' branch / your update host."
+	echo "Publish it with tools/skunkcrafts/push.sh."
 
 # ── Cleanup Tags ──────────────────────────────────────────────────────────────
 cleanup-tags:

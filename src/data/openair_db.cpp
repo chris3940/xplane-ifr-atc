@@ -35,6 +35,7 @@ struct Entry {
   int floor_ft = 0;
   int ceiling_ft = 0;
   std::uint32_t freq_khz = 0; // openair "AF" field (overlay-carried controller freq)
+  std::string station;        // openair "AG" field (see AirspaceEntry::station)
   // Bounding box for fast rejection.
   double bbox_min_lat = 0.0, bbox_max_lat = 0.0;
   double bbox_min_lon = 0.0, bbox_max_lon = 0.0;
@@ -137,6 +138,14 @@ static bool is_indexed(AirspaceClass c) {
 std::vector<Entry> s_entries;
 std::atomic<bool> s_ready{false};
 
+// A record without geometry that names a unit: not a volume, but WHO WORKS the
+// volumes of that name in the base file ("AN ZURICH CTA / AG Swiss Radar /
+// AF 128.050"). The vendor polygons, updated with each AIRAC, stay in force.
+static bool is_link(const Entry &e) {
+  return e.polygon.empty() && !e.name.empty() && !e.station.empty() &&
+         e.freq_khz > 0;
+}
+
 static std::vector<Entry> load_file(const std::string &path) {
   std::vector<Entry> entries;
   FILE *f = std::fopen(path.c_str(), "r");
@@ -166,7 +175,9 @@ static std::vector<Entry> load_file(const std::string &path) {
       continue;
 
     if (std::strncmp(line, "AC ", 3) == 0) {
-      if (active && cur.polygon.size() >= 3) {
+      if (active && is_link(cur)) {
+        entries.push_back(std::move(cur));
+      } else if (active && cur.polygon.size() >= 3) {
         cur.bbox_area = (cur.bbox_max_lat - cur.bbox_min_lat) *
                         (cur.bbox_max_lon - cur.bbox_min_lon);
         entries.push_back(std::move(cur));
@@ -232,6 +243,8 @@ static std::vector<Entry> load_file(const std::string &path) {
       // [C. P. Potter]
       cur.freq_khz = static_cast<std::uint32_t>(
           std::lround(std::atof(line + 3) * 1000.0));
+    } else if (std::strncmp(line, "AG ", 3) == 0) {
+      cur.station = line + 3;
     } else if (std::strncmp(line, "DP ", 3) == 0) {
       double lat, lon;
       if (parse_dp(line + 3, lat, lon)) {
@@ -253,7 +266,9 @@ static std::vector<Entry> load_file(const std::string &path) {
     }
     // DA / DB arc records skipped — surrounding DP points approximate arcs.
   }
-  if (active && cur.polygon.size() >= 3) {
+  if (active && is_link(cur)) {
+    entries.push_back(std::move(cur));
+  } else if (active && cur.polygon.size() >= 3) {
     cur.bbox_area = (cur.bbox_max_lat - cur.bbox_min_lat) *
                     (cur.bbox_max_lon - cur.bbox_min_lon);
     entries.push_back(std::move(cur));
@@ -271,6 +286,21 @@ static void load(const std::string &base, const std::string &overlay) {
   std::vector<Entry> entries = load_file(base);
   if (!overlay.empty()) {
     std::vector<Entry> ov = load_file(overlay);
+    const auto links_at = std::stable_partition(
+        ov.begin(), ov.end(), [](const Entry &e) { return !is_link(e); });
+    for (auto l = links_at; l != ov.end(); ++l) {
+      int n = 0;
+      for (auto &e : entries)
+        if (e.name == l->name) {
+          e.station = l->station;
+          e.freq_khz = l->freq_khz;
+          ++n;
+        }
+      logging::info("openair_db: %s is worked by %s %.3f (%d volumes)",
+                    l->name.c_str(), l->station.c_str(),
+                    static_cast<double>(l->freq_khz) / 1000.0, n);
+    }
+    ov.erase(links_at, ov.end());
     if (!ov.empty()) {
       for (const auto &o : ov)
         entries.erase(
@@ -313,14 +343,13 @@ bool ready() { return s_ready.load(); }
 
 
 // ── atc.dat fallback ──────────────────────────────────────────────────────
-// The OpenAir airspace file ships with a PAID navdata subscription; atc.dat comes with
-// a standard X-Plane install. Without a fallback, a user without that subscription has
-// no volumes at all -- no sector handoffs, no TMA logic, no descend-to-enter -- which
+// The OpenAir airspace file comes from Custom Data or, since X-Plane 12, from the
+// default data (see navdata_source); atc.dat is the net under both. Without any, there
+// are no volumes at all -- no sector handoffs, no TMA logic, no descend-to-enter -- which
 // is the entire IFR core of the plugin (user, 2026-08-15).
 //
 // Precedence is strict and one-way: OpenAir stays AUTHORITATIVE wherever it answers.
-// atc.dat is consulted ONLY when OpenAir is absent or silent for that point, so an
-// installed subscription behaves exactly as before, byte for byte.
+// atc.dat is consulted ONLY when OpenAir is absent or silent for that point.
 //
 // atc.dat carries the same shelved geometry (the Duesseldorf tracon alone: 24 polygons,
 // floors 1500-8500 under one 10000 ft ceiling), so the mapping is a role translation
@@ -412,7 +441,18 @@ AirspaceEntry find_enclosing(double lat, double lon, int alt_ft) {
   if (!best)
     return atc_dat_entry(lat, lon, alt_ft, /*want_tma=*/false);
   return {best->name, best->ac_class, best->floor_ft, best->ceiling_ft,
-          best->freq_khz};
+          best->freq_khz, best->station};
+}
+
+bool overlay_frequency(std::uint32_t khz, double lat, double lon) {
+  if (!s_ready || khz == 0)
+    return false;
+  constexpr double kNearDeg = 1.0;
+  return std::any_of(s_entries.begin(), s_entries.end(), [&](const Entry &e) {
+    return e.freq_khz == khz && lat >= e.bbox_min_lat - kNearDeg &&
+           lat <= e.bbox_max_lat + kNearDeg &&
+           lon >= e.bbox_min_lon - kNearDeg && lon <= e.bbox_max_lon + kNearDeg;
+  });
 }
 
 std::vector<AirspaceEntry> find_all_enclosing(double lat, double lon,
@@ -431,7 +471,8 @@ std::vector<AirspaceEntry> find_all_enclosing(double lat, double lon,
       continue;
     if (!point_in_polygon(lat, lon, e.polygon))
       continue;
-    result.push_back({e.name, e.ac_class, e.floor_ft, e.ceiling_ft, e.freq_khz});
+    result.push_back({e.name, e.ac_class, e.floor_ft, e.ceiling_ft, e.freq_khz,
+                      e.station});
   }
   return result;
 }
@@ -516,7 +557,7 @@ AirspaceEntry terminal_stack_shelf(double lat, double lon) {
   if (best == nullptr)
     return {};
   return {best->name, best->ac_class, best->floor_ft, best->ceiling_ft,
-          best->freq_khz};
+          best->freq_khz, best->station};
 }
 
 AirspaceEntry terminal_tma(double lat, double lon, bool allow_stack_walk) {
@@ -550,7 +591,7 @@ AirspaceEntry terminal_tma(double lat, double lon, bool allow_stack_walk) {
     return {};
   }
   return {best->name, best->ac_class, best->floor_ft, best->ceiling_ft,
-          best->freq_khz};
+          best->freq_khz, best->station};
 }
 
 int terminal_tma_ceiling(double lat, double lon, bool allow_stack_walk) {

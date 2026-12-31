@@ -1,5 +1,11 @@
 # SkunkCrafts Updater — Integrations-HOWTO
 
+> **2026-12-30: the depot is no longer a GitHub `release` branch.** It is a Scaleway
+> bucket, `xplane-ifr-atc` (`release/` and `beta/`), next to the OpenTBM one. The tag
+> workflow only builds the release ZIP, lists included; `tools/skunkcrafts/push.sh`
+> sends its tree (dry run without `--go`). The `module` line is always the `release/`
+> address, also in the beta depot. The GitHub publishing steps below are history.
+
 Wie man ein X-Plane-Addon für den **SkunkCrafts Updater** updatefähig macht.
 Diese Anleitung dokumentiert jeden Schritt, der in `xplane-ifr-atc`
 (Plugin-Ordner `xplane_ifr_atc`) gemacht wurde, so dass sie sich 1:1 auf weitere

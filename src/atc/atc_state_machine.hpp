@@ -27,6 +27,7 @@
 #include <deque>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 
 // Template variable building moved to ground_ops::build_vars in
@@ -104,8 +105,12 @@ void disregard(const xplane_context::XPlaneContext &ctx,
                flight_phase::FlightPhase phase, double now_secs);
 
 ATCState get_state();
+// True from the IFR clearance on, until the flight is reset.
+bool ifr_clearance_given();
 const char *state_name(ATCState state);
 bool is_readback_pending();
+// Fields of the pending clearance already read back correctly.
+const std::set<std::string> &readback_done_fields();
 
 // Seconds the current readback has been pending (0.0 when none). Lets pollers
 // distinguish a FRESH readback (pilot about to answer -- hold proactive prompts)

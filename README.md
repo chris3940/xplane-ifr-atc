@@ -1,4 +1,4 @@
-# xplane-ifr-atc
+# xplane-ifr-atc (linux supported only)
 
 **Talk to ATC on the radio and fly a complete IFR flight in X-Plane 12 —
 clearance, departure, en-route sectors, arrival, approach, landing clearance.
@@ -78,17 +78,19 @@ Start-up to shutdown, on the radio, without touching the keyboard.
 ## What you need
 
 - **X-Plane 12** on **Linux** (x86_64), with PulseAudio or PipeWire.
-- **A SimBrief flight plan** — the route comes from your OFP.
+- **A SimBrief flight plan** — the route comes from your OFP. With the OpenTBM
+  aircraft, the plan imported there is taken over automatically.
 - **A Mistral or OpenAI API key.** Every transmission is a cloud call and costs
   a fraction of a cent. No GPU is used; your graphics card stays with the
   simulator.
-- **Navigation data** in your X-Plane install: the CIFP, `earth_fix.dat` and an
-  airspace export. Without them there are no procedures and no sectors.
+- **Navigation data** — the set shipped with X-Plane 12 is enough to fly. It is
+  never updated, so an up-to-date set in `Custom Data` is recommended: the plugin
+  uses it automatically, and shows its cycle and expiry date in the IFR tab.
 
 ## Install
 
 1. Extract the release archive into `X-Plane 12/Resources/plugins/`.
-2. Start X-Plane and open *Plugins → Welly's ATC*.
+2. Start X-Plane and open *Plugins → IFR AI ATC*.
 3. In **Settings**, pick a backend and paste its API key, then **Save Key**.
    Use the `[Paste]` button — Ctrl+V is unreliable inside X-Plane.
 4. Bind push-to-talk: *Settings → Keyboard*, search `xplane_ifr_atc/ptt`.
@@ -100,7 +102,7 @@ Load your flight plan, tune the clearance frequency, and ask for your clearance.
 This is developed and flown by one person, on one configuration, and described
 honestly rather than optimistically.
 
-**Supported:** IFR, on Linux, with a cloud backend (Mistral a cheaper and tuned alternative to OpenAI). It is the only combination that gets flown, tested and fixed — every defect in the changelog was found in a recording of a real flight.
+**Supported:** IFR, on Linux, with Mistral cloud backend (cheaper) and its speech model is the better tuned for radio work. That is the only combination flown, tested and fixed here: every defect in the changelog was found in the recording of a real flight.
 
 **As is:** the VFR flows inherited from the plugin this one is built on, and the
 fully offline local-inference mode. Both compile; neither is exercised here.
@@ -114,7 +116,8 @@ The macOS build is frozen and currently fails to configure.
 > into a fix. Open an issue if that could be you.
 
 The IFR flows have been flown in one part of Europe, and several behaviours
-depend on hand-maintained data. Read [the limitations](docs/ifr-reference.md#limitations) before your first flight — 
+depend on hand-maintained data. Read
+[the limitations](docs/ifr-reference.md#limitations) before your first flight;
 they are specific, and they are the honest ones.
 
 ## Going further

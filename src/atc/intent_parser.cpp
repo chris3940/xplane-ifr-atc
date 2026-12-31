@@ -615,6 +615,8 @@ const char *intent_name(PilotIntent intent) {
     return "REQUEST_BACKTRACK";
   case PilotIntent::REPORT_TAKING_OFF:
     return "REPORT_TAKING_OFF";
+  case PilotIntent::REPORT_LEVEL:
+    return "REPORT_LEVEL";
   case PilotIntent::READY_FOR_DEPARTURE:
     return "READY_FOR_DEPARTURE";
   case PilotIntent::READY_FOR_DEPARTURE_VFR:
@@ -671,6 +673,10 @@ const char *intent_name(PilotIntent intent) {
     return "REQUEST_DESCENT";
   case PilotIntent::REQUEST_HIGHER:
     return "REQUEST_HIGHER";
+  case PilotIntent::REQUEST_LEVEL:
+    return "REQUEST_LEVEL";
+  case PilotIntent::REQUEST_DIRECT:
+    return "REQUEST_DIRECT";
   }
   return "UNKNOWN";
 }
@@ -699,6 +705,7 @@ PilotIntent intent_from_key(const std::string &key) {
       {"REQUEST_TAXI_PARKING", PilotIntent::REQUEST_TAXI_PARKING},
       {"REQUEST_BACKTRACK", PilotIntent::REQUEST_BACKTRACK},
       {"REPORT_TAKING_OFF", PilotIntent::REPORT_TAKING_OFF},
+      {"REPORT_LEVEL", PilotIntent::REPORT_LEVEL},
       {"READY_FOR_DEPARTURE", PilotIntent::READY_FOR_DEPARTURE},
       {"READY_FOR_DEPARTURE_VFR", PilotIntent::READY_FOR_DEPARTURE_VFR},
       {"REPORT_POSITION", PilotIntent::REPORT_POSITION},
@@ -728,6 +735,8 @@ PilotIntent intent_from_key(const std::string &key) {
       {"INITIAL_CALL_CENTER", PilotIntent::INITIAL_CALL_CENTER},
       {"REQUEST_DESCENT", PilotIntent::REQUEST_DESCENT},
       {"REQUEST_HIGHER", PilotIntent::REQUEST_HIGHER},
+      {"REQUEST_LEVEL", PilotIntent::REQUEST_LEVEL},
+      {"REQUEST_DIRECT", PilotIntent::REQUEST_DIRECT},
   };
   auto it = kMap.find(key);
   return it != kMap.end() ? it->second : PilotIntent::UNKNOWN;

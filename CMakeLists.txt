@@ -223,10 +223,14 @@ add_library(xp_atc_engine OBJECT
     src/data/msa_db.cpp
     src/data/openair_db.cpp
     src/data/cifp_reader.cpp
+    src/data/navdata_source.cpp
     src/data/traffic_context.cpp
     src/data/traffic_geometry.cpp
     src/data/traffic_phase_classifier.cpp
     src/data/simbrief_ofp.cpp
+    src/data/plan_handover.cpp
+    src/atc/flight_text.cpp
+    src/atc/pilot_request.cpp
     src/core/xplane_context.cpp
     # Model manifest is SDK-free (data + SHA256 via CommonCrypto),
     # so it lives here and the headless atc_repl tool can use it
@@ -327,6 +331,7 @@ add_library(xplane_ifr_atc MODULE
     # paths via model_paths.
     src/backends/downloader.cpp
     src/backends/simbrief_client.cpp
+    src/backends/opentbm_link.cpp
     src/persistence/model_paths.cpp
     src/persistence/settings.cpp
     src/persistence/keychain.cpp
@@ -493,6 +498,29 @@ if(APPLE)
             BUILD_WITH_INSTALL_RPATH FALSE
             INSTALL_RPATH "@loader_path"
         )
+    endif()
+endif()
+
+# ── Flight view (RmlUi) ──────────────────────────────────────────────────────
+include(cmake/ui.cmake)
+if(ATC_HAS_UI2)
+    target_sources(xplane_ifr_atc PRIVATE
+        src/ui2/flight_data.cpp
+        src/ui2/atc_window.cpp
+        src/ui2/settings_data.cpp
+        src/ui2/radio_data.cpp
+        src/ui2/plan_data.cpp
+    )
+    target_link_libraries(xplane_ifr_atc PRIVATE atc_ui2)
+    target_compile_definitions(xplane_ifr_atc PRIVATE ATC_HAS_UI2=1)
+    if(UNIX AND NOT APPLE)
+        # Nothing from the static libraries may be exported: FreeType marks its
+        # API visible whatever the preset, and another plugin's copy could then
+        # bind to ours.
+        target_link_options(xplane_ifr_atc PRIVATE -Wl,--exclude-libs,ALL)
+        # Named explicitly rather than left to whatever X-Plane has loaded.
+        find_package(OpenGL REQUIRED)
+        target_link_libraries(xplane_ifr_atc PRIVATE OpenGL::GL)
     endif()
 endif()
 

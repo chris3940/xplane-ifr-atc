@@ -699,6 +699,10 @@ void disregard(const xplane_context::XPlaneContext &ctx,
 
 // ── Public read accessors ───────────────────────────────────────────
 
+const std::set<std::string> &readback_done_fields() {
+  return g_state.readback_ok_fields_;
+}
+bool ifr_clearance_given() { return !internal::ifr_squawk_ref().empty(); }
 ATCState get_state() { return g_state.state_; }
 
 bool is_readback_pending() { return g_state.readback_pending_; }

@@ -328,3 +328,28 @@ TEST_CASE("an RNAV ending at the MAP does not terminate at the runway",
   REQUIRE_FALSE(
       cifp_reader::approach_terminates_at_runway(cifp, "LFQA", "R25"));
 }
+
+// XTST.dat is synthetic: R03 has a named transition, R21 has none.
+TEST_CASE("cifp: an approach without transitions is entered on its first fix",
+          "[cifp][entry]") {
+  reset();
+  using V = std::vector<std::string>;
+  REQUIRE(cifp_reader::approach_entry_idents(kCifpDir, "XTST", "R21") ==
+          V{"ENTRY"});
+  REQUIRE(cifp_reader::approach_entry_idents(kCifpDir, "XTST", "R03") ==
+          V{"NORTH"});
+  REQUIRE(cifp_reader::approach_transition_idents(kCifpDir, "XTST", "R21")
+              .empty());
+  REQUIRE(cifp_reader::approach_iaf_fix(kCifpDir, "XTST", "R21", "ENTRY")
+              .alt.feet == 14000);
+  REQUIRE(cifp_reader::approach_iaf_fix(kCifpDir, "XTST", "R03", "NORTH")
+              .alt.feet == 16000);
+}
+
+TEST_CASE("cifp: transition altitude comes from the SID records", "[cifp]") {
+  reset();
+  // 9000 published, although constraints are coded in feet up to 16000.
+  REQUIRE(cifp_reader::published_transition_altitude_ft(kCifpDir, "XTST") ==
+          9000);
+  REQUIRE(cifp_reader::published_transition_altitude_ft(kCifpDir, "ZZZZ") == 0);
+}

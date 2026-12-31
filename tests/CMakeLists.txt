@@ -27,6 +27,7 @@ add_executable(xplane_ifr_atc_tests
     test_afis_frequency_guard.cpp
     test_tts_frequency_speech.cpp
     test_runway_conditions.cpp
+    test_vector_downwind.cpp
     test_intent_parser_eu.cpp
     test_intent_rules_schema.cpp
     test_runway_lock.cpp
@@ -48,6 +49,10 @@ add_executable(xplane_ifr_atc_tests
     test_traffic_phase_classifier.cpp
     test_landing_sequence.cpp
     test_cifp_reader.cpp
+    test_navdata_source.cpp
+    test_plan_handover.cpp
+    test_flight_text.cpp
+    test_pilot_request.cpp
     test_ifr_departure.cpp
     test_keychain.cpp
     test_openai_common.cpp

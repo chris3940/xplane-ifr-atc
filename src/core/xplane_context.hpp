@@ -177,6 +177,7 @@ struct XPlaneContext {
   // SID's exit fix. See [[feedback_nearest_airport_ifr]]. [C. P. Potter]
   std::string ifr_departure_icao;
   std::string ifr_departure_runway;
+  int ifr_departure_ta_ft = 0; // its transition altitude, latched; 0 = unknown
   double ifr_departure_lat = 0.0;
   double ifr_departure_lon = 0.0;
   int ifr_cruise_alt_ft =

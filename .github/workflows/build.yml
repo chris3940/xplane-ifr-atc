@@ -16,14 +16,10 @@ on:
 # (XPWELLYS_USE_LOCAL_INFERENCE=OFF): the whisper.cpp / llama.cpp / Piper trees
 # are neither fetched nor compiled, which cuts a ~50-min build to a few minutes.
 #
-# TAG (release) builds are cloud-only for Windows, Linux and macOS-Intel
-# (x86_64), but the macOS Apple Silicon (arm64) slice is built WITH local
-# inference so the download release keeps offline STT/LM/TTS on the only
-# platform that supports it. The universal macOS .xpl carries an arm64 slice
-# (whisper + llama + Piper + cloud) and an x86_64 slice (cloud-only); Intel
-# Macs load the x86_64 slice and never touch the arm64-only dylibs.
-# Local inference remains a build-from-source option (`make build`) on other
-# platforms.
+# TAG (release) builds are cloud-only too, macOS included: local inference is no
+# longer supported and is not shipped. Its code stays in the repository and can
+# still be built from source (`make build`). Every run therefore compiles exactly
+# what a release ships, so a manual run is a real rehearsal for a tag.
 
 jobs:
   # ── Test gate (runs once) ───────────────────────────────────────────────
@@ -59,97 +55,65 @@ jobs:
       - name: Run tests (unit + scenarios)
         run: make test
 
-  # ── macOS slice (universal) ─────────────────────────────────────────────
-  # PR / dispatch: fast arm64 cloud-only compile check (no submodules). Tag:
-  # universal arm64+x86_64 .xpl staged for the package job — the arm64 slice
-  # is built WITH local inference (whisper + llama + Piper), the x86_64 slice
-  # cloud-only. On tag, the local dylibs + espeak-ng-data are staged too.
+  # ── macOS slice (universal arm64 + x86_64, cloud-only) ──────────────────
+  # Same build on every run. Uploads a ready-to-drop plugin folder
+  # (xplane_ifr_atc-mac) for testers; on a tag, also the slice for `package`.
   build-macos:
     needs: test
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
 
-      # Local inference needs the whisper.cpp / llama.cpp / Piper submodules.
-      # Only tag builds compile them, so only tag builds fetch them — PR /
-      # dispatch stay submodule-free and fast.
-      - name: Fetch submodules (tag builds only)
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          git config --global url."https://github.com/".insteadOf "git@github.com:"
-          git submodule update --init --recursive
-
       - name: Setup dependencies (cloud-only — no submodules)
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         run: make setup-cloud
-
-      - name: Setup dependencies (with local-inference submodules)
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: make setup
 
       - name: Set up ccache
         uses: hendrikmuhs/ccache-action@v1.2
         with:
-          key: ${{ runner.os }}-${{ github.job }}-${{ startsWith(github.ref, 'refs/tags/v') && 'release' || 'debug' }}
+          key: ${{ runner.os }}-${{ github.job }}
           max-size: 1500M
           variant: ccache
 
-      - name: Build (fast compile check, cloud-only)
-        # PR / manual-dispatch runs only need to prove the macOS code compiles.
-        # arm64 cloud-only finishes in a couple of minutes.
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
-        run: |
-          cmake -B build-mac-fast -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_OSX_ARCHITECTURES=arm64 \
-            -DXPWELLYS_USE_LOCAL_INFERENCE=OFF \
-            -DBUILD_TESTS=OFF -Wno-dev
-          cmake --build build-mac-fast --parallel --target xplane_ifr_atc
-          ccache --show-stats
-
-      - name: Build (universal — arm64 local + x86_64 cloud)
-        # Release tags: `make build` configures twice — arm64 with
-        # XPWELLYS_USE_LOCAL_INFERENCE=ON (whisper + llama + Piper + cloud) and
-        # x86_64 with it OFF (cloud-only) — then lipo's them into one universal
-        # build/xplane_ifr_atc.xpl and stages libpiper.dylib +
-        # libonnxruntime.*.dylib + espeak_ng-install/ next to it. -DRELEASE=ON
-        # bakes VERSION.txt into both slices.
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          make build RELEASE_FLAG="-DRELEASE=ON"
-          lipo -info build/xplane_ifr_atc.xpl
-          ccache --show-stats
-
-      - name: Stage macOS slice
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Build (universal, cloud-only)
         run: |
           set -euo pipefail
-          STAGE=dist/macos
-          mkdir -p "$STAGE/mac_x64"
-          mkdir -p "$STAGE/Resources/espeak-ng-data"
+          RELEASE_FLAG=""
+          case "$GITHUB_REF" in refs/tags/v*) RELEASE_FLAG="-DRELEASE=ON" ;; esac
+          cmake -B build-mac -DCMAKE_BUILD_TYPE=Release $RELEASE_FLAG \
+            "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" \
+            -DXPWELLYS_USE_LOCAL_INFERENCE=OFF \
+            -DBUILD_TESTS=OFF -Wno-dev
+          cmake --build build-mac --parallel --target xplane_ifr_atc
+          # Fails the job if either architecture is missing.
+          lipo build-mac/xplane_ifr_atc.xpl -verify_arch arm64 x86_64
+          ccache --show-stats
 
-          # The arm64 slice resolves libpiper / libonnxruntime via @loader_path;
-          # they are arm64-only and untouched by the x86_64 (cloud-only) slice
-          # on Intel Macs.
-          cp build/xplane_ifr_atc.xpl           "$STAGE/mac_x64/"
-          cp build/libpiper.dylib              "$STAGE/mac_x64/"
-          cp build/libonnxruntime.1.22.0.dylib "$STAGE/mac_x64/"
-          cp build/libonnxruntime.dylib        "$STAGE/mac_x64/"
+      - name: Stage macOS slice (ad-hoc signed)
+        run: |
+          set -euo pipefail
+          mkdir -p dist/macos/mac_x64
+          cp build-mac/xplane_ifr_atc.xpl dist/macos/mac_x64/
+          codesign --force --sign - dist/macos/mac_x64/xplane_ifr_atc.xpl
 
-          for rp in $(otool -l "$STAGE/mac_x64/xplane_ifr_atc.xpl" \
-                      | awk '/LC_RPATH/{flag=1; next} flag && /path/ {print $2; flag=0}'); do
-            install_name_tool -delete_rpath "$rp" "$STAGE/mac_x64/xplane_ifr_atc.xpl" 2>/dev/null || true
-          done
-          install_name_tool -add_rpath "@loader_path" "$STAGE/mac_x64/xplane_ifr_atc.xpl"
+      - name: Assemble drop-in macOS plugin folder
+        run: |
+          set -euo pipefail
+          STAGE=dist-mac/xplane_ifr_atc
+          mkdir -p "$STAGE/data/vrps" "$STAGE/Resources/models"
+          cp -R dist/macos/mac_x64 "$STAGE/"
+          cp data/settings.json data/models_catalog.json \
+             data/atc_prompt_templates.json "$STAGE/data/"
+          cp -R data/atc_profiles "$STAGE/data/"
+          cp data/vrps/airport_vrps.json "$STAGE/data/vrps/"
+          cp Resources/airport+.json Resources/airspace+.txt "$STAGE/Resources/"
+          cp -R Resources/ui "$STAGE/Resources/"
 
-          codesign --force --deep --sign - "$STAGE/mac_x64/libonnxruntime.1.22.0.dylib"
-          codesign --force --deep --sign - "$STAGE/mac_x64/libpiper.dylib"
-          codesign --force --deep --sign - "$STAGE/mac_x64/xplane_ifr_atc.xpl"
-
-          # espeak-ng-data is plain phoneme/dictionary data — identical on every
-          # platform, so the single combined bundle carries one copy (from here).
-          rsync -a --delete \
-            build/espeak_ng-install/share/espeak-ng-data/ \
-            "$STAGE/Resources/espeak-ng-data/"
+      - name: Upload drop-in macOS plugin (xplane_ifr_atc-mac)
+        uses: actions/upload-artifact@v4
+        with:
+          name: xplane_ifr_atc-mac
+          path: dist-mac
+          retention-days: 7
 
       - name: Upload macOS slice
         if: startsWith(github.ref, 'refs/tags/v')
@@ -258,6 +222,10 @@ jobs:
           # nlohmann/json single header.
           Invoke-WebRequest -Uri "https://github.com/nlohmann/json/releases/download/v3.11.3/json.hpp" -OutFile vendor/json.hpp
 
+      - name: Fetch RmlUi and FreeType (Flight view)
+        shell: bash
+        run: tools/fetch_ui_libs.sh
+
       - name: Install libcurl (static, Schannel TLS) via vcpkg
         shell: pwsh
         run: |
@@ -299,17 +267,19 @@ jobs:
 
       # Ready-to-drop plugin folder for every run (PR / dispatch / tag), so
       # `make win-artifact` can pull a runnable Windows build without a
-      # release. Cloud-only: just the .xpl + data/ (no Resources/models).
+      # release. Cloud-only: the .xpl, data/ and the airport/airspace overlays.
       - name: Assemble drop-in Windows plugin folder
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           $stage = "dist-win/xplane_ifr_atc"
-          New-Item -ItemType Directory -Force -Path "$stage/win_x64","$stage/data/vrps" | Out-Null
+          New-Item -ItemType Directory -Force -Path "$stage/win_x64","$stage/data/vrps","$stage/Resources/models" | Out-Null
           Copy-Item build-win/xplane_ifr_atc.xpl "$stage/win_x64/"
           Copy-Item data/settings.json,data/models_catalog.json,data/atc_prompt_templates.json "$stage/data/"
           Copy-Item -Recurse data/atc_profiles "$stage/data/"
           Copy-Item data/vrps/airport_vrps.json "$stage/data/vrps/"
+          Copy-Item "Resources/airport+.json","Resources/airspace+.txt" "$stage/Resources/"
+          Copy-Item -Recurse Resources/ui "$stage/Resources/"
 
       - name: Upload drop-in Windows plugin (xplane_ifr_atc-win)
         uses: actions/upload-artifact@v4
@@ -358,16 +328,15 @@ jobs:
           mkdir -p "$STAGE/Resources/models"
 
           # Platform slices (X-Plane auto-loads the matching one at runtime).
-          # mac_x64 carries the arm64 local-inference dylibs (libpiper +
-          # libonnxruntime); lin_x64 and win_x64 are self-contained cloud-only
-          # .xpl files with no dylibs/.so.
+          # Each is a self-contained cloud-only .xpl, no dylibs/.so.
           cp -R slice-macos/mac_x64   "$STAGE/"
           cp -R slice-linux/lin_x64   "$STAGE/"
           cp -R slice-windows/win_x64 "$STAGE/"
 
-          # Shared, platform-independent espeak-ng-data (from the macOS slice) —
-          # backs Piper TTS in local mode on Apple Silicon.
-          cp -R slice-macos/Resources/espeak-ng-data "$STAGE/Resources/"
+          # Airport and airspace overlays. Without them the engine falls back on
+          # raw apt.dat/atc.dat: AFIS fields are worked as towers.
+          cp Resources/airport+.json Resources/airspace+.txt "$STAGE/Resources/"
+          cp -R Resources/ui "$STAGE/Resources/"
 
           # Shared data + docs straight from the repo.
           cp data/atc_prompt_templates.json "$STAGE/data/"
@@ -378,7 +347,9 @@ jobs:
           cp -R data/atc_profiles           "$STAGE/data/"
           cp data/vrps/airport_vrps.json    "$STAGE/data/vrps/"
 
-          cp -r docs "$STAGE/docs"
+          # Only what a user reads: docs/ also holds specs and working notes.
+          mkdir -p "$STAGE/docs"
+          cp docs/ifr-reference.md "$STAGE/docs/"
 
           # SkunkCrafts Updater control files INTO the staged tree, BEFORE the
           # zip, so the release ZIP also carries skunkcrafts_updater.cfg (manual
@@ -396,26 +367,5 @@ jobs:
           files: dist/xplane_ifr_atc.zip
           generate_release_notes: true
 
-      - name: Publish SkunkCrafts update tree
-        # Force-push the staged plugin tree to the `release` branch that the
-        # skunkcrafts_updater.cfg `module` URL serves via raw.githubusercontent.
-        # Single orphan commit each release => the branch never accumulates
-        # history (binaries don't bloat the repo over time). The bundle carries
-        # the arm64 local-inference dylibs + espeak-ng-data (~50 MB), so in-sim
-        # SkunkCrafts updates download that too. Requires repo Settings ->
-        # Actions -> Workflow permissions -> "Read and write permissions".
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          STAGE=dist/xplane_ifr_atc
-          pushd "$STAGE"
-          git init -q
-          git config user.name  "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -q -m "release ${GITHUB_REF_NAME}"
-          git branch -M release
-          git push --force \
-            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" release
-          popd
+      # The SkunkCrafts depot is on the author's own storage, not on GitHub: the
+      # release ZIP carries the tree and its lists, tools/skunkcrafts/push.sh sends it.

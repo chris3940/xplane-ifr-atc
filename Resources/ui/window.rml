@@ -1,0 +1,183 @@
+<rml>
+<!-- The plugin window. [[French||English]] is chosen by src/ui2/window_view.cpp; {{...}} come from src/ui2/*_model.hpp;
+     act('name') goes to src/ui2/atc_window.cpp. What ATC says stays in English. -->
+<head>
+    <title>IFR AI ATC</title>
+    <link type="text/rcss" href="theme.rcss"/>
+</head>
+<body data-model="flight">
+<div class="tabs" data-if="!compact"><div class="tab" id="tab_flight" data-class-on="tab == 'flight'" data-event-click="act('tab', 'flight')">[[Vol||Flight]]</div><div class="tab" id="tab_freq" data-class-on="tab == 'freq'" data-event-click="act('tab', 'freq')">[[Fréquences||Frequencies]]</div><div class="tab" id="tab_radio" data-class-on="tab == 'radio'" data-event-click="act('tab', 'radio')">[[Radio||Radio]]</div><div class="tab" id="tab_plan" data-class-on="tab == 'plan'" data-event-click="act('tab', 'plan')">[[Plan||Plan]]</div><div class="tab" id="tab_settings" data-class-on="tab == 'settings'" data-event-click="act('tab', 'settings')">[[Réglages||Settings]]</div><div class="tab" id="tab_about" data-class-on="tab == 'about'" data-event-click="act('tab', 'about')">[[À propos||About]]</div></div>
+<div class="scroll" data-class-compact="compact"><div id="content">
+
+    <div data-if="compact">
+        <div class="row flat"><b class="grow">{{controller}} {{frequency}}</b><span class="chip warn" data-if="to_read_back">[[À collationner||To read back]]</span><span class="chip" data-if="!to_read_back" data-attr-class="'chip ' + status_tone">{{status}}</span><button class="fold" id="unfold" data-event-click="act('fold')">+</button></div>
+        <div class="row" data-if="notice != ''"><span class="amber">{{notice_text}}</span></div>
+        <div class="row" data-if="instruction != ''"><span class="grow">{{instruction}}</span></div>
+    </div>
+
+    <div data-if="!compact &amp;&amp; tab == 'freq'">
+        <div class="card">
+            <div class="row flat"><span class="tag">{{com}}</span><span class="freq flush grow">{{active}}</span><button class="quiet" id="flip" data-event-click="act('flip')">[[Échanger||Swap]]</button><span class="freq dim">{{standby}}</span></div>
+            <div class="muted" data-if="r_powered">[[Cliquez une fréquence pour la mettre en attente, puis Échanger.||Click a frequency to put it in standby, then Swap.]]</div>
+            <div class="amber small" data-if="!r_powered">[[La radio n'est pas alimentée.||The radio has no power.]]</div>
+        </div>
+        <div class="card"><h2>[[CONTRÔLEURS ICI||CONTROLLERS HERE]]</h2><div class="muted" data-if="r_nobody">[[Aucun contrôleur en route connu ici.||No en-route controller known here.]]</div><div class="fq" data-for="f : r_here" data-if="f.label != ''" data-class-on="f.active" data-class-set="f.standby" data-event-click="act('freq', f.khz)"><span class="grow">{{f.label}}</span><span class="chip fixed" data-if="f.corrected">[[corrigée||corrected]]</span><span class="chip ok" data-if="f.active">[[active||active]]</span><span class="chip info" data-if="f.standby">[[en attente||standby]]</span><b class="mhz">{{f.mhz}}</b></div></div>
+        <div class="card" data-if="r_field_name != ''"><h2>{{r_field_name}}</h2><div class="fq" data-for="f : r_field" data-if="f.label != ''" data-class-on="f.active" data-class-set="f.standby" data-event-click="act('freq', f.khz)"><span class="grow">{{f.label}}</span><span class="chip fixed" data-if="f.corrected">[[corrigée||corrected]]</span><span class="chip ok" data-if="f.active">[[active||active]]</span><span class="chip info" data-if="f.standby">[[en attente||standby]]</span><b class="mhz">{{f.mhz}}</b></div></div>
+        <div class="card" data-if="r_destination_name != ''"><h2>{{r_destination_name}}</h2><div class="fq" data-for="f : r_destination" data-if="f.label != ''" data-class-on="f.active" data-class-set="f.standby" data-event-click="act('freq', f.khz)"><span class="grow">{{f.label}}</span><span class="chip fixed" data-if="f.corrected">[[corrigée||corrected]]</span><span class="chip ok" data-if="f.active">[[active||active]]</span><span class="chip info" data-if="f.standby">[[en attente||standby]]</span><b class="mhz">{{f.mhz}}</b></div></div>
+        <div class="muted small hint" data-if="r_corrected">[[« corrigée » : fréquence ajoutée au plugin à la main. Une mise à jour AIRAC ne la change pas.||"corrected": frequency added to the plugin by hand. An AIRAC update does not change it.]]</div>
+        <div class="card"><h2>[[ZONES OÙ VOUS ÊTES||AIRSPACE YOU ARE IN]]</h2><div class="muted" data-if="r_no_zone">[[Aucune zone connue à cette altitude.||No known airspace at this altitude.]]</div>
+            <div class="row tight" data-for="z : r_zones" data-if="z.label != ''"><span class="grow" data-class-strong="z.tone == 'atc'" data-class-muted="z.tone != 'atc'">{{z.label}}</span><span class="muted">{{z.text}}</span></div>
+        </div>
+    </div>
+
+    <div data-if="!compact &amp;&amp; tab == 'radio'">
+        <div class="card" data-if="r_typing"><h2>[[ÉCRIRE À L'ATC (ENTRÉE POUR ENVOYER)||WRITE TO ATC (ENTER TO SEND)]]</h2><input type="text" class="text full" id="r_text" maxlength="200" data-value="r_text"/></div>
+        <div class="card">
+            <div class="row flat"><h2 class="grow head">[[ÉCHANGES RADIO||RADIO EXCHANGES]]</h2><button class="quiet" id="log_clear" data-if="!r_empty" data-event-click="act('log_clear')">[[Effacer||Clear]]</button></div>
+            <div class="muted" data-if="r_empty">[[Aucun échange pour l'instant.||Nothing said yet.]]</div>
+            <div class="msg" data-for="l : r_lines" data-if="l.label != ''"><div class="row flat"><b class="grow" data-attr-class="'grow who ' + l.tone">{{l.label}}</b><span class="muted">{{l.time}}</span></div><div>{{l.text}}</div></div>
+        </div>
+    </div>
+
+    <div data-if="!compact &amp;&amp; tab == 'plan'">
+        <div class="card">
+            <h2>SIMBRIEF</h2>
+            <div class="row flat"><span class="wide muted">[[Identifiant pilote||Pilot ID]]</span><input type="text" class="text" id="p_pilot_id" maxlength="8" data-value="p_pilot_id"/><span class="grow"/><button id="import" data-class-off="p_busy || p_pilot_id == ''" data-event-click="act('import')">[[Importer||Import]]</button></div>
+            <div class="row"><b class="grow big" data-class-muted="!p_ok">{{p_plan}}</b><button class="quiet" id="plan_clear" data-if="p_ok" data-event-click="act('plan_clear')">[[Effacer||Clear]]</button></div>
+            <div class="muted" data-if="p_aircraft != ''">{{p_aircraft}}</div>
+            <div class="row" data-if="p_note != ''"><span class="muted grow">{{p_note}}</span><button id="take_plan" data-if="p_offer" data-event-click="act('take_plan')">[[L'utiliser||Use it]]</button></div>
+            <div class="say filed" data-if="p_filed != ''">{{p_filed}}</div>
+        </div>
+        <div class="card">
+            <h2>[[PROCÉDURES DONNÉES PAR L'ATC||PROCEDURES GIVEN BY ATC]]</h2>
+            <div class="four"><div class="cell"><div class="value">{{p_sid}}</div><div class="name">[[Départ||Departure]]</div></div><div class="cell"><div class="value">{{p_star}}</div><div class="name">[[Arrivée||Arrival]]</div></div><div class="cell last"><div class="value">{{p_approach}}</div><div class="name">[[Approche||Approach]]</div></div></div>
+        </div>
+        <div class="card">
+            <h2>[[ROUTE SUIVIE PAR L'ATC||ROUTE FOLLOWED BY ATC]]</h2>
+            <div class="muted" data-if="p_no_fix">[[Elle s'affiche après la clairance.||Shown once you are cleared.]]</div>
+            <div class="wp" data-for="w : p_fixes" data-if="w.label != ''" data-class-next="w.next" data-class-passed="w.passed"><b class="grow">{{w.label}}</b><span class="muted" data-if="w.approach">[[approche||approach]]</span><span class="speed">{{w.speed}}</span><span class="limit">{{w.limit}}</span></div>
+        </div>
+        <div class="card">
+            <h2>[[PHASE DU VOL||FLIGHT PHASE]]</h2>
+            <div class="segs"><div class="seg" data-for="o : p_phases" data-if="o.label != ''" data-class-on="o.on" data-class-off="o.off" data-event-click="act('phase', o.id)">{{o.label}}</div></div>
+            <div class="amber small" data-if="p_phase_note != ''">{{p_phase_note}}</div>
+            <div class="ref">[[Un clic y reprend l'ATC, l'avion ne bouge pas. DEP au sol, les autres en vol avec un plan.||A click resumes ATC there, the aircraft does not move. DEP on the ground, the others in flight with a plan.]]</div>
+        </div>
+    </div>
+
+    <div data-if="!compact &amp;&amp; tab == 'settings'">
+        <div class="card">
+            <div class="row flat"><h2 class="grow head">[[VOIX (MISTRAL)||VOICE (MISTRAL)]]</h2><span class="chip ok" data-if="s_key_saved">[[Clé enregistrée||Key saved]]</span><span class="chip bad" data-if="!s_key_saved">[[Clé manquante||Key missing]]</span></div>
+            <div class="muted" data-if="!s_key_saved">[[Copiez votre clé depuis console.mistral.ai, puis :||Copy your key from console.mistral.ai, then:]]</div>
+            <div class="row"><button id="key_paste" data-event-click="act('key_paste')">[[Coller la clé||Paste the key]]</button><button class="quiet gap" id="key_delete" data-if="s_key_saved" data-event-click="act('key_delete')"><span data-if="!s_key_confirm">[[Supprimer||Remove]]</span><span data-if="s_key_confirm">[[Confirmer||Confirm]]</span></button><span class="muted gap grow">{{s_key_note}}</span></div>
+        </div>
+
+        <div class="card">
+            <div class="row flat"><h2 class="grow head">[[DONNÉES DE NAVIGATION||NAVIGATION DATA]]</h2><span class="chip" data-class-ok="s_nav_ok" data-class-warn="!s_nav_ok">{{s_nav_state}}</span></div>
+            <div>{{s_nav}}</div>
+            <div class="row tight" data-for="o : s_nav_rows" data-if="o.label != ''"><span class="grow muted">{{o.label}}</span><span class="small" data-class-green="o.on" data-class-amber="!o.on">{{o.note}}</span></div>
+        </div>
+
+        <div class="card">
+            <h2>[[AVION ET RADIO||AIRCRAFT AND RADIO]]</h2>
+            <div class="row flat"><span class="wide muted">[[Immatriculation||Callsign]]</span><input type="text" class="text" id="s_callsign" maxlength="10" data-value="s_callsign"/></div>
+            <div class="muted said">{{s_callsign_spoken}}<span data-if="s_callsign_opentbm"> [[(repris d'OpenTBM)||(from OpenTBM)]]</span></div>
+            <div class="row"><span class="wide muted">Radio</span><div class="segs"><div class="seg" id="com1" data-class-on="!s_com2" data-event-click="act('com', '1')">COM1</div><div class="seg" id="com2" data-class-on="s_com2" data-event-click="act('com', '2')">COM2</div></div></div>
+            <div class="row"><span class="wide muted">Volume</span><button class="fold flush" data-event-click="act('volume', '-')">-</button><div class="bar grow"><div class="fill" data-style-width="s_volume"/></div><button class="fold flush" id="louder" data-event-click="act('volume', '+')">+</button><span class="percent">{{s_volume}}</span></div>
+            <div class="row"><span class="wide muted">[[Essai||Test]]</span><button class="quiet" id="test_mic" data-event-click="act('test_mic')">[[Micro (3 s)||Microphone (3 s)]]</button><button class="quiet gap" id="test_speaker" data-event-click="act('test_speaker')">[[Son||Sound]]</button><span class="muted gap grow">{{s_test_note}}</span></div>
+            <div class="ref">[[Touche pour parler : réglages clavier ou joystick de X-Plane, « ptt ».||Push to talk: X-Plane's keyboard or joystick settings, "ptt".]]</div>
+        </div>
+
+        <div class="card">
+            <h2>[[COMPORTEMENT DE L'ATC||ATC BEHAVIOUR]]</h2>
+            <div class="opt" data-for="o : s_atc" data-if="o.label != ''" data-event-click="act('switch', o.id)"><div class="switch" data-class-on="o.on"><div class="knob"/></div><div class="grow"><div>{{o.label}}</div><div class="muted" data-if="o.note != ''">{{o.note}}</div></div></div>
+        </div>
+
+        <div class="card">
+            <div class="row flat"><h2 class="grow head">[[AVANCÉ||ADVANCED]]</h2><button class="fold" id="advanced" data-event-click="act('advanced')"><span data-if="!s_open">+</span><span data-if="s_open">-</span></button></div>
+            <div data-if="s_open">
+                <div class="opt" data-for="o : s_advanced" data-if="o.label != ''" data-event-click="act('switch', o.id)"><div class="switch" data-class-on="o.on"><div class="knob"/></div><div class="grow"><div>{{o.label}}</div><div class="muted" data-if="o.note != ''">{{o.note}}</div></div></div>
+                <div class="row"><span class="wide muted">[[Service vocal||Voice service]]</span><div class="segs"><div class="seg" data-for="o : s_engines" data-if="o.label != ''" data-class-on="o.on" data-class-off="o.off" data-event-click="act('engine', o.id)">{{o.label}}</div></div></div>
+                <div class="amber small said" data-if="s_unsupported">[[Seul Mistral est encore suivi. Celui-ci fonctionne sans garantie.||Only Mistral is still supported. This one comes without guarantee.]]</div>
+                <div class="row" data-if="!s_unsupported"><span class="wide muted">[[Compréhension||Understanding]]</span><div class="segs"><div class="seg" data-for="o : s_models" data-if="o.label != ''" data-class-on="o.on" data-class-off="o.off" data-event-click="act('model', o.id)">{{o.label}}</div></div></div>
+                <div class="row"><span class="wide muted">[[Phraséologie||Phraseology]]</span><div class="segs"><div class="seg" data-for="o : s_profiles" data-if="o.label != ''" data-class-on="o.on" data-class-off="o.off" data-event-click="act('profile', o.id)">{{o.label}}</div></div></div>
+                <div class="row" data-for="o : s_voices" data-if="o.label != ''"><span class="wide muted">[[Voix||Voice]] {{o.label}}</span><button class="fold flush" data-event-click="act('voice_prev', o.id)">&lt;</button><span class="grow voice">{{o.note}}</span><button class="fold flush" data-event-click="act('voice_next', o.id)">&gt;</button></div>
+                <div class="row"><span class="grow muted">[[Si l'échange est bloqué||If the exchange is stuck]]</span><button class="quiet" id="disregard" data-event-click="act('disregard')">[[Reprendre à zéro||Start it again]]</button></div>
+            </div>
+        </div>
+    </div>
+
+    <div data-if="!compact &amp;&amp; tab == 'about'">
+        <div class="card about">
+            <div class="title">IFR AI ATC</div>
+            <div class="line">{{version}}</div>
+            <div class="line"><b>© 2026 Christopher P. Potter</b></div>
+            <div class="muted">[[Contrôle aérien IFR à la voix pour X-Plane 12||Voice IFR air traffic control for X-Plane 12]]</div>
+            <div class="muted">github.com/chris3940/xplane-ifr-atc</div>
+        </div>
+        <div class="card">
+            <h2>[[LICENCES ET CRÉDITS||LICENCES AND CREDITS]]</h2>
+            <div class="muted">[[Logiciel libre, licence GPL-3.0 ou ultérieure.||Free software, licence GPL-3.0 or later.]]</div>
+            <div class="muted">[[D'après « Welly's ATC » pour macOS, de thWelly.||Based on "Welly's ATC" for macOS, by thWelly.]]</div>
+            <div class="muted">[[Voix et compréhension : Mistral. Plan de vol : SimBrief.||Voice and understanding: Mistral. Flight plan: SimBrief.]]</div>
+            <div class="muted">[[Cette fenêtre utilise RmlUi, FreeType et la police B612.||This window uses RmlUi, FreeType and the B612 typeface.]]</div>
+            <div class="ref">[[Liste complète : fichier THIRD_PARTY.md du projet.||Full list: THIRD_PARTY.md in the project.]]</div>
+        </div>
+        <div class="card"><div class="muted">[[Pour la simulation seulement, jamais pour un vol réel. Projet indépendant, sans lien avec Laminar Research, Mistral AI, SimBrief ou un service de la navigation aérienne.||For simulation only, never for real flight. Independent project, not affiliated with Laminar Research, Mistral AI, SimBrief or any air navigation service.]]</div></div>
+    </div>
+
+    <div data-if="!compact &amp;&amp; tab == 'flight'">
+        <div class="card" data-if="notice != ''" data-class-alert="notice_bad" data-class-ask="!notice_bad">
+            <h2>{{notice}}</h2>
+            <div>{{notice_text}}</div>
+            <div class="row" data-if="notice_button != ''"><span class="grow"/><button id="notice" data-event-click="act(notice_act)">{{notice_button}}</button></div>
+        </div>
+
+        <div class="card">
+            <div class="row flat"><span class="grow big" data-if="talking">{{controller}}</span><span class="grow muted" data-if="!talking">[[Aucun contrôleur sur cette fréquence||No controller on this frequency]]</span><span data-attr-class="'chip ' + status_tone">{{status}}</span><span class="freq">{{frequency}}</span><button class="fold" id="fold" data-event-click="act('fold')">-</button></div>
+            <div class="row tight" data-if="corrected"><span class="chip fixed">[[corrigée||corrected]]</span><span class="muted small gap">[[Fréquence ajoutée à la main, hors AIRAC||Frequency added by hand, not from the AIRAC]]</span></div>
+            <div class="row" data-if="wrong_frequency"><span class="amber">[[Vous n'êtes pas sur la fréquence de||You are not on the frequency of]] {{controller}}</span></div>
+            <div class="row sep" data-if="zone != ''"><span class="tag">[[Zone||Area]]</span><b data-class-amber="zone_foreign">{{zone}}</b><span class="muted gap grow">{{zone_limits}}</span></div>
+            <div class="row sep"><span class="tag">{{com}}</span><b>{{active}}</b><span class="muted gap">[[Attente||Standby]]</span><b class="gap grow">{{standby}}</b></div>
+        </div>
+
+        <div class="card now" data-if="transfer">
+            <h2>[[NOUVELLE FRÉQUENCE||NEW FREQUENCY]]</h2>
+            <div class="row flat"><span class="grow big">{{next_controller}}</span><span class="freq">{{next_frequency}}</span></div>
+            <div class="row"><span class="chip fixed" data-if="next_corrected">[[corrigée||corrected]]</span><span class="grow"/><span class="chip ok" data-if="transfer_set">[[en attente||standby]]</span><button id="standby" data-if="!transfer_set" data-event-click="act('standby')">[[Mettre en attente||Set standby]]</button></div>
+        </div>
+
+        <div class="card" data-if="instruction != ''">
+            <h2>[[DERNIÈRE INSTRUCTION||LAST INSTRUCTION]]</h2>
+            <div class="atc">{{instruction}}</div>
+            <div class="chips" data-if="to_read_back"><span data-for="i : items" data-if="i.label != ''" class="chip" data-class-ok="i.done" data-class-warn="!i.done">{{i.label}}</span></div>
+            <div class="chips" data-if="read_back"><span class="chip ok">[[Collationnement complet||Readback complete]]</span></div>
+        </div>
+
+        <div class="card" data-if="say != ''">
+            <h2>[[À DIRE||SAY]]</h2>
+            <div class="say">{{say}}</div>
+        </div>
+
+        <div class="card" data-if="suggestion != ''">
+            <h2>[[VOUS POUVEZ DIRE||YOU MAY SAY]]</h2>
+            <div class="say">{{suggestion}}</div>
+        </div>
+
+        <div class="card" data-if="squawk != ''">
+            <h2>[[EN VIGUEUR||IN FORCE]]</h2>
+            <div class="four">
+                <div class="cell" data-class-new="level_new"><div class="value">{{level}}</div><div class="name">[[Niveau||Level]]</div></div>
+                <div class="cell" data-if="heading != ''"><div class="value">{{heading}}</div><div class="name">[[Cap||Heading]]</div></div>
+                <div class="cell" data-if="heading == '' &amp;&amp; fix != ''"><div class="value">{{fix}}</div><div class="name">[[Prochain point||Next fix]]</div></div>
+                <div class="cell" data-if="heading == '' &amp;&amp; fix == ''"><div class="value">{{route}}</div><div class="name">[[Route||Route]]</div></div>
+                <div class="cell"><div class="value">{{speed}}</div><div class="name">[[Vitesse||Speed]]</div></div>
+                <div class="cell last"><div class="value">{{squawk}}</div><div class="name">[[Transpondeur||Squawk]]</div></div>
+            </div>
+            <div class="row" data-if="heading != '' || fix != ''"><span class="muted">[[Route||Route]]</span><b class="gap grow">{{route}}</b><span class="chip idle gap" data-if="fix_limit != ''">{{fix_limit}}</span><span class="gap">{{fix_distance}}</span></div>
+        </div>
+    </div>
+
+</div></div>
+</body>
+</rml>

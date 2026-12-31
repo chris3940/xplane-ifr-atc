@@ -329,6 +329,11 @@ bool poll_approach_alignment(const xplane_context::XPlaneContext &ctx, float dt,
 const std::string &current_controller_label();
 const std::string &pending_controller_label();
 
+// True when the frequency comes from the plugin's own correction files
+// (airspace+.txt, airport+.json of the fields of this flight) and not from the
+// navigation data: an AIRAC update does not refresh it. For display.
+bool frequency_is_corrected(const xplane_context::XPlaneContext &ctx, float mhz);
+
 // Controller names ATC has used recently, most recent first (max 4). The STT
 // bias needs the name the controller JUST said, not only the one already in
 // effect: on the flight of 2026-08-16 "Hannover" was garbled to "1 over"
@@ -376,6 +381,47 @@ std::string assigned_approach_spoken(const xplane_context::XPlaneContext &ctx);
 // LFMN 2026-07-13). Empty until a route table is built. Ordered nearest-first.
 std::vector<std::string> upcoming_route_fix_idents();
 
+// Which shape the vectoring pattern flies, decided from two numbers: `s`, the
+// distance still to fly ALONG the final approach track toward the FAF, and `y`,
+// the lateral offset from that track. Pure geometry, exposed so the decision
+// can be tested against real flights.
+enum class VecShape {
+  Displace,  // already on the axis -- step off it first
+  Intercept, // close enough to turn straight onto the approach course
+  Closing,   // one heading, straight to the point the intercept starts from
+  Extend,    // no room for that heading -- go and buy some, and say so
+};
+// `alt_ft` and `platform_ft` are needed because the downwind is a DESCENT leg
+// as well as a lateral one: skipping it is only allowed when the base and the
+// intercept can absorb the height. platform_ft = 0 means none published.
+VecShape vec_shape_for(double s, double y, double alt_ft, int platform_ft);
+
+// How far before the FAF the intercept starts from -- the nominal thirty degree
+// turn, pushed further out when the descent needs the miles.
+double vec_entry_s_nm(double s, double y, double alt_ft, int platform_ft);
+
+// The closing heading, in degrees off the final approach course, always
+// positive; the caller applies the side. Over 90 means the aircraft closes the
+// offset while drifting aft of the entry point, which is how the plan buys axis
+// distance without a leg of its own.
+double vec_closing_rel_deg(double s, double y, double s_need);
+
+// Downwind sizing for vectors to final, broken out so the arithmetic can be
+// tested against real flights instead of only through a replay. `y` is the
+// lateral offset from the final approach track in NM, `alt_ft` the aircraft
+// altitude, `platform_ft` the level it must reach before it is established.
+// Returns the axis distance the downwind must buy before turning base.
+struct VecDownwindSizing {
+  double lateral_nm = 0.0;              // what the intercept geometry needs
+  double descent_nm = 0.0;              // the whole descent to the platform
+  double credit_nm = 0.0;               // miles the base + intercept already give
+  double descent_after_credit_nm = 0.0; // what the downwind still owes
+  double cap_nm = 0.0;                  // upper bound, so a slow descent cannot
+                                        // fly the aircraft away
+};
+double vec_downwind_need_nm(double y, double alt_ft, int platform_ft,
+                            VecDownwindSizing *out = nullptr);
+
 // DEBUG (atc_ifr_repl 'route' command): the FULL route table with the tracker index,
 // each fix marked [*] if it is the current target (idx). Lets a test verify exactly
 // which fixes are in the plugin after a STAR shortcut rebuild.
@@ -400,6 +446,17 @@ struct RouteFixInfo {
 };
 std::vector<RouteFixInfo> route_fixes_info(int *out_idx);
 
+// What the aircraft steers by now: the heading ATC assigned, else the next fix
+// it is cleared to. Neither when only the procedure is known (a vectored
+// aircraft past the FAF, a plan without fixes).
+struct Steering {
+  int heading_deg = -1; // -1 = no heading in force
+  std::string fix;      // empty when a heading is in force
+  double lat = 0.0, lon = 0.0;
+  int route_idx = -1; // index in route_fixes_info(), -1 = not on the route
+};
+Steering steering_in_force(const xplane_context::XPlaneContext &ctx);
+
 // Most recent ATC-assigned altitude in feet MSL, or 0 when none is active.
 // Precedence: approach initial FL (once Approach has issued a target) >
 // en-route cleared altitude (covers cruise + step-ups / step-downs) >
@@ -408,6 +465,12 @@ std::vector<RouteFixInfo> route_fixes_info(int *out_idx);
 // pilot is most likely to read back — nudges Voxtral away from off-by-15
 // number-conversion errors ("2000 feet" → digit token "2015").
 int current_cleared_alt_ft();
+
+// The lowest flight level in use, in feet: from the published transition altitude
+// (the departure's until the descent, then the destination's) and the QNH. At or
+// above it a flight level, below it feet. The STT bias and the window must use the
+// same answer as the spoken clearance.
+int transition_level_ft(const xplane_context::XPlaneContext &ctx);
 
 // Active speed restriction (kt) in force, for the STT context bias so the pilot's
 // readback digits are anchored ("210" was misheard as "110"). 0 = no restriction.

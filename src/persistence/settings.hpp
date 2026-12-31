@@ -144,6 +144,11 @@ void set_force_app_vectoring(bool v);
 bool force_ils();
 void set_force_ils(bool v);
 
+// Read X-Plane's own navigation data even when Custom Data is complete. Read
+// once at startup.
+bool force_default_navdata();
+void set_force_default_navdata(bool v);
+
 // SimBrief pilot ID (numeric, 0 = not configured).
 int simbrief_pilot_id();
 void set_simbrief_pilot_id(int id);
@@ -152,7 +157,8 @@ void set_simbrief_pilot_id(int id);
 //   "local"   — whisper.cpp + llama.cpp + Piper (Apple Silicon only)
 //   "openai"  — Whisper API + Chat Completions + TTS API
 //   "mistral" — Voxtral STT + Mistral chat completions + Voxtral TTS
-// Never mixed at runtime. Default "local".
+// Never mixed at runtime. Default "mistral", the only
+// supported mode; the others are kept but unsupported.
 std::string backend_mode();
 
 // True when an OpenAI API key was saved to the Keychain. The actual
@@ -241,6 +247,12 @@ void delete_mistral_api_key();
 std::string pilot_callsign_raw();
 void set_pilot_callsign_raw(const std::string &raw);
 std::string to_icao_phonetic(const std::string &raw);
+// Last registration taken from OpenTBM (backends/opentbm_link).
+std::string opentbm_registration();
+void set_opentbm_registration(const std::string &reg);
+// New window's rectangle, X-Plane boxels. False when never stored.
+bool view_rect(int (&ltrb)[4]);
+void set_view_rect(const int (&ltrb)[4]);
 void set_volume(float v);
 void set_debug_logging(bool v);
 void set_active_com(int com);

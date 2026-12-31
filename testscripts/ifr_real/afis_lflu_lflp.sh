@@ -98,7 +98,8 @@ poll 3
 set state IFR/ARRIVAL
 set lat 45.236
 set lon 5.148
-poll 5
+set heading 60
+poll 65
 route
 quit' | '$REPL'" 2>&1)"
   want   "#4 shortcut rebuilds the route to the IAF" "direct-to-IAF rebuild"

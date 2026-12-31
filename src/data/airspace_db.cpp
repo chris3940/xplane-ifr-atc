@@ -47,6 +47,12 @@ static std::vector<std::unique_ptr<Controller>> controllers_;
 static std::atomic<bool> ready_{false};
 static std::atomic<bool> enabled_{false};
 static std::string data_path_;
+// The header parse runs off the main thread so a 10 MB file does not stall
+// X-Plane startup. The handle is kept so stop() can JOIN it: clearing
+// controllers_ under a live parser is a use-after-free at plugin unload,
+// which is exactly when X-Plane is about to dlclose this library.
+// [C. P. Potter]
+static std::thread loader_thread_;
 static std::mutex poly_mutex_;        // protects lazy-loaded polygons + LRU
 static std::deque<Controller *> lru_; // most-recent at back
 static constexpr std::size_t kLruMax = 50;
@@ -291,10 +297,15 @@ void init(std::string atc_dat_path) {
   lru_.clear();
   data_path_ = std::move(atc_dat_path);
   // Load asynchronously so X-Plane startup isn't blocked (10 MB parse).
-  std::thread([]() { load_headers(); }).detach();
+  if (loader_thread_.joinable())
+    loader_thread_.join();
+  loader_thread_ = std::thread([]() { load_headers(); });
 }
 
 void stop() {
+  // Join BEFORE the data the parser writes is destroyed.
+  if (loader_thread_.joinable())
+    loader_thread_.join();
   controllers_.clear();
   lru_.clear();
   ready_ = false;

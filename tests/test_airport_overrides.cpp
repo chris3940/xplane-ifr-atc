@@ -81,3 +81,24 @@ TEST_CASE("airport+.json can classify its own frequencies",
     REQUIRE_FALSE(airport_overrides::role_for_freq("EDDM", 128.975f, &role, &name));
   }
 }
+
+// AN AFIS FIELD MUST BE DECLARED, OR IT IS WORKED AS A TOWER.
+//
+// LFQA Reims-Prunay had no entry at all. Its apt.dat carries a TOWER frequency
+// and no separate Ground, so the raw "no Ground AND no Approach" test read
+// tower_only=1: the arrival was worked by a "Reims Tower" that does not exist,
+// and the aircraft was CLEARED TO LAND by a station with no authority to issue
+// one (user 2026-09-20). The info role is what marks a field AFIS.
+TEST_CASE("LFQA is declared an AFIS field", "[overrides][afis]") {
+  airport_overrides::init("Resources/airport+.json");
+
+  std::string name;
+  float freq = 0.0f;
+  REQUIRE(airport_overrides::controller("LFQA", "info", &name, &freq));
+  REQUIRE(name == "Reims Prunay Information");
+  REQUIRE(freq == Catch::Approx(134.925f));
+
+  // An AFIS field has no delivery role of its own: the IFR clearance comes from
+  // the overlying ACC, and for LFQA that is not modelled here.
+  REQUIRE_FALSE(airport_overrides::controller("LFQA", "tower", &name, &freq));
+}

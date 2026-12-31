@@ -33,7 +33,11 @@ Usage:
 
 Run it against the *release* tree you are about to publish (the same layout the
 CI package job / `make install` produces), then commit/push that tree + the
-control files to the `release` branch the cfg `module` URL points at.
+control files to the depot the cfg `module` URL points at (push.sh).
+
+A blacklist is ALWAYS written, even empty: it is the only way to delete an old
+file on the user's disk, and the 3.x client reads the error page of a missing
+one as a list of files to delete.
 """
 import argparse
 import fnmatch
@@ -75,6 +79,9 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tree", required=True, help="installed plugin root directory")
     ap.add_argument("--version", required=True, help="version string for the cfg")
+    ap.add_argument("--disabled", choices=["true", "false"], default="false",
+                    help="true: the updater ignores this copy (test packages)")
+    ap.add_argument("--blacklist", help="file listing the paths to DELETE at the users'")
     args = ap.parse_args()
 
     tree = Path(args.tree).resolve()
@@ -109,9 +116,21 @@ def main() -> None:
     (tree / "skunkcrafts_updater_whitelist.txt").write_text("\n".join(whitelist) + "\n")
     (tree / "skunkcrafts_updater_sizeslist.txt").write_text("\n".join(sizes) + "\n")
     (tree / "skunkcrafts_updater_oncelist.txt").write_text("\n".join(oncelist) + "\n")
-    (tree / "skunkcrafts_updater.cfg").write_text(
-        template.replace("@VERSION@", args.version)
-    )
+    black = []
+    if args.blacklist:
+        lines = Path(args.blacklist).read_text().splitlines()
+        black = [l.strip() for l in lines if l.strip() and not l.startswith("#")]
+        bad = [b for b in black if (tree / b).exists() or b in ONCE_GLOBS
+               or b.startswith("Resources/models/")]
+        if bad:
+            raise SystemExit(f"blacklist would delete shipped or user files: {bad}")
+    (tree / "skunkcrafts_updater_blacklist.txt").write_text(
+        "".join(b + "\n" for b in black))
+    cfg = (template.replace("@VERSION@", args.version)
+           .replace("@DISABLED@", args.disabled))
+    if "@" in cfg:
+        raise SystemExit("placeholder left in skunkcrafts_updater.cfg")
+    (tree / "skunkcrafts_updater.cfg").write_text(cfg)
 
     print(f"tracked {len(whitelist)} files, {len(oncelist)} once-only")
     print(f"wrote control files into {tree}")

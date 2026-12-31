@@ -3,7 +3,7 @@
 Specification of the IFR arrival descent: which altitude ATC gives, and the moment
 it decides to give it.
 
-**Spec version:** 1.4 · **Dated:** 2026-08-29 · **Build:** v4.4.0-beta (pkg 133+)
+**Spec version:** 1.5 · **Dated:** 2026-12-30 · **Build:** v4.4.0-beta (`903f678`, pkg 25)
 **Reference slope:** `kDescentSlopeFtPerNm = 265 ft/NM` = 2.5°
 
 All figures below are measured on the DIK → EDLW replay of the flown route, taken
@@ -388,6 +388,18 @@ The ladder is abandoned the moment the state leaves `IFR_RADAR_CONTACT` /
 
 ---
 
+## 11. The floor of an arrival without a STAR
+
+With no STAR the negotiated level is `cruise × 0.66`, which knows nothing about the
+ground. `arrival_descent_floor_ft` raises it to the higher of the IAF's published
+at-or-above level and the sector MSA / grid MORA (at the aircraft and at the IAF,
+rounded up to a thousand). The IAF's
+level also holds the profile ladder until the IAF is passed. A STAR arrival is
+exempt: its levels are published on a surveyed track.
+
+Feet or flight level is decided on the transition altitude from apt.dat, else the
+one published on the airport's SID records, else 5 000 ft.
+
 ## Revision history
 
 | version | date | build | change |
@@ -397,3 +409,4 @@ The ladder is abandoned the moment the state leaves `IFR_RADAR_CONTACT` /
 | 1.3 | 2026-08-21 | v4.4.0-beta (pkg 107) | **descend-to-enter-TMA promoted to a third mechanism** with its own section: the ceiling-below trigger, the one-target latch, and the two rules added in pkg 105–107 (it yields to a transfer owed in the same frame, and never speaks across an unanswered handoff). New §8 **how long the descent state lives** -- the latch used to survive a flight restart inside one X-Plane session, which is what held an LSGG arrival at FL150 and made its sequencing leg run 24.7 NM; restart detection since pkg 107, with its blind spot recorded. New §9 on the descent sizing the vectored pattern. Level rules 4 and 5 written down: never re-transmit a level in force (transmitted, not planned), QNH once per frequency |
 | 1.4 | 2026-08-29 | v4.4.0-beta (pkg 133+) | new §10 **the climb is the same ladder, upside down**: `kMaxSingleClimbFt`, `climb_step_ft`, `poll_climb_next_step`, and the two rules that keep a rung from being lost across a handoff (silence during the transfer, 180 s grace if the check-in never comes) |
 | 1.2 | 2026-08-17 | v4.4.0-beta (`d7c3f64`, pkg 87) | D2 measured on a real flight — routed overstates by 17.1 NM before the vectors and collapses to the straight line once on downwind, so the error has two signs; all three distances now logged at every clearance. New D4: the vectored descent held one level to the FAF (1460 ft high at 1.6 NM), now derived from the glide path and stepped |
+| 1.5 | 2026-12-30 | v4.4.0-beta (`903f678`, pkg 25) | new §11 **the floor of an arrival without a STAR**, and the source of the transition altitude (LSZS: FL110 cleared under a 16 000 ft IAF minimum) |

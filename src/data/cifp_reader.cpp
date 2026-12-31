@@ -1882,6 +1882,35 @@ std::string connector_star(const std::string &cifp_dir,
 
 // ── approach_procedure_waypoints ─────────────────────────────────────────
 
+int published_transition_altitude_ft(const std::string &cifp_dir,
+                                     const std::string &icao) {
+  if (cifp_dir.empty() || icao.empty())
+    return 0;
+  const std::string cache_key = icao + ":TA";
+  {
+    std::lock_guard<std::mutex> lk(g_alt_cache_mutex);
+    auto it = g_alt_cache.find(cache_key);
+    if (it != g_alt_cache.end())
+      return it->second.feet;
+  }
+  int ta_ft = 0;
+  std::ifstream in(make_cifp_path(cifp_dir, icao));
+  std::string line;
+  while (std::getline(in, line)) {
+    if (line.compare(0, 4, "SID:") != 0)
+      continue;
+    const auto f = split_csv(line);
+    if (f.size() < 26)
+      continue;
+    const CifpAlt a = parse_alt(f[25]);
+    if (a.feet > 0 && !a.is_fl && (ta_ft == 0 || a.feet < ta_ft))
+      ta_ft = a.feet;
+  }
+  std::lock_guard<std::mutex> lk(g_alt_cache_mutex);
+  g_alt_cache[cache_key] = CifpAlt{ta_ft, false};
+  return ta_ft;
+}
+
 std::vector<StarWaypoint> approach_procedure_waypoints(
     const std::string &cifp_dir,
     const std::string &icao,
@@ -2049,9 +2078,10 @@ StarEntryFix approach_iaf_fix(const std::string &cifp_dir, const std::string &ic
     if (line.size() < 6 || line.compare(0, 6, "APPCH:") != 0) continue;
     auto f = split_csv(line);
     if (f.size() < 24) continue;
-    if (trim(f[1]) != "A") continue;                 // named transition record
     if (trim(f[2]) != approach_designator) continue; // this approach
-    if (trim(f[3]) != iaf_ident) continue;           // this IAF's transition
+    // This IAF's transition, or the final segment itself when it starts there.
+    if (trim(f[1]) == "A" ? trim(f[3]) != iaf_ident : !trim(f[3]).empty())
+      continue;
     if (trim(f[11]) != "IF") continue;               // the Initial Fix leg
     if (trim(f[4]) != iaf_ident) continue;           // the IAF fix itself
     const std::string alt_desc = trim(f[22]);
@@ -2087,6 +2117,29 @@ approach_transition_idents(const std::string &cifp_dir,
     if (ident.empty()) continue;
     if (std::find(result.begin(), result.end(), ident) == result.end())
       result.push_back(ident);
+  }
+  return result;
+}
+
+std::vector<std::string>
+approach_entry_idents(const std::string &cifp_dir, const std::string &icao,
+                      const std::string &approach_designator) {
+  auto result = approach_transition_idents(cifp_dir, icao, approach_designator);
+  if (!result.empty() || cifp_dir.empty() || icao.empty() ||
+      approach_designator.empty())
+    return result;
+  std::ifstream in(make_cifp_path(cifp_dir, icao));
+  std::string line;
+  while (std::getline(in, line)) {
+    if (line.compare(0, 6, "APPCH:") != 0)
+      continue;
+    const auto f = split_csv(line);
+    if (f.size() < 12 || trim(f[2]) != approach_designator)
+      continue;
+    // First record of the final segment.
+    if (trim(f[11]) == "IF" && !trim(f[4]).empty())
+      result.push_back(trim(f[4]));
+    break;
   }
   return result;
 }

@@ -320,6 +320,25 @@
   ],
   "rules": [
     {
+      "_note": "IFR pilot requests. Answered by engine.cpp (answer_pilot_request), which reads the fix or the level itself. First in the list: the READBACK rule claims 'direct' and 'flight level'. [C. P. Potter]",
+      "intent": "REQUEST_DIRECT",
+      "confidence": 0.93,
+      "all": [
+        "direct",
+        { "any": ["request", "requesting", "can we", "could we", "if possible"] }
+      ],
+      "none": ["following", "vfr", "landing", "inbound", "ready for departure", "clearance", "startup", "start up", "taxi", "confirm"]
+    },
+    {
+      "intent": "REQUEST_LEVEL",
+      "confidence": 0.93,
+      "all": [
+        { "any": ["request", "requesting", "can we", "could we"] },
+        { "any": ["flight level", "request fl", " feet", " thousand"] }
+      ],
+      "none": ["following", "vfr", "landing", "inbound", "ready for departure", "clearance", "startup", "start up", "taxi", "request higher", "request lower", "request descent", "request climb higher"]
+    },
+    {
       "_note": "Profanity / insults toward ATC. Highest priority so tone is caught even when other intent keywords are present.",
       "intent": "INAPPROPRIATE_LANGUAGE",
       "confidence": 0.99,
@@ -611,6 +630,75 @@
       ]
     },
     {
+      "_note": "The answer to 'confirm level': 'Confirmed being 13,000 feet' matched nothing, and with the LM refusing the call it came back as 'garbled, say again' (2026-12-30).",
+      "intent": "REPORT_LEVEL",
+      "confidence": 0.9,
+      "all": [
+        { "any": ["confirmed", "affirm", "affirmative", "level at", "maintaining"] },
+        { "any": ["feet", "flight level"] }
+      ],
+      "none": ["request", "requesting", "say again", "climb", "descend", "cleared", "runway",
+        { "has_facility": "approach" }, { "has_facility": "departure" }, { "has_facility": "tower" },
+        { "has_facility": "ground" }, { "has_facility": "control" }, { "has_facility": "centre" },
+        { "has_facility": "center" }, { "has_facility": "radar" }, { "has_facility": "information" }]
+    },
+    {
+      "_note": "A LEVEL REPORT IS A REPORT. The Tower ends the takeoff clearance with 'report passing 3000 feet', the pilot answers 'November Romeo Charlie, passing 3000 feet' -- and that call owned NO intent: READBACK excludes the participles on purpose (a report is not a readback) and nothing else claimed them, so every level report was routed to the LM. On 2026-09-16 the LM answered HTTP 403 and the exact call the controller had asked for was refused 'your transmission was garbled, say again'. Reported three times by the user. Guarded against a request, against the controller's own wording ('report passing'), and against the sector CHECK-IN, which carries a facility name and belongs to INITIAL_CALL_CENTER. [C. P. Potter]",
+      "intent": "REPORT_LEVEL",
+      "confidence": 0.90,
+      "all": [
+        {
+          "any": [
+            "passing",
+            "reaching"
+          ]
+        },
+        {
+          "any": [
+            "feet",
+            "flight level"
+          ]
+        }
+      ],
+      "none": [
+        "request",
+        "requesting",
+        "would like",
+        "say again",
+        "confirm",
+        "expect",
+        "unable",
+        "report",
+        {
+          "has_facility": "approach"
+        },
+        {
+          "has_facility": "departure"
+        },
+        {
+          "has_facility": "tower"
+        },
+        {
+          "has_facility": "ground"
+        },
+        {
+          "has_facility": "control"
+        },
+        {
+          "has_facility": "centre"
+        },
+        {
+          "has_facility": "center"
+        },
+        {
+          "has_facility": "radar"
+        },
+        {
+          "has_facility": "information"
+        }
+      ]
+    },
+    {
       "_note_direct_vector": "IFR direct-to and vector readbacks ('direct ROMAM, when able', 'confirm direct ELMEM', 'turn left 247') used to match NO rule -> UNKNOWN -> routed to the LM, which guessed a check-in or a frequency request; that mis-guess stranded a flight with no controller for 17 minutes (LFLP->LFMN 2026-08-07). 'direct' is guarded against service REQUESTS and against the report-airborne check-in ('passing 3000, direct ROMAM' carries a facility word and/or 'passing' -> stays INITIAL_CALL_CENTER). The turn guard keeps VFR pattern calls ('turning left downwind/base/final') out, since READBACK is evaluated before the position-report rules. [C. P. Potter]",
       "_note": "Readback covers wilco/roger, frequency-change ack, sign-off phrases, control-zone clearances, taxi/clearance instruction echoes, takeoff/landing readbacks, VFR cross-country approvals, and transmissions ending in a runway-number token. 'holding point'/'hold short' only match when paired with a readback-context word (qnh/via/information) to avoid shadowing REPORT_HOLDING_SHORT. Explicit 'request' phrases (request taxi, request startup, request clearance) are excluded so a runway-token suffix does not swallow a service request. 'when ready' catches the frequency-handoff readback pattern ('Ground on 121.735, when ready') even when Voxtral/Whisper drops the word 'contact'. The compound none guard exempts 'contact'-prefixed phrases so 'contact ground on 121.735 when ready for departure' still fires READBACK even if 'departure' is present.",
       "intent": "READBACK",
@@ -694,6 +782,20 @@
         "qnh",
         "hold position",
         "as filed",
+        "speed restriction",
+        {
+          "all": [
+            "ready",
+            "taxi",
+            {
+              "any": [
+                "report when",
+                "report ready",
+                "reporter"
+              ]
+            }
+          ]
+        },
         "startup approved",
         "start up approved",
         "initial climb",

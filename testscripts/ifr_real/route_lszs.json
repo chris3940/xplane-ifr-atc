@@ -1,0 +1,23 @@
+{
+  "vectors_may_refuse": true,
+  "_comment": "No-STAR arrival into LSZS runway 03 (RNAV 03), from the flight of 2026-12-29. The approach doubles back: PELAD (IAF, at or above 16000 ft) then WEST to ZS700 before turning up the valley, so a tracker that projects on the outbound leg credits PELAD while the aircraft is still 19 NM short of it. The level comes from cruise * 0.66 because there is no STAR. [C. P. Potter]",
+  "dest": "LSZS",
+  "runway": "03",
+  "active_airport": true,
+  "afis": true,
+  "final_track": 65,
+  "field": [46.5341, 9.8841],
+  "field_elev_ft": 5600,
+  "tower_freq": "135.325",
+  "cruise_ft": 17000,
+  "start_ft": 16000,
+  "com": "128.050",
+  "gs_kt": 260,
+  "navlog": [
+    ["GERSA", 47.039375, 8.532114, 19000, "CRZ", 0],
+    ["KELIP", 46.956194, 8.761667, 19000, "CRZ", 0],
+    ["SOPER", 46.889444, 8.944444, 16000, "CRZ", 0],
+    ["PELAD", 46.598889, 9.725833, 10700, "DSC", 0]
+  ],
+  "path": [[47.039375, 8.532114], [46.956194, 8.761667], [46.889444, 8.944444], [46.598889, 9.725833]]
+}

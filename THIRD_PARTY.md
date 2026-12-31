@@ -15,6 +15,9 @@ all dependencies are GPLv3-compatible.
 | [onnxruntime](https://github.com/microsoft/onnxruntime) | 1.22.0 | MIT | `libonnxruntime.1.22.0.dylib` next to the `.xpl` (prebuilt vendor binary) |
 | [espeak-ng](https://github.com/espeak-ng/espeak-ng) | bundled with Piper | GPL-3.0-or-later | Statically linked inside `libpiper.dylib`; data dir bundled |
 | [Dear ImGui](https://github.com/ocornut/imgui) | v1.91.9 | MIT | Compiled into the `.xpl` |
+| [RmlUi](https://github.com/mikke89/RmlUi) | 6.3 | MIT | Static library inside the `.xpl` (Flight view) |
+| [FreeType](https://freetype.org) | 2.15.0 | FTL (BSD-style, with credit) | Static library inside the `.xpl` (Flight view) |
+| [B612](https://github.com/polarsys/b612) | 1.008 | OFL-1.1 | Font files in `Resources/ui/`, licence alongside |
 | [nlohmann/json](https://github.com/nlohmann/json) | v3.11.3 | MIT | Header-only, compiled into the `.xpl` |
 | [Catch2](https://github.com/catchorg/Catch2) | v3.7.1 | BSL-1.0 | Test-only; not shipped with the release |
 | libcurl | system (`/usr/lib/libcurl.4.dylib`) | curl/MIT-style | macOS-system; dynamically loaded |

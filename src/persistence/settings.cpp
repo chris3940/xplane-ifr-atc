@@ -81,9 +81,10 @@ static json default_config() {
       {"allow_vectoring", true},
       {"force_app_vectoring", false},
       {"force_ils", false},
+      {"force_default_navdata", false},
       {"simbrief_pilot_id", 0},
       {"start_mode", "engines_running"},
-      {"backend_mode", "local"},
+      {"backend_mode", "mistral"},
       {"api_key_saved", false},
       {"openai_stt_model", "whisper-1"},
       {"openai_lm_model", "gpt-4o-mini"},
@@ -100,7 +101,7 @@ static json default_config() {
       // installs are migrated in init() below; users who pasted a
       // custom slug keep their choice.
       {"mistral_stt_model", "voxtral-mini-transcribe-2507"},
-      {"mistral_lm_model", "mistral-large-latest"},
+      {"mistral_lm_model", "mistral-small-latest"},
       {"mistral_tts_model", "voxtral-mini-tts-2603"},
       {"mistral_tts_voice_atis", "gb_oliver_neutral"},
       {"mistral_tts_voice_tower", "en_paul_confident"},
@@ -216,7 +217,7 @@ void init() {
   }
 
   // Mistral-default bump (v3.1): users on the previous hardcoded
-  // defaults (voxtral-mini-2507 / mistral-small-latest) get upgraded
+  // default (voxtral-mini-2507) get upgraded
   // to the better aviation-English combo. Any user who pasted a
   // different slug keeps it. Non-destructive — match the OLD default
   // exactly, otherwise leave untouched.
@@ -224,8 +225,14 @@ void init() {
     cfg["mistral_stt_model"] = "voxtral-mini-transcribe-2507";
     needs_save = true;
   }
-  if (cfg.value("mistral_lm_model", std::string{}) == "mistral-small-latest") {
-    cfg["mistral_lm_model"] = "mistral-large-latest";
+  // The same bump put everyone on mistral-large-latest, at EVERY start, so
+  // choosing the small model never survived a restart -- and accounts without
+  // access to the large one got HTTP 403 on each unrecognised transmission. Undo
+  // it once; a later choice is kept.
+  if (!cfg.value("lm_bump_undone", false)) {
+    if (cfg.value("mistral_lm_model", std::string{}) == "mistral-large-latest")
+      cfg["mistral_lm_model"] = "mistral-small-latest";
+    cfg["lm_bump_undone"] = true;
     needs_save = true;
   }
 
@@ -364,6 +371,9 @@ bool force_app_vectoring() {
   return cfg.value("force_app_vectoring", false);
 }
 bool force_ils() { return cfg.value("force_ils", false); }
+bool force_default_navdata() {
+  return cfg.value("force_default_navdata", false);
+}
 
 bool traffic_features_enabled() {
   return cfg.value("traffic_features_enabled", true);
@@ -377,10 +387,10 @@ std::string start_mode() {
 }
 
 std::string backend_mode() {
-  std::string v = cfg.value("backend_mode", std::string("local"));
+  std::string v = cfg.value("backend_mode", std::string("mistral"));
   if (v != "local" && v != "openai" && v != "mistral" &&
       v != "local_stt_mistral")
-    v = "local";
+    v = "mistral";
   return v;
 }
 
@@ -461,6 +471,26 @@ void set_pilot_callsign_raw(const std::string &raw) {
   cfg["pilot_callsign_raw"] = raw;
   cfg["pilot_callsign"] = to_icao_phonetic(raw);
 }
+std::string opentbm_registration() {
+  return cfg.value("opentbm_registration", std::string());
+}
+void set_opentbm_registration(const std::string &reg) {
+  cfg["opentbm_registration"] = reg;
+}
+bool view_rect(int (&ltrb)[4]) {
+  const auto it = cfg.find("view_rect");
+  if (it == cfg.end() || !it->is_array() || it->size() != 4)
+    return false;
+  for (std::size_t i = 0; i < 4; ++i) {
+    if (!(*it)[i].is_number())
+      return false;
+    ltrb[i] = (*it)[i].get<int>();
+  }
+  return true;
+}
+void set_view_rect(const int (&ltrb)[4]) {
+  cfg["view_rect"] = {ltrb[0], ltrb[1], ltrb[2], ltrb[3]};
+}
 void set_volume(float v) { cfg["volume"] = v; }
 void set_debug_logging(bool v) { cfg["debug_logging"] = v; }
 void set_active_com(int com) { cfg["active_com"] = com; }
@@ -507,6 +537,11 @@ void set_force_app_vectoring(bool v) {
   cfg["force_app_vectoring"] = v;
   save();
 }
+void set_force_default_navdata(bool v) {
+  cfg["force_default_navdata"] = v;
+  save();
+}
+
 void set_force_ils(bool v) {
   cfg["force_ils"] = v;
   save();
@@ -527,10 +562,10 @@ void set_start_mode(const std::string &v) {
 // ── Dual-backend settings ─────────────────────────────────────
 
 void set_backend_mode(const std::string &v) {
-  if (v == "openai" || v == "mistral" || v == "local_stt_mistral")
+  if (v == "openai" || v == "local" || v == "local_stt_mistral")
     cfg["backend_mode"] = v;
   else
-    cfg["backend_mode"] = "local";
+    cfg["backend_mode"] = "mistral";
 }
 void set_openai_stt_model(const std::string &v) { cfg["openai_stt_model"] = v; }
 void set_openai_lm_model(const std::string &v) { cfg["openai_lm_model"] = v; }

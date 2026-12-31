@@ -36,6 +36,10 @@ struct AirspaceEntry {
   int floor_ft = 0;
   int ceiling_ft = 0;
   std::uint32_t freq_khz = 0; // openair "AF" field (overlay-carried controller freq)
+  // openair "AG" field: the AREA unit that works this CTA, spoken as written.
+  // Comes with freq_khz. En route only: a terminal transfer still goes to the
+  // field's approach unit.
+  std::string station;
 };
 
 // Parse CTR / TMA / CTA / FIR / UIR entries from an OpenAir-format airspace
@@ -65,6 +69,10 @@ AirspaceEntry find_enclosing(double lat, double lon, int alt_ft);
 // CTA that is the real innermost zone.
 std::vector<AirspaceEntry> find_all_enclosing(double lat, double lon,
                                                int alt_ft);
+
+// True when `khz` comes from the overlay for a volume at or near the position:
+// a hand-maintained value, which an AIRAC update never touches.
+bool overlay_frequency(std::uint32_t khz, double lat, double lon);
 
 // Backward-compat wrapper: returns ceiling of the CTR at (lat, lon)
 // ignoring altitude. Returns 0 if not inside any CTR.

@@ -659,10 +659,10 @@ void run_worker() {
     // the same Mac. Force the nearest cloud equivalent and persist.
     if (mode == "local") {
       logging::info("[xplane_ifr_atc] Local inference not compiled into this "
-                    "build; switching backend_mode to openai.");
-      settings::set_backend_mode("openai");
+                    "build; switching backend_mode to mistral.");
+      settings::set_backend_mode("mistral");
       settings::save();
-      mode = "openai";
+      mode = "mistral";
     } else if (mode == "local_stt_mistral") {
       logging::info("[xplane_ifr_atc] local_stt_mistral requires arm64; "
                     "switching backend_mode to mistral.");
@@ -708,10 +708,10 @@ void run_worker() {
 #else
       // Cloud-only slice (e.g. x86_64 of the universal binary) but
       // settings still ask for Local. Surface this clearly — the
-      // user has to switch to OpenAI in Settings.
+      // user has to switch to Mistral in Settings.
       logging::error("[xplane_ifr_atc] BACKEND MODE: LOCAL requested but this "
                      "build has no local-inference backends. Switch to "
-                     "OpenAI in Settings (Apple Silicon required for Local).");
+                     "Mistral in Settings.");
 #endif
     }
   } catch (const std::exception &e) {

@@ -60,6 +60,18 @@ echo "--- an aircraft already rolling is not asked ---"
 run "$(scenario 40 "poll 30" "poll 30" "poll 30")"
 reject "no prompt during the take-off run" "ready for departure"
 
+echo "--- the level report asked for is a report, however short ---"
+report() { printf '%s\n' "set ifr_departure LFLP" "set airport LFLP" "set dest LSZS" "set on_ground 0" \
+  "set lat 45.917" "set lon 6.085" "set alt $2" "set pa $2" "set com 118.200" "set freq_type TOWER" \
+  "set state IFR_DEPARTURE_CLEARED" "poll 1" "say $1" "poll 2" "poll 2" quit; }
+for call in "3000 feet aus Katango." "3,000 feet, Oscar Tango." "Passing three thousand feet, Oscar Tango."; do
+  run "$(report "$call" 3038)"
+  reject "no say-again: $call" "say again"
+  want   "  and it is taken as the report" "level report 3000 ft received"
+done
+run "$(report "2000 feet Oscar Tango." 2000)"
+reject "another figure is not that report" "level report 3000 ft received"
+
 echo
 if [[ $FAILED -eq 0 ]]; then echo "lineup prompt: PASS"; else echo "lineup prompt: FAIL"; fi
 exit $FAILED

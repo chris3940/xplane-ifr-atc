@@ -31,9 +31,11 @@
 #include "backends/downloader.hpp"
 #include "backends/loader.hpp"
 #include "backends/manager.hpp"
+#include "backends/opentbm_link.hpp"
 #include "backends/simbrief_client.hpp"
 #include "core/logging.hpp"
 #include "core/xplane_context.hpp"
+#include "data/navdata_source.hpp"
 #include "data/airport_vrps.hpp"
 #include "data/airspace_db.hpp"
 #include "data/openair_db.hpp"
@@ -89,6 +91,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <ctime>
 #include <cstring>
 #include <functional>
 #include <set>
@@ -2668,9 +2671,29 @@ static void draw_ifr_tab() {
     };
 
     // Airspace (OpenAir)
-    bool airspace_ok = !sys.empty() &&
-                       path_exists(sys + "Custom Data/airspaces/airspace.txt");
-    status_row(airspace_ok, "Airspace (Custom Data/airspaces/airspace.txt)");
+    const navdata_source::Sources &nav = navdata_source::current();
+    const std::string last_day = navdata_source::cycle_last_day(nav.cycle);
+    char today[16] = {};
+    const std::time_t now_t = std::time(nullptr);
+    if (const std::tm *utc = std::gmtime(&now_t))
+      std::strftime(today, sizeof(today), "%Y-%m-%d", utc);
+    const bool expired = !last_day.empty() && last_day < today;
+    status_row(!nav.cycle.empty(),
+               (std::string("Procedures: ") +
+                (nav.from_xplane ? "X-Plane default data" : "Custom Data") +
+                (nav.cycle.empty() ? std::string(", not found")
+                                   : ", cycle " + nav.cycle) +
+                (last_day.empty() ? std::string()
+                                  : (expired ? ", expired " : ", valid to ") +
+                                        last_day))
+                   .c_str());
+    status_row(!sys.empty() && path_exists(nav.airspace_file), "Airspace");
+    status_row(path_exists(nav.msa_file) || path_exists(nav.mora_file),
+               "Safety altitudes");
+    bool force_default = settings::force_default_navdata();
+    if (ImGui::Checkbox("USE X-PLANE DEFAULT NAV DATA (restart X-Plane)",
+                        &force_default))
+      settings::set_force_default_navdata(force_default);
 
     // apt.dat for departure and arrival airports (if OFP loaded)
     if (ofp.valid && !ofp.origin_icao.empty()) {
@@ -2888,6 +2911,18 @@ static void draw_ifr_tab() {
   }
   if (fetching)
     ImGui::EndDisabled();
+
+  if (const auto offer = opentbm_link::offer(); !offer.origin.empty()) {
+    ImGui::TextColored(ImVec4(1.0f, 0.81f, 0.42f, 1.0f),
+                       "OpenTBM has a plan: %s - %s", offer.origin.c_str(),
+                       offer.destination.c_str());
+    ImGui::SameLine();
+    if (ImGui::Button("Use it##opentbm"))
+      opentbm_link::accept();
+  } else if (const std::string from = opentbm_link::in_use(); !from.empty()) {
+    ImGui::TextColored(ImVec4(0.5f, 0.94f, 0.66f, 1.0f),
+                       "Plan taken from OpenTBM: %s", from.c_str());
+  }
 
   // Quick-start buttons: jump directly to a flight phase. Own line (below the
   // preceding controls) so the full ENR / ARR / APP / PRE-DEP row is not
@@ -3188,6 +3223,7 @@ static void draw_ifr_tab() {
     ImGui::Spacing();
     if (ImGui::Button("Clear OFP")) {
       simbrief_ofp::clear();
+      opentbm_link::dismiss();
     }
   }
 

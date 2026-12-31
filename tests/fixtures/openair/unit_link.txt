@@ -1,0 +1,4 @@
+AC C
+AN CHARLIE CTA
+AG Swiss Radar
+AF 128.050

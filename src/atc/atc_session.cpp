@@ -374,54 +374,12 @@ static std::string expand_navfix_names(std::string s) {
   return s;
 }
 
-// Spell a runway designator into its spoken word form for the STT bias:
-// "22L" -> "two two left", "04L" -> "zero four left", "09" -> "zero nine".
-// Pilots SAY the words, and Voxtral mishears the number words ("two two") as
-// the function word "to" ("to to left"); biasing the spoken form anchors the
-// correct homophone. Used ALONGSIDE the digit form ("runway 22L") -- Voxtral
-// still outputs digits, but the word bias fixes the "to to left" slip (LFMN
-// 22L 2026-07-12).
-static std::string spell_runway(const std::string &rwy) {
-  static const char *digit[] = {"zero", "one", "two",   "three", "four",
-                                "five", "six", "seven", "eight", "nine"};
-  std::string out;
-  auto add = [&](const char *w) {
-    if (!out.empty()) out += ' ';
-    out += w;
-  };
-  for (char c : rwy) {
-    if (c >= '0' && c <= '9') add(digit[c - '0']);
-    else if (c == 'L' || c == 'l') add("left");
-    else if (c == 'R' || c == 'r') add("right");
-    else if (c == 'C' || c == 'c') add("center");
-  }
-  return out;
-}
-
-// Runway designator expansion: "runway 04L" -> "runway 04 Left", "22R" -> "22 Right",
-// "12C" -> "12 Center". Only expands after "runway " so waypoint idents
-// (e.g. ABDI8R, FN04A) are never affected.
-static std::string expand_runways(std::string s) {
-  const std::string kw = "runway ";
-  size_t pos = 0;
-  while ((pos = s.find(kw, pos)) != std::string::npos) {
-    size_t j = pos + kw.size();
-    while (j < s.size() && std::isdigit(static_cast<unsigned char>(s[j])))
-      ++j;
-    if (j > pos + kw.size() && j < s.size()) {
-      char c = static_cast<char>(
-          std::toupper(static_cast<unsigned char>(s[j])));
-      bool word_end = (j + 1 >= s.size()) ||
-                      !std::isalnum(static_cast<unsigned char>(s[j + 1]));
-      if (word_end) {
-        if (c == 'L') { s.replace(j, 1, " Left");   pos = j + 5; continue; }
-        if (c == 'R') { s.replace(j, 1, " Right");  pos = j + 6; continue; }
-        if (c == 'C') { s.replace(j, 1, " Center"); pos = j + 7; continue; }
-      }
-    }
-    pos += kw.size();
-  }
-  return s;
+// spell_runway / expand_runways now live in atc_phonetic, beside
+// speak_frequencies: the spoken form and the STT bias must be one string, and
+// a unit test can only reach them there.
+using atc_phonetic::spell_runway;
+static std::string expand_runways(const std::string &t) {
+  return atc_phonetic::speak_runways(t);
 }
 
 // Flight-level digit expansion for TTS. ICAO Annex 10 / Doc 4444 (and
@@ -1455,8 +1413,7 @@ static void submit_recording_to_stt() {
   const int cleared_alt_ft = engine::current_cleared_alt_ft();
   if (cleared_alt_ft > 0) {
     const int ta_ft =
-        ctx_for_whisper.transition_alt_ft > 0 ? ctx_for_whisper.transition_alt_ft
-                                              : 5000;
+        engine::transition_level_ft(ctx_for_whisper);
     if (cleared_alt_ft >= ta_ft) {
       // FL notation — pilots can say either "flight level NNN" or "FL NNN"
       // ("F L two five zero"). Bias both forms since Voxtral produces
@@ -1626,7 +1583,9 @@ static void submit_recording_to_stt() {
       static const char *kPhrases[] = {
           "cleared to land", "cleared for takeoff", "line up and wait",
           "cleared ils approach", "cleared rnav approach", "cleared approach",
-          "vectoring for sequencing", "no atc speed restrictions",
+          "vectoring for sequencing", "no speed restrictions",
+          "request direct", "request flight level", "request higher",
+          "report when ready to taxi",
           "report established", "until established", "report vacated",
           "contact ground", "contact tower", "contact approach",
           "expedite descent", "descend via", "hold short", "cross runway",
@@ -1640,9 +1599,7 @@ static void submit_recording_to_stt() {
 
     // 1) Readback anchors from the last ATC transmission.
     if (cleared_alt_ft > 0) {
-      const int ta = ctx_for_whisper.transition_alt_ft > 0
-                         ? ctx_for_whisper.transition_alt_ft
-                         : 5000;
+      const int ta = engine::transition_level_ft(ctx_for_whisper);
       if (cleared_alt_ft >= ta) {
         const std::string fl = std::to_string(cleared_alt_ft / 100);
         add("flight level " + fl);
@@ -1895,7 +1852,9 @@ static void submit_recording_to_stt() {
               continue;
             add(f.ident);
             add("direct " + f.ident);
-            if (++nfix >= 8)
+            // 12, not 8: the pilot asks for a direct to the FAR end of the route,
+            // and PELAD, tenth ahead, came out as "Pelater" (2026-12-30).
+            if (++nfix >= 12)
               break;
           }
         }
@@ -2803,6 +2762,8 @@ void reset_atis_cooldown() {
 }
 
 PTTState ptt_state() { return state_; }
+
+std::string controller_name() { return current_tower_label(); }
 
 std::string ptt_state_label() {
   switch (state_) {

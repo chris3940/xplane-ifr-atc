@@ -61,8 +61,7 @@ struct Controller {
 // aggregate. Returns false when no ring matches, leaving the outputs untouched.
 //
 // Exists so openair_db can synthesise an AirspaceEntry from atc.dat when no OpenAir
-// file is installed -- atc.dat ships with a standard X-Plane install, the OpenAir
-// airspace file only comes with a paid navdata subscription. [C. P. Potter]
+// file answers for a point. [C. P. Potter]
 bool enclosing_ring_extent(const Controller &c, double lat, double lon, float alt_ft,
                            int *out_floor_ft, int *out_ceiling_ft);
 

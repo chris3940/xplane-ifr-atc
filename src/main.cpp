@@ -39,6 +39,8 @@
 #include "backends/downloader.hpp"
 #include "backends/loader.hpp"
 #include "backends/manager.hpp"
+#include "backends/opentbm_link.hpp"
+#include "backends/simbrief_client.hpp"
 #include "core/logging.hpp"
 #include "core/xplane_context.hpp"
 #include "data/airport_overrides.hpp"
@@ -46,16 +48,29 @@
 #include "data/airspace_db.hpp"
 #include "data/mora_db.hpp"
 #include "data/msa_db.hpp"
+#include "data/navdata_source.hpp"
 #include "data/openair_db.hpp"
 #include "data/traffic_context.hpp"
 #include "persistence/model_paths.hpp"
 #include "persistence/settings.hpp"
 #include "ui/atc_ui.hpp"
+#if ATC_HAS_UI2
+#include "ui2/atc_window.hpp"
+#endif
 #include "ui/ui_strings.hpp"
 
 static XPLMMenuID menu_id = nullptr;
 static int menu_container_idx = -1;
 static XPLMCommandRef cmd_atc_panel_ = nullptr;
+// EVERY CALLBACK X-PLANE HOLDS MUST BE HANDED BACK BEFORE THE .xpl IS UNLOADED.
+//
+// The handle used to be a local in XPluginStart, so the flight loop could not be
+// destroyed even in principle: X-Plane kept calling a function inside a library
+// it was about to unmap, and the quit sequence crashed the moment our plugin was
+// unloaded (user, 2026-12-12 -- "Unloading plugin IFR AI ATC" then "This
+// application has crashed!", with no worker thread running and both background
+// caches long finished). [C. P. Potter]
+static XPLMFlightLoopID flight_loop_id_ = nullptr;
 
 static void menu_handler(void *, void *item_ref) {
   intptr_t idx = reinterpret_cast<intptr_t>(item_ref);
@@ -65,6 +80,10 @@ static void menu_handler(void *, void *item_ref) {
     atc_ui::toggle_atc_panel();
   else if (idx == 2)
     atc_ui::reset_window_position();
+#if ATC_HAS_UI2
+  else if (idx == 3)
+    atc_window::toggle();
+#endif
 }
 
 static int atc_panel_cmd_handler(XPLMCommandRef, XPLMCommandPhase phase,
@@ -73,6 +92,15 @@ static int atc_panel_cmd_handler(XPLMCommandRef, XPLMCommandPhase phase,
     atc_ui::toggle_atc_panel();
   return 0;
 }
+
+#if ATC_HAS_UI2
+static XPLMCommandRef cmd_window_ = nullptr;
+static int window_cmd_handler(XPLMCommandRef, XPLMCommandPhase phase, void *) {
+  if (phase == xplm_CommandBegin)
+    atc_window::toggle();
+  return 0;
+}
+#endif
 
 static int atis_check_counter_ = 0;
 static int traffic_check_counter_ = 0;
@@ -112,9 +140,14 @@ static float flight_loop_cb(float, float, int, void *) {
     // snapshot at frame rate.
     if (++traffic_check_counter_ % 30 == 0)
       traffic_context::update();
+    if (traffic_check_counter_ % 120 == 0)
+      opentbm_link::update();
     ptt_input::update();
     backends::drain_callback_queue();
     atc_session::update();
+#if ATC_HAS_UI2
+    atc_window::update();
+#endif
 
     if (settings::disable_default_atc()) {
       if (dr_atc_verbose_ && XPLMGetDatai(dr_atc_verbose_) != 0)
@@ -194,22 +227,23 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
     // accept either so we don't produce a "\/" double separator.
     if (!sys.empty() && sys.back() != '/' && sys.back() != '\\')
       sys += '/';
-    airspace_db::init(sys + "Custom Data/1200 atc data/Earth nav data/atc.dat");
+    opentbm_link::init(sys);
+    navdata_source::init(sys, settings::force_default_navdata());
+    const navdata_source::Sources &nav = navdata_source::current();
+    airspace_db::init(nav.atc_file);
     // Base vendor airspace + optional hand-maintained overlay shipped in the
     // plugin (sub-CTAs, cross-border delegation). Overlay wins on same name.
     const std::string overlay =
         model_paths::plugin_root().empty()
             ? std::string()
             : model_paths::plugin_root() + "/Resources/airspace+.txt";
-    openair_db::init(sys + "Custom Data/airspaces/airspace.txt", overlay);
+    openair_db::init(nav.airspace_file, overlay);
     // Altitude protection under radar vectors, in order of precedence: the MSA
     // sectors published around a procedure, then grid MORA as the worldwide
     // fallback where no MSA sector covers the position. Both return 0 for "no
     // value available", never for "no minimum" -- see the headers.
-    // Note the paths: earth_msa.dat and earth_mora.dat sit directly under
-    // Custom Data, NOT under "Earth nav data" like atc.dat.
-    msa_db::init(sys + "Custom Data/earth_msa.dat");
-    mora_db::init(sys + "Custom Data/earth_mora.dat");
+    msa_db::init(nav.msa_file);
+    mora_db::init(nav.mora_file);
   }
   xplane_context::init();
   traffic_context::init();
@@ -234,8 +268,8 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
   loop_params.structSize = sizeof(loop_params);
   loop_params.phase = xplm_FlightLoop_Phase_AfterFlightModel;
   loop_params.callbackFunc = flight_loop_cb;
-  XPLMFlightLoopID loop_id = XPLMCreateFlightLoop(&loop_params);
-  XPLMScheduleFlightLoop(loop_id, -1.0f, true);
+  flight_loop_id_ = XPLMCreateFlightLoop(&loop_params);
+  XPLMScheduleFlightLoop(flight_loop_id_, -1.0f, true);
 
   // ATC Panel command (bindable via X-Plane keyboard/joystick settings)
   cmd_atc_panel_ =
@@ -247,8 +281,18 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
       XPLMAppendMenuItem(XPLMFindPluginsMenu(), "IFR AI ATC", nullptr, 0);
   menu_id = XPLMCreateMenu("IFR AI ATC", XPLMFindPluginsMenu(),
                            menu_container_idx, menu_handler, nullptr);
-  XPLMAppendMenuItem(menu_id, "Open / Close", nullptr, 0);
   // NOLINTBEGIN(performance-no-int-to-ptr)
+#if ATC_HAS_UI2
+  cmd_window_ = XPLMCreateCommand("xplane_ifr_atc/window",
+                                  "Open or close the IFR AI ATC window");
+  XPLMRegisterCommandHandler(cmd_window_, window_cmd_handler, 1, nullptr);
+  XPLMAppendMenuItem(menu_id, "IFR AI ATC window",
+                     reinterpret_cast<void *>(uintptr_t{3}), 0);
+  XPLMAppendMenuSeparator(menu_id);
+  XPLMAppendMenuItem(menu_id, "Former window", nullptr, 0);
+#else
+  XPLMAppendMenuItem(menu_id, "Open / Close", nullptr, 0);
+#endif
   XPLMAppendMenuItem(menu_id, "ATC Commands",
                      reinterpret_cast<void *>(uintptr_t{1}), 0);
   XPLMAppendMenuItem(menu_id, "Reset Window Position",
@@ -259,32 +303,86 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
 }
 
 PLUGIN_API void XPluginStop() {
+  logging::info("Shutdown: XPluginStop entered");
+  // FIRST, AND BEFORE ANY MODULE IS TORN DOWN. Everything below this point
+  // destroys state the flight loop reads every frame; the loop has to be gone
+  // before that starts, not after. The command handler is a raw function
+  // pointer into this library -- left registered, it dangles the instant the
+  // .xpl is unmapped. ptt_input already hands its two commands back in
+  // XPluginDisable; this one was never handed back anywhere. [C. P. Potter]
+  if (flight_loop_id_) {
+    XPLMDestroyFlightLoop(flight_loop_id_);
+    flight_loop_id_ = nullptr;
+  }
+#if ATC_HAS_UI2
+  if (cmd_window_) {
+    XPLMUnregisterCommandHandler(cmd_window_, window_cmd_handler, 1, nullptr);
+    cmd_window_ = nullptr;
+  }
+#endif
+  if (cmd_atc_panel_) {
+    XPLMUnregisterCommandHandler(cmd_atc_panel_, atc_panel_cmd_handler, 1,
+                                 nullptr);
+    cmd_atc_panel_ = nullptr;
+  }
   if (menu_id) {
     XPLMDestroyMenu(menu_id);
     menu_id = nullptr;
   }
 
+  // A crash anywhere in the chain below used to leave Log.txt completely
+  // silent between "Unloading plugin IFR AI ATC" and X-Plane's crash banner,
+  // so there was no way to tell WHICH module faulted. Each step now names
+  // itself first; the last line printed is the module that died.
+  // [C. P. Potter]
+  const auto step = [](const char *name) {
+    logging::info("Shutdown: %s", name);
+  };
+
+#if ATC_HAS_UI2
+  step("atc_window");
+  atc_window::stop();
+#endif
+  step("atc_ui");
   atc_ui::stop();
+  step("atc_state_machine");
   atc_state_machine::stop();
+  step("traffic_dialog");
   traffic_dialog::stop();
   // backends::stop() joins worker threads + drops registered backends.
   // Must run before audio_player::stop() so an in-flight TTS callback
   // does not hand a buffer to a torn-down audio path.
+  step("backends");
   backends::stop();
+  step("audio_player");
   audio_player::stop();
+  step("audio_recorder");
   audio_recorder::stop();
+  step("atis_generator");
   atis_generator::stop();
+  step("flight_phase");
   flight_phase::stop();
+  step("traffic_context");
   traffic_context::stop();
+  step("xplane_context");
   xplane_context::stop();
+  step("airspace_db");
   airspace_db::stop();
+  step("openair_db");
   openair_db::stop();
+  step("msa_db");
   msa_db::stop();
+  step("mora_db");
   mora_db::stop();
+  step("airport_vrps");
   airport_vrps::stop();
+  step("ui_strings");
   ui_strings::stop();
+  step("phraseology_hints");
   phraseology_hints::stop();
+  step("atc_templates");
   atc_templates::stop();
+  step("settings");
   settings::stop();
 
   logging::info("Plugin stopped");
@@ -315,6 +413,10 @@ PLUGIN_API int XPluginEnable() {
 PLUGIN_API void XPluginDisable() {
   ptt_input::stop();
   atc_session::stop();
+  // Joins a SimBrief OFP fetch still in flight. Same rule as the loader
+  // below: no worker of ours may be running when the .xpl is unmapped.
+  simbrief_client::stop();
+  opentbm_link::stop();
   // Stop downloader first — its worker may call loader::start()
   // when a download finishes; doing it the other way round risks
   // re-spawning the loader thread between loader::stop() and the

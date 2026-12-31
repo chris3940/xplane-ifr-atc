@@ -17,6 +17,7 @@
 #include <atomic>
 #include <cctype>
 #include <cstdio>
+#include <filesystem>
 #include <sstream>
 #include <string>
 #include <thread>
@@ -30,6 +31,7 @@ std::atomic<FetchStatus> g_status{FetchStatus::IDLE};
 // status=ERROR, and only read from the main thread after that. Access is safe
 // without a mutex because the atomic status acts as a release/acquire barrier.
 static std::string g_last_error;
+std::atomic<std::filesystem::file_time_type> g_loaded_at{};
 
 size_t write_to_string(char *ptr, size_t size, size_t nmemb, void *userdata) {
   auto *buf = static_cast<std::string *>(userdata);
@@ -100,7 +102,8 @@ void do_fetch(int pilot_id) {
 // The parser proper -- reparented out of do_fetch so load_ofp_body can reuse it
 // verbatim. The block below is unchanged; only the enclosing function boundary
 // moved. [C. P. Potter]
-static void parse_body(const std::string &body) {
+static bool parse_to(const std::string &body, simbrief_ofp::OfpData &ofp,
+                     std::string &err) {
   try {
     using json = nlohmann::json;
     auto j = json::parse(body);
@@ -109,12 +112,11 @@ static void parse_body(const std::string &body) {
     std::string api_status =
         j.value("fetch", json::object()).value("status", std::string{});
     if (api_status != "Success") {
-      g_last_error = api_status.empty() ? "unexpected response" : api_status;
-      g_status.store(FetchStatus::FAILED);
-      return;
+      err = api_status.empty() ? "unexpected response" : api_status;
+      return false;
     }
 
-    simbrief_ofp::OfpData ofp;
+    ofp = {};
     ofp.origin_icao =
         j.value("origin", json::object()).value("icao_code", std::string{});
     {
@@ -357,15 +359,13 @@ static void parse_body(const std::string &body) {
     // surface a loud warning so the pilot refiles.
     ofp.valid = !ofp.destination_icao.empty() && ofp.cruise_alt_ft > 0;
     if (!ofp.destination_icao.empty() && ofp.cruise_alt_ft <= 0) {
-      g_last_error = "OFP missing cruise altitude (invalid for IFR)";
+      err = "OFP missing cruise altitude (invalid for IFR)";
       logging::info(
           "[simbrief] REJECT OFP %s -> %s: no cruise altitude filed "
           "(general.cruise_altitude=0). An IFR flight plan must specify "
           "the cruise FL; refile in SimBrief.",
           ofp.origin_icao.c_str(), ofp.destination_icao.c_str());
     }
-    simbrief_ofp::set(ofp);
-
     logging::info(
         "[simbrief] OFP loaded: %s -> %s (%s)  SID=%s  first_fix=%s  "
         "cruise=%dft  reg=%s  type=%s  navlog=%zu fixes",
@@ -420,24 +420,59 @@ static void parse_body(const std::string &body) {
     // Surface the OFP-rejection to the fetch-status UI so the pilot sees
     // the error instead of a silent "loaded" state that then refuses to
     // drive IFR.
-    g_status.store(ofp.valid ? FetchStatus::SUCCESS : FetchStatus::FAILED);
+    return ofp.valid;
 
   } catch (const std::exception &e) {
-    g_last_error = std::string("parse error: ") + e.what();
-    g_status.store(FetchStatus::FAILED);
+    err = std::string("parse error: ") + e.what();
+    return false;
   }
+}
+
+static void parse_body(const std::string &body) {
+  simbrief_ofp::OfpData ofp;
+  std::string err;
+  const bool ok = parse_to(body, ofp, err);
+  if (ok || !ofp.destination_icao.empty())
+    simbrief_ofp::set(ofp);
+  if (ok)
+    g_loaded_at = std::filesystem::file_time_type::clock::now();
+  g_last_error = err;
+  g_status.store(ok ? FetchStatus::SUCCESS : FetchStatus::FAILED);
 }
 
 } // namespace
 
+// Joinable handle for the fetch worker -- see fetch_async() / stop().
+static std::thread g_fetch_thread;
+
 void load_ofp_body(const std::string &body) { parse_body(body); }
+
+bool parse_ofp(const std::string &body, simbrief_ofp::OfpData &out,
+               std::string &err) {
+  return parse_to(body, out, err);
+}
+
+void adopt(const simbrief_ofp::OfpData &ofp) {
+  simbrief_ofp::set(ofp);
+  g_loaded_at = std::filesystem::file_time_type::clock::now();
+  g_status.store(FetchStatus::SUCCESS);
+}
+
+std::filesystem::file_time_type loaded_at() { return g_loaded_at.load(); }
 
 void fetch_async(int pilot_id) {
   if (pilot_id <= 0)
     return;
   if (g_status.load() == FetchStatus::FETCHING)
     return;
-  std::thread(do_fetch, pilot_id).detach();
+  if (g_fetch_thread.joinable())
+    g_fetch_thread.join(); // a finished worker from a previous fetch
+  g_fetch_thread = std::thread(do_fetch, pilot_id);
+}
+
+void stop() {
+  if (g_fetch_thread.joinable())
+    g_fetch_thread.join();
 }
 
 FetchStatus status() { return g_status.load(); }
