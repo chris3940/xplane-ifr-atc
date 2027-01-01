@@ -87,6 +87,10 @@ FMS_CAPTURE_NM = 1.5   # a fix is flown over within this
 FMS_BEHIND_NM = 12.0   # inside this, a fix more than 120 deg off the nose is behind
 
 REACT_SECS = 35.0
+# ATC_WIND="330/40": wind from 330 at 40 kt, drifting the aircraft while it holds
+# a vectored heading. In still air every outbound leg ends where it was aimed.
+_w = os.environ.get("ATC_WIND", "").split("/")
+WIND = (math.radians(float(_w[0]) + 180.0), float(_w[1])) if len(_w) == 2 else None
 TURN_RATE_DEG_S = 3.0
 
 
@@ -816,6 +820,8 @@ def main():
             pt = (prev[0] + step * math.cos(hdg) / 60.0,
                   prev[1] + step * math.sin(hdg) /
                   (60.0 * math.cos(math.radians(prev[0]))))
+            if WIND:
+                pt = advance(pt, math.degrees(WIND[0]), WIND[1] * dt_s / 3600.0)
         elif FMS_MODE and pilot.fms:
             tgt = pilot.fms_advance(prev)
             if tgt is None:
@@ -909,7 +915,9 @@ def main():
         # route they slip into the next one, and any sync whose result is discarded
         # silently eats them (13-fix DIK -> EDLW: 8 ATC calls emitted, 0 collected).
         repl.send("set gs %.0f" % gs)
-        repl.send("set heading %.0f" % bearing(prev, pt))
+        repl.send("set heading %.0f" %
+                  (pilot.hdg if WIND and pilot.vector_hdg is not None
+                   else bearing(prev, pt)))
         pilot.react(repl.sync(), prev, int(alt))
         repl.send("track %.4f %.4f %d %d" % (pt[0], pt[1], int(alt), dt))
         repl.send("fmsroute")
@@ -1041,6 +1049,14 @@ def main():
             pilot.events.append((prev, int(alt),
                                  ">> harness: final loop ended %.1f NM out" % nm(prev, dest)))
 
+    # ATC_AFTER=<file>: commands played once the arrival has been flown, to go on
+    # from a state no script can set by hand (approach assigned, FAF resolved).
+    after = os.environ.get("ATC_AFTER", "")
+    if after:
+        with open(after) as fh:
+            for cmd in fh.read().splitlines():
+                repl.send(cmd)
+        print("".join(repl.sync()))
     repl.close()
 
     # Acceptance summary: the handful of numbers an arrival is judged on, so a

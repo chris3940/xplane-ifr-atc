@@ -48,7 +48,7 @@ LINT_EXCLUDE := $(LINT_EXCLUDE_WIN) src/audio/audio_input_coreaudio.cpp
 endif
 LINT_SOURCES := $(filter-out $(LINT_EXCLUDE),$(wildcard src/main.cpp src/*/*.cpp))
 
-.PHONY: test-departure-tracker test-arrival-level all help setup setup-cloud build install install-mac install-linux install-data package clean distclean format lint sanitize release release-build cleanup-tags cleanup-branches cleanup-runs cleanup-cache repl run-repl ifr-repl run-ifr-repl replay replay-star replay-lsgg replay-lfmn replay-lowi replay-join replay-lszs test-sid-direct test-no-plan test-nice test-requests test-restart test-depfield test-climb test-sid-min test-altimeter test-unanswered test-lineup test test-unit test-scenarios test-afis test-stars test-crossing ui-check sim-check ci-remote win-artifact skunkcrafts
+.PHONY: test-departure-tracker test-arrival-level all help setup setup-cloud build install install-mac install-linux install-data package clean distclean format lint sanitize release release-build cleanup-tags cleanup-branches cleanup-runs cleanup-cache repl run-repl ifr-repl run-ifr-repl replay replay-star replay-lsgg replay-lfmn replay-lowi replay-join replay-lszs test-sid-direct test-no-plan test-nice test-requests test-restart test-depfield test-climb test-sid-min test-altimeter test-unanswered test-final-report test-lineup test test-unit test-scenarios test-afis test-stars test-crossing ui-check sim-check ci-remote win-artifact skunkcrafts
 
 .DEFAULT_GOAL := help
 
@@ -546,6 +546,16 @@ replay-lszs: ifr-repl
 	        XP_AIRPORT_OVERRIDES="$(CURDIR)/Resources/airport+.json" \
 	        python3 testscripts/ifr_real/fly.py testscripts/ifr_real/route_$$r.json; \
 	done; done
+	@# A crosswind on the long outbound leg: still joined, never abandoned.
+	@set -e; for w in 330/25 330/50 150/25 150/50; do \
+	    env XP_ATC_FORCE_VECTORING=1 ATC_WIND=$$w ATC_SEED=1 ATC_FMS=1 XP_ATC_HOLD_PCT=0 \
+	        ATC_RAW="build/replay-wind.log" \
+	        XP_AIRSPACE_OVERLAY="$(CURDIR)/Resources/airspace+.txt" \
+	        XP_AIRPORT_OVERRIDES="$(CURDIR)/Resources/airport+.json" \
+	        python3 testscripts/ifr_real/fly.py testscripts/ifr_real/route_lszs21.json > build/replay-wind.out; \
+	    grep -q "vectoring terminated, the aircraft has the track" build/replay-wind.log || \
+	        { echo "REPLAY: FAIL -- wind $$w, axis not joined"; exit 1; }; \
+	    echo "wind $$w: axis joined"; done
 
 test-no-plan: ifr-repl
 	@testscripts/ifr_real/no_flight_plan_regression.sh
@@ -565,6 +575,10 @@ test-restart: ifr-repl
 
 test-depfield: ifr-repl
 	@testscripts/ifr_real/sid_departure_field_regression.sh
+
+# LFLP->LSZS 2027-01-01: "confirm established", then "say again" to the answer.
+test-final-report: ifr-repl
+	@testscripts/ifr_real/final_report_regression.sh
 
 # A frequency or a level left without a readback is given again.
 test-unanswered: ifr-repl

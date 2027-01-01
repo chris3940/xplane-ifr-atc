@@ -1588,7 +1588,7 @@ static void submit_recording_to_stt() {
       static const char *kPhrases[] = {
           "cleared to land", "cleared for takeoff", "line up and wait",
           "cleared ils approach", "cleared rnav approach", "cleared approach",
-          "vectoring for sequencing", "no speed restrictions",
+          "vectoring for sequencing", "no speed restrictions", "no ATC speed restrictions",
           "request direct", "request flight level", "request higher",
           "report when ready to taxi",
           "report established", "until established", "report vacated",

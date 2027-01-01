@@ -48,6 +48,12 @@ struct HttpResult {
   std::string error_message; // human-readable summary for the UI banner
 };
 
+// Wait before trying again: short for a network error or a 5xx, over a second for
+// a rate limit (429), longer the second time. `attempt` starts at 0.
+constexpr int retry_delay_ms(long http_code, int attempt) {
+  return http_code == 429 ? 1200 * (attempt + 1) : 500;
+}
+
 // Build an HttpResult from the (rc, http_code, response_body) triple
 // returned by a curl_easy_perform() call. Sets `transient=true` for
 // network-level errors (timeout, connect refused, broken pipe) and for

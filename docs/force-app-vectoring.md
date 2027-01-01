@@ -1,6 +1,6 @@
 # FORCE APP VECTORING — specification
 
-**Spec version:** 3.0 · **Dated:** 2026-12-31 · **Build:** package 46
+**Spec version:** 3.1 · **Dated:** 2027-01-01 · **Build:** package 52
 
 Status: **implemented and flown twice, neither flight completing the arrival.**
 The manoeuvre itself works — build 85 flew it to the localiser — but the
@@ -825,6 +825,31 @@ Two smaller rules, same build:
   and it did not -- the 624 ft high intercept had to be reconstructed by hand
   from two other lines.
 
+## Coming from beyond the FAF: wind and the turn back (2027-01-01, package 52)
+
+LFLP -> LSZS runway 21: the outbound leg was aimed 5.5 NM off the axis and ended
+2.0 NM off it, so the turn back went through the axis.
+
+- The offset is aimed from where the turn onto the leg will end (45 s ahead).
+- 75 s into the leg the track made good is measured for 40 s. If the leg would end
+  more than 1.2 NM short of, or 3 NM beyond, 5.5 NM, ONE corrective heading is
+  given. The aim then moves by -1 to +2.5 NM for the drift in the turn back, and
+  the leg is 3 NM longer.
+- Above 110 degrees of turn, the second heading waits until the first has brought
+  the aircraft within 110 degrees of it, 60 s at most, or 2.5 NM from the axis.
+- The level and the approach clearance go out with that last heading, never alone
+  on the base. The final speed waits for the pending readback.
+- No en-route sector change while the aircraft is under vectors.
+- At an information station, the radar controller lifts the speed restriction on
+  the transfer call: the station applies no speed control.
+
+Checked by `make replay-lszs` with 25 and 50 kt of crosswind from each side.
+Open: 50 kt from behind on the base and final still ends in a late abandon.
+
+After the landing clearance the FAF and the "visual final" flag are kept: the
+alignment question was measured against the runway axis on an offset approach
+(`make test-final-report`).
+
 ## Known defects (2026-08-17, build `11365b5`)
 
 Flown twice on LFLP → EDLW. **Neither flight completed the arrival.**
@@ -843,6 +868,7 @@ Flown twice on LFLP → EDLW. **Neither flight completed the arrival.**
 |---|---|---|---|
 | 2.9 | 2026-12-30 | 35 | Outbound leg capped at 15 NM (`kVecMaxOutboundNm`): beyond it the vectoring stands down and the published procedure is kept, even with FORCE APP VECTORING. Leg levels are whole thousands in feet as well as flight levels; only the published FAF altitude is spoken as is. No speed release while vectoring or while not inbound. |
 | 3.0 | 2026-12-31 | 46 | **Arrival from the far side of the FAF** (s < 0): one heading to the turning point, given once the outbound leg is 25 NM or less (`kVecMaxOutboundFromAheadNm`), aligned 3 NM before the FAF at up to 45 degrees; captured 3.4 NM out in the LSZS 21 replay. The outbound cap no longer refuses for good, it waits. Refused when more than 3500 ft would remain to lose after the turn. The IAF teardrop is limited to approaches whose axis cannot be joined before the FAF, vectoring in force or not. The intercept vector that carries the clearance now moves the tracker to the FAF, without which the transfer never came. |
+| 3.1 | 2027-01-01 | 52 | Outbound leg corrected for wind; split turn waits; clearance with the last vector; no sector change under vectors; FAF kept after the landing clearance. |
 | 2.8 | 2026-08-21 | v4.4.0-beta (pkg 108) | **the release gate had a dead zone and it cost a flight.** 2.7 tightened the release to "within 4 NM, astern, or tracker STRICTLY past" but left the wait on "tracker index below the fix"; the route tracker declares a fix reached about ten miles early, so with the tracker exactly ON the index and the aircraft 9.6 NM out the code neither waited nor armed -- it fell through to the geometric arming, which refused for lack of room, and that refusal LATCHES. No vectoring at all on the LSGG arrival of 2026-08-21. Waiting and releasing are now the same test negated, and **with a position for the fix the tracker is not consulted at all** (the two geometric tests -- within the lead, or astern -- are complete). Release now measured at 2.0 NM in replay against 10.0 before. The harness printed that 10.0 NM for days: the acceptance now surfaces the release distance and any refusal, **and exits non-zero**, so a replay fails instead of reporting |
 | 2.7 | 2026-08-21 | v4.4.0-beta (pkg 107) | **the base leg exists again.** VecLeg::Base was specified from version 1.x and written in the engine, and nothing ever assigned it -- every vectored arrival flew ONE ~200 degree reversal from the outbound leg straight onto the intercept. The pattern is now downwind, base at 90 degrees to the axis, intercept at 30. Leg C carries the 6.7.3.2.7 package (without it the aircraft was turned and descended but never cleared). **Specification confronted with the code**: leg D was still described as a spoken vector with "report established" weeks after the capture went silent, and the abandon line still said "resume own navigation direct <fix>" after 2.2 had replaced it with a rejoin at the IAF -- both corrected here. Also: the sequencing vector releases within 4 NM of the prescribed fix instead of on the route tracker's index (it fired 9.9 NM early), and "expect vectors" is no longer promised to an aircraft already being vectored |
 | 2.6 | 2026-08-20 | v4.4.0-beta (pkg 105) | **CONTINUE HEADING** (Doc 4444 12.4.2.2) when the vector is within 5 deg of the heading flown -- "turn right heading 043" to an aircraft already on 043 is not a turn. **Position information on the FIRST vector** ("position 32 miles from GG808"), the moment the aircraft leaves the published procedure; the figure is the TRACK distance the plan will fly, not the straight line. **The reason, not the approach**: a procedure vector that overrides a STAR turn is `vectoring for sequencing`. **Sequencing leg shortened** -- sized at 40 deg (kVecDownwindInterceptDeg) instead of the nominal 30, inside the 45 deg maximum of 8.9.3.6: the LSGG outbound turned 3 NM earlier and the clearance came 2 NM closer to the FAF. **A level is no longer squeezed in ahead of a transfer**: the step-down into the destination TMA yields to the terminal handoff owed in the same frame, and never speaks across an unanswered one. **ATC_SEED** makes a replay reproducible -- the wall-clock reseed in `poll_hold` was flipping the STAR-shortcut draw and made two runs of one binary land differently |

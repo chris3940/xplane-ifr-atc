@@ -82,3 +82,11 @@ TEST_CASE("WAV decoder rejects malformed input", "[openai_common][wav]") {
   bad[11] = 'E';
   REQUIRE(oc::wav_to_pcm_int16(bad, sr).empty());
 }
+
+TEST_CASE("a rate limit waits more than a second before the next try",
+          "[openai_common]") {
+  // 2027-01-01: retried after 500 ms, still 429, and the pilot heard "say again".
+  CHECK(oc::retry_delay_ms(429, 0) >= 1000);
+  CHECK(oc::retry_delay_ms(429, 1) > oc::retry_delay_ms(429, 0));
+  CHECK(oc::retry_delay_ms(503, 0) == 500);
+}

@@ -278,18 +278,23 @@ std::string MistralStt::transcribe(const std::vector<float> &pcm_16k_mono,
     curl_mime *mime = build_mime(method);
     curl_easy_setopt(curl, CURLOPT_MIMEPOST, mime);
     long http_code = 0;
-    for (int attempt = 0; attempt < 2; ++attempt) {
+    constexpr int kAttempts = 3;
+    for (int attempt = 0; attempt < kAttempts; ++attempt) {
       response_body.clear();
       CURLcode rc = curl_easy_perform(curl);
       http_code = 0;
       curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &http_code);
       res = openai_common::interpret(static_cast<int>(rc), http_code,
                                      response_body, kBackendTag);
-      if (res.success || !res.transient)
+      if (res.success || !res.transient ||
+        attempt == kAttempts - 1 || (attempt > 0 && http_code != 429))
         break;
-      logging::info("[%s] transient error, retrying once: %s", kBackendTag,
+      logging::info("[%s] transient error, trying again: %s", kBackendTag,
                     res.error_message.c_str());
-      std::this_thread::sleep_for(std::chrono::milliseconds(500));
+      // A rate limit counts whole seconds: half a second later the same 429 came
+      // back, and the pilot heard "say again" (2027-01-01). [C. P. Potter]
+      std::this_thread::sleep_for(std::chrono::milliseconds(
+          openai_common::retry_delay_ms(http_code, attempt)));
     }
     curl_mime_free(mime);
 
