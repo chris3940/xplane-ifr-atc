@@ -10,6 +10,14 @@ of a real flight, and says which one.
 
 ---
 
+## 0.9.1 — 2027-01-01
+
+- **Linux**: the plugin of the 0.9.0 download needed `libOpenGL.so.0`, which many
+  machines do not have, and did not load there. It now needs only `libGL.so.1`,
+  like X-Plane. Nothing else changes.
+
+---
+
 ## 0.9.0 — 2027-01-01
 
 A new numbering: 0.9 comes **after** the 4.x versions. The project is now devoted

@@ -520,6 +520,9 @@ if(ATC_HAS_UI2)
         # bind to ours.
         target_link_options(xplane_ifr_atc PRIVATE -Wl,--exclude-libs,ALL)
         # Named explicitly rather than left to whatever X-Plane has loaded.
+        # libGL.so.1, which X-Plane itself needs; the other choice, libOpenGL.so.0,
+        # is missing on many machines and the plugin would not load. [C. P. Potter]
+        set(OpenGL_GL_PREFERENCE LEGACY)
         find_package(OpenGL REQUIRED)
         target_link_libraries(xplane_ifr_atc PRIVATE OpenGL::GL)
     endif()
