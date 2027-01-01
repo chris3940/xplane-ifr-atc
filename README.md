@@ -1,10 +1,14 @@
-# xplane-ifr-atc (linux supported only)
+# IFR AI ATC (xplane-ifr-atc)
 
-**Talk to ATC on the radio and fly a complete IFR flight in X-Plane 12 —
+**Talk to ATC on the radio and fly a complete European IFR flight in X-Plane 12 —
 clearance, departure, en-route sectors, arrival, approach, landing clearance.
 You speak; a controller answers.**
 
-![The plugin's status panel in X-Plane 12](images/main-status-screen.jpg)
+| On the ground: what to read back | In flight: the next controller |
+|---|---|
+| ![Flight tab on the ground](docs/quick-guide/images/ground-en.png) | ![Flight tab during a change of controller](docs/quick-guide/images/transfer-en.png) |
+
+*The window of version 0.9, with sample data.*
 
 Press push-to-talk, say what a pilot says, and the controller replies in ICAO
 phraseology built from your actual flight plan and the real navigation data —
@@ -68,6 +72,13 @@ Start-up to shutdown, on the radio, without touching the keyboard.
 - **The approach the weather allows.** The runway comes from the destination's
   METAR wind; the approach from what is published for it and what the visibility
   and ceiling permit.
+- **Requests of your own.** Ask for a direct, a level, the descent or the QNH; a
+  request that terrain or the route rules out is refused, with the reason.
+- **Published holds, now and then.** Some arrivals get a hold at a STAR fix, with
+  a level and an expected further clearance time. It can be turned off.
+- **One window for the whole flight**, in French or English: the last
+  instruction, what is still to be read back, the values in force, frequencies,
+  radio history, flight plan and settings.
 - **Fields without a tower, handled properly.** At an AFIS aerodrome the
   information officer gives you the runway, the wind and the known traffic — and
   your IFR clearance comes from the area controller above, as it does in life.
@@ -77,48 +88,71 @@ Start-up to shutdown, on the radio, without touching the keyboard.
 
 ## What you need
 
-- **X-Plane 12** on **Linux** (x86_64), with PulseAudio or PipeWire.
-- **A SimBrief flight plan** — the route comes from your OFP. With the OpenTBM
-  aircraft, the plan imported there is taken over automatically.
-- **A Mistral or OpenAI API key.** Every transmission is a cloud call and costs
-  a fraction of a cent. No GPU is used; your graphics card stays with the
-  simulator.
-- **Navigation data** — the set shipped with X-Plane 12 is enough to fly. It is
-  never updated, so an up-to-date set in `Custom Data` is recommended: the plugin
-  uses it automatically, and shows its cycle and expiry date in the IFR tab.
+- **X-Plane 12.** Flown on Linux (x86_64, PulseAudio or PipeWire); see
+  [the other platforms](#what-is-supported-and-what-is-not).
+- **A Mistral API key**, from console.mistral.ai. Mistral bills your usage to your
+  account, under its own terms. Your voice recordings are sent there to be
+  transcribed.
+- **A SimBrief account.** The route comes from your SimBrief flight plan. With the
+  OpenTBM aircraft, a plan imported there is taken over or offered.
+- **A microphone and an internet connection**, during the whole flight. No GPU is
+  used; your graphics card stays with the simulator.
+- **Navigation data.** A current set in `Custom Data` (Navigraph subscription) is
+  strongly recommended: it is what the test flights use. Without it, the plugin
+  reads the set shipped with X-Plane 12, which ages and has hardly been tested.
 
 ## Install
 
-1. Extract the release archive into `X-Plane 12/Resources/plugins/`.
-2. Start X-Plane and open *Plugins → IFR AI ATC*.
-3. In **Settings**, pick a backend and paste its API key, then **Save Key**.
-   Use the `[Paste]` button — Ctrl+V is unreliable inside X-Plane.
-4. Bind push-to-talk: *Settings → Keyboard*, search `xplane_ifr_atc/ptt`.
+1. Quit X-Plane and copy the `xplane_ifr_atc` folder from the release archive into
+   `X-Plane 12/Resources/plugins/`.
+2. Start X-Plane and open *Plugins > IFR AI ATC > IFR AI ATC window*.
+3. **Settings** tab: copy your Mistral key, then click *Paste the key*. Type your
+   callsign.
+4. In X-Plane's keyboard or joystick settings, search for "ptt" and assign
+   *IFR AI ATC: Push-to-Talk*.
+5. **Plan** tab: type your SimBrief pilot ID and click *Import*.
 
-Load your flight plan, tune the clearance frequency, and ask for your clearance.
+Then tune the ground frequency and ask for your clearance. The
+[quick guide](docs/quick-guide/QUICK-GUIDE.md) goes on from there, call by call,
+and explains how to update without losing your settings.
 
 ## What is supported, and what is not
 
 This is developed and flown by one person, on one configuration, and described
 honestly rather than optimistically.
 
-**Supported:** IFR, on Linux, with Mistral cloud backend (cheaper) and its speech model is the better tuned for radio work. That is the only combination flown, tested and fixed here: every defect in the changelog was found in the recording of a real flight.
+| | state |
+|---|---|
+| IFR in Europe, with Mistral, on **Linux** | **supported**: the only combination flown and fixed here |
+| The same on **Windows** | compiles; never tried in X-Plane yet, testers wanted |
+| The same on **macOS** | compiles (Intel and Apple Silicon); never tried in X-Plane yet, testers wanted |
+| IFR outside Europe | not supported: procedures and phraseology differ |
+| VFR, OpenAI, offline mode | inherited from the original plugin, no longer supported. The code is still there |
 
-**As is:** the VFR flows inherited from the plugin this one is built on, and the
-fully offline local-inference mode. Both compile; neither is exercised here.
-
-**Unsupported:** Windows and macOS. The code is written and the Windows build is
-green in CI, but nobody flies either, so no bug report on them can be answered.
-The macOS build is frozen and currently fails to configure.
-
-> **Windows and macOS are looking for a co-maintainer.** The hard part is done;
-> what is missing is somebody who flies on that platform and can turn a report
-> into a fix. Open an issue if that could be you.
+> **Flying on Windows or macOS?** A 15-minute try on the ground is already useful.
+> Open an issue with your system and what you saw.
 
 The IFR flows have been flown in one part of Europe, and several behaviours
 depend on hand-maintained data. Read
 [the limitations](docs/ifr-reference.md#limitations) before your first flight;
 they are specific, and they are the honest ones.
+
+**For simulation only.** ATC can be wrong: terrain remains your responsibility.
+
+## Reporting a problem
+
+Open an issue with your route, the time of the problem and two files, copied before
+you start X-Plane again: `X-Plane 12/Log.txt` and
+`X-Plane 12/Resources/plugins/xplane_ifr_atc/Resources/transcript.log`. Remove
+anything personal first, and never post your API key.
+
+## Versions
+
+Version 0.9 starts a new line: a new window, and a project devoted to IFR with
+Mistral. Earlier 4.x versions followed the original plugin's numbering. The last one
+with the former interface stays in the
+[`legacy/4.4`](https://github.com/chris3940/xplane-ifr-atc/tree/legacy/4.4) branch and
+is no longer maintained.
 
 ## Going further
 
@@ -126,7 +160,7 @@ they are specific, and they are the honest ones.
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | [Quick guide](docs/quick-guide/QUICK-GUIDE.md) ([French](docs/quick-guide/QUICK-GUIDE_fr.md)) | Install, first flight, what to say, the window, troubleshooting. Also in PDF, shipped with the plugin |
 | [docs/ifr-reference.md](docs/ifr-reference.md)     | What is handled, procedure by procedure: tested configuration, data requirements, phraseology, what is out of scope |
-| [README-LINUX.md](README-LINUX.md)                 | Build and platform notes                                                                                            |
+| [README-LINUX.md](README-LINUX.md)                 | Build and platform notes for Linux; [Windows](README-WINDOWS.md) has its own |
 | [docs/open-questions.md](docs/open-questions.md)   | Known defects and open design questions, each with the flight that measured it                                      |
 | [CHANGELOG-IFR.md](CHANGELOG-IFR.md)               | What changed, release by release                                                                                    |
 | [docs/README-upstream.md](docs/README-upstream.md) | The original plugin's manual — settings reference, model downloader, FAQ. Historical, describes v4.3.1              |
@@ -135,13 +169,16 @@ they are specific, and they are the honest ones.
 
 Derived work. The base is **Welly's ATC for macOS** by **thWelly** — an
 AI-powered **VFR** ATC plugin for Apple Silicon, from which come the plugin
-shell, the VFR state machine, the template engine and the local-inference
-pipeline. That repository was archived on 2026-09-06 at v4.3.1; IFR development
+shell, the VFR state machine, the template engine, the local-inference pipeline
+and the first Mistral integration. That repository was archived on 2026-09-06 at v4.3.1; IFR development
 continues here.
 
-The IFR feature set and the Linux port were designed and built by **Christopher
+The IFR feature set, the Linux port and the tuning of Mistral for IFR radio work were designed and built by **Christopher
 P. Potter** ([@chris3940](https://github.com/chris3940)), and validated over
 tens of hours of real instrument flights rather than synthetic scenarios.
+
+The code is developed with the help of AI (Claude) and tested on real simulator
+flights.
 
 GPL-3.0-or-later. Per-file copyright lines in `src/` record who wrote what;
 bundled components and their licences are listed in

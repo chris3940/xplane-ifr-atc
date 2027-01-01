@@ -96,6 +96,7 @@ Une étiquette violette « corrigée » signale une fréquence ajoutée au plugi
 
 | ce que vous voyez | que faire |
 |---|---|
+| macOS bloque le plugin | Il n'est pas signé par Apple. Quittez X-Plane, ouvrez le Terminal dans le dossier qui contient `X-Plane 12`, puis tapez `xattr -dr com.apple.quarantine "X-Plane 12/Resources/plugins/xplane_ifr_atc"` |
 | L'ATC ne répond pas | Vérifiez que la fenêtre nomme un contrôleur sur votre fréquence et que la radio est alimentée. Si elle l'est : *Réglages > Avancé > Ignorer l'alimentation radio* |
 | « Il manque la clé Mistral » | Collez-la de nouveau dans *Réglages* |
 | « Le service vocal ne répond pas » | Mistral est saturé ou la connexion est coupée. Attendez un peu, puis répétez votre appel |

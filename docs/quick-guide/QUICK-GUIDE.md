@@ -96,6 +96,7 @@ A purple "corrected" label means that the frequency was added to the plugin by h
 
 | what you see | what to do |
 |---|---|
+| macOS blocks the plugin | It is not signed by Apple. Quit X-Plane, open Terminal in the folder that contains `X-Plane 12`, then type `xattr -dr com.apple.quarantine "X-Plane 12/Resources/plugins/xplane_ifr_atc"` |
 | ATC does not answer | Check that the window names a controller on your frequency, and that the radio has power. If it does, *Settings > Advanced > Ignore radio power* |
 | "The Mistral key is missing" | Paste it again in *Settings* |
 | "The voice service does not answer" | Mistral is busy or the connection is down. Wait a little, then repeat your call |
