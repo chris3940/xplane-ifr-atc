@@ -17,11 +17,11 @@ work, but nobody has checked.
 
 | Item | Tested | Not tested |
 |---|---|---|
-| Inference backend | **Mistral Cloud** — `voxtral-mini-transcribe-2507` (STT), `mistral-large-latest` (intent), `voxtral-mini-tts-2603` (TTS) | Local (whisper/llama/Piper) and OpenAI Cloud — see below. Smaller Mistral models are selectable but untested for IFR. |
-| Navigation data | **Navigraph**, current cycle | X-Plane stock navdata; expect missing or stale procedures |
-| Region | France, Alps, northern Italy, and one leg through Switzerland / Luxembourg / Belgium / Germany | everywhere else |
+| Inference backend | **Mistral Cloud** — `voxtral-mini-transcribe-2507` (STT), a Mistral chat model (intent; *small* as delivered), `voxtral-mini-tts-2603` (TTS) | Local (whisper/llama/Piper) and OpenAI Cloud — no longer supported, see below |
+| Navigation data | **Navigraph**, current cycle | the data shipped with X-Plane; expect missing or stale procedures |
+| Region | France, Alps, northern Italy, Switzerland, with a few flights to Austria and Germany | everywhere else |
 | Approach type | **RNAV / RNP** | ILS, VOR, LOC and NDB finals were unusable until 2026-08-14 (the navdata reader dropped their final segment) and are fixed but **unflown** |
-| Platform | Linux | macOS / Windows builds are maintained but unflown for IFR |
+| Platform | Linux | Windows and macOS compile, but have never been tried in X-Plane |
 
 **Speech recognition is tuned for Voxtral specifically, and that tuning does not
 carry over.** IFR radio work is dense with callsigns, fix names, flight levels,
@@ -90,7 +90,7 @@ flights.
   never a choice between equivalent ones — at LFMN 04L, RNAV Alpha above 10 km /
   2500 ft and the ILS below, with the RNP Zulu unreachable. Airports with no
   entry fall back to picking from the navdata and are unaffected. The
-  **`FORCE ILS IF AVAILABLE`** setting is the escape hatch: it takes the ILS
+  ***Prefer the ILS*** setting is the escape hatch: it takes the ILS
   whenever the arrival runway has one published, ignoring both the filter and the
   RNAV-first ranking.
 - **Curved (RF) RNP finals work — LOWI is flight-tested — but only where the
@@ -102,11 +102,12 @@ flights.
   honoured.** The climb floor is read from the first constrained fix of the SID;
   a later, higher minimum can be crossed below its published level. Fixing this
   needs a continuous per-fix floor tracked along the route.
-- **Radar vectors to final are OFF by default and incomplete.** Two settings
-  control them: `ALLOW VECTORING` (ATC may choose) and `FORCE APP VECTORING`
-  (always, for practice). With both unticked nothing changes. Known boundaries:
-  - **A sector MSA or grid MORA must resolve**, otherwise ATC refuses to vector
-    and the panel says `DISABLED: NO MSA`. No leg level is ever invented.
+- **Radar vectors to final are incomplete.** *Vectors on every arrival*, off as
+  delivered, asks for them each time, for practice. Without it, ATC vectors only
+  where the published arrival itself ends in vectors, or to turn the aircraft onto
+  an approach that starts in the opposite direction. Known boundaries:
+  - **A sector MSA or grid MORA must resolve**, otherwise ATC refuses to vector.
+    No leg level is ever invented.
   - **Vectors to the IAF are decided and logged but not flown.** Where terrain or
     a curved final rule out vectors to final, the arrival keeps the published
     procedure.
@@ -130,7 +131,8 @@ flights.
 ### Phraseology and speech
 
 - **ICAO / European phraseology only.** US IFR procedures and phraseology are not
-  modelled.
+  modelled; the *USA* choice in the advanced settings is the original plugin's VFR
+  profile.
 - **English only.**
 - **Readback verification covers the numeric items only** — runway, altitude,
   flight level, frequency, speed and squawk. Get one wrong and ATC answers
@@ -143,8 +145,8 @@ flights.
 
 ### Out of scope
 
-- VFR flows are inherited from the original plugin and are not maintained here.
-  They are kept working, not developed.
+- VFR, OpenAI and the offline mode are inherited from the original plugin. The
+  code is still there, but they are no longer supported.
 - **Traffic is information only.** Aircraft present in the simulator are called
   out between 2 and 8 NM and within 1500 ft ("traffic, 11 o'clock, 8 miles,
   converging, indicating flight level 168, King Air"). No heading, level or speed

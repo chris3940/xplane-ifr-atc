@@ -1,25 +1,23 @@
-# xplane_ifr_atc — Linux Port
+# IFR AI ATC — Linux notes
 
-Linux (Ubuntu 24.04 / Zorin OS 18.1) support for [xplane-ifr-atc](README.md).
+Installing from an archive, building from source, and what is specific to Linux.
+To use the plugin, read the [quick guide](docs/quick-guide/QUICK-GUIDE.md); for what
+it does and does not do, the [README](README.md).
 
-> **Status**: working, tested on Zorin OS 18.1 + X-Plane 12.  
-> Branch: `feat/linux-port-pulseaudio` — PR #9 against upstream.
-
-> Flying IFR? See [README.md](README.md) — what the IFR flows do, and
-> their known limitations.
+> **Status**: the platform the plugin is developed and flown on (Zorin OS 18,
+> based on Ubuntu 24.04, x86_64).
 
 ---
 
 ## Supported platforms
 
-| OS | Arch | Backends available |
-|---|---|---|
-| Ubuntu 24.04 LTS | x86_64 | **Local** (whisper.cpp + llama.cpp + Piper, CPU-only), **OpenAI Cloud**, **Mistral Cloud** |
-| Zorin OS 18.1 | x86_64 | same |
-| Other systemd-based distros with PipeWire/PulseAudio | x86_64 | likely works, untested |
+| OS | state |
+|---|---|
+| Ubuntu 24.04 LTS and derivatives, x86_64 | supported, with Mistral |
+| Other distributions with PipeWire or PulseAudio | likely to work, untested |
 
-> No GPU required — all local inference runs on CPU.  
-> Llama 3.2 3B Q4 takes ~5–15 s on a modern CPU; Piper TTS is always fast.
+OpenAI and the offline mode (whisper.cpp, llama.cpp, Piper) are inherited from the
+original plugin and no longer supported.
 
 ---
 
@@ -29,54 +27,52 @@ Linux (Ubuntu 24.04 / Zorin OS 18.1) support for [xplane-ifr-atc](README.md).
 |---|---|
 | X-Plane | 12 (tested 12.1+) |
 | Audio | PulseAudio or PipeWire with PulseAudio compatibility layer (default on Ubuntu 22.04+) |
-| Clipboard paste | `wl-clipboard` (Wayland) or `xclip` (X11) — optional, only needed for the \[Paste\] button in Settings |
-| Disk | ~2.1 GB for local models (downloaded on first launch) + ~19 MB espeak-ng-data (bundled) |
+| Clipboard paste | `wl-clipboard` (Wayland) or `xclip` (X11), needed for *Paste the key* in the settings |
+| Network | an internet connection during the whole flight |
+| Disk | about 100 MB. The offline mode, unsupported, downloads 2.1 GB more |
 
 ---
 
-## Install (pre-built binary)
+## Install (pre-built archive)
 
-1. Download the latest archive:
-   ```
-   xplane_ifr_atc_v<version>-linux-port-<commit>.tar.gz
-   ```
+1. Quit X-Plane, then extract the archive and copy its `xplane_ifr_atc` folder into
+   `X-Plane 12/Resources/plugins/`.
 
-2. Extract into your X-Plane plugins directory:
+   The release archive holds the three systems. A Linux test package
+   (`xplane_ifr_atc-linux-<version>-<commit>-<number>.tar.gz`) has that folder one
+   level down:
    ```bash
-   tar -xzf xplane_ifr_atc_v*-linux-port-*.tar.gz \
+   tar -xzf xplane_ifr_atc-linux-*.tar.gz --strip-components=1 \
        -C ~/X-Plane\ 12/Resources/plugins/
    ```
 
-3. Plugin directory layout after extraction:
+2. Layout:
    ```
    X-Plane 12/Resources/plugins/xplane_ifr_atc/
    ├── lin_x64/
    │   ├── xplane_ifr_atc.xpl
-   │   ├── libpiper.so
-   │   ├── libonnxruntime.so.1        -> libonnxruntime.so.1.22.0
-   │   ├── libonnxruntime.so.1.22.0
-   │   ├── libonnxruntime_providers_shared.so
+   │   └── libpiper.so, libonnxruntime*.so*   (test packages only)
    ├── Resources/
-   │   ├── espeak-ng-data/            (bundled, ~19 MB)
-   │   └── models/                    (empty — filled on first launch)
-   └── data/
-       ├── settings.json
-       ├── models_catalog.json
-       ├── atc_prompt_templates.json
-       ├── vrps/airport_vrps.json
-       └── atc_profiles/eu/ us/ de/
+   │   ├── airport+.json, airspace+.txt       (hand-maintained data)
+   │   ├── ui/                                (the window)
+   │   ├── transcript.log                     (written during each session)
+   │   └── espeak-ng-data/, models/           (offline mode, test packages only)
+   ├── data/
+   │   ├── settings.json                      (your settings)
+   │   ├── models_catalog.json, atc_prompt_templates.json
+   │   ├── vrps/
+   │   └── atc_profiles/eu/ us/
+   └── docs/                                  (quick guide)
    ```
 
-4. Launch X-Plane. On first load, open the **ATC** menu → **Models** tab and download the three local models (~2.1 GB total). Or switch to OpenAI/Mistral Cloud in Settings to skip the download.
-
-5. Optional — install clipboard tool for the \[Paste\] button:
+3. Install a clipboard tool, for *Paste the key*:
    ```bash
-   # Wayland (default on Ubuntu 22.04+ / Zorin 18)
-   sudo apt install wl-clipboard
-
-   # X11
-   sudo apt install xclip
+   sudo apt install wl-clipboard   # Wayland
+   sudo apt install xclip          # X11
    ```
+
+4. Start X-Plane and follow the
+   [quick guide](docs/quick-guide/QUICK-GUIDE.md), section 2.
 
 ---
 
@@ -101,12 +97,13 @@ sudo apt install \
 ### Build
 
 ```bash
-git clone --recurse-submodules <repo-url>
+git clone --recurse-submodules https://github.com/chris3940/xplane-ifr-atc.git
 cd xplane-ifr-atc
 
-make setup    # downloads SDK, ImGui, nlohmann/json, Catch2
-make build    # CMake Release -> build-pr/xplane_ifr_atc.xpl
+make setup    # X-Plane SDK, ImGui, nlohmann/json, Catch2, RmlUi, FreeType
+make build    # CMake Release -> build/xplane_ifr_atc.xpl
 make install  # copies to ~/X-Plane 12/Resources/plugins/xplane_ifr_atc/
+make package  # test package in dist/
 ```
 
 Override the X-Plane path if needed:
@@ -140,7 +137,7 @@ characters appear in logs for audit purposes).
 
 ---
 
-## Known cosmetic issues
+## Known cosmetic issues (former window)
 
 | Issue | Cause | Impact |
 |---|---|---|

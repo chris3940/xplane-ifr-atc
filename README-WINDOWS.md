@@ -1,26 +1,18 @@
-# xplane_ifr_atc — Windows Port
+# IFR AI ATC — Windows notes
 
-Windows 10 / 11 support for [xplane-ifr-atc](README.md).
+Installing, building, and what is specific to Windows. To use the plugin, read the
+[quick guide](docs/quick-guide/QUICK-GUIDE.md); for what it does and does not do, the
+[README](README.md).
 
-> **Status**: cloud-only port; build enabled via GitHub Actions
-> (`windows-latest`, native MSVC). Runtime verification on X-Plane 12
-> Windows in progress.
-> Branch: `windows_support`.
+> **Status**: compiles on GitHub (`windows-latest`, MSVC), **never tried in X-Plane
+> yet. Testers wanted**: open an issue with what you saw.
 
 ---
 
 ## Supported platforms
 
-| OS | Arch | Backends available |
-|---|---|---|
-| Windows 10 (x64) | x86_64 (`win_x64`) | **OpenAI Cloud**, **Mistral Cloud** |
-| Windows 11 (x64) | x86_64 (`win_x64`) | same |
-
-> **Cloud-only.** The Windows slice does **not** compile the local
-> whisper.cpp / llama.cpp / Piper backends (no Metal, no onnxruntime).
-> STT → LM → TTS runs entirely over the OpenAI or Mistral cloud APIs —
-> functionally identical to the x86_64 (Intel) macOS slice. Local CPU
-> inference (already available on Linux) is a later stage.
+Windows 10 and 11, 64-bit (`win_x64`), with Mistral. OpenAI is inherited from the
+original plugin and no longer supported. The offline mode is not compiled for Windows.
 
 ---
 
@@ -28,57 +20,39 @@ Windows 10 / 11 support for [xplane-ifr-atc](README.md).
 
 | Item | Requirement |
 |---|---|
-| X-Plane | 12 (x64, tested 12.1+) |
+| X-Plane | 12 |
 | Network | Internet connection — all inference is cloud-based |
-| API key | OpenAI **or** Mistral key (bring your own) |
+| API key | your own Mistral key |
 | Microphone | Any capture device; Windows mic privacy must allow desktop apps (see below) |
 | Extra DLLs | **None** — libcurl is linked statically (Schannel TLS) |
 | Disk | ~a few MB — no local models are downloaded in cloud mode |
 
 ---
 
-## Install (pre-built binary)
+## Install (pre-built archive)
 
-The Windows build is produced by CI (there is no local MSVC toolchain on
-the developer's Mac). Two ways to obtain it:
-
-**A. Download the CI artifact from a dev box** (macOS/Linux with `gh`):
-```bash
-make ci-remote      # push the branch + trigger the Windows build
-# …wait for the run to go green…
-make win-artifact   # downloads the drop-in folder into dist-win/
-```
-`make win-artifact` fetches the `xplane_ifr_atc-win` artifact into
-`dist-win/xplane_ifr_atc/`.
-
-**B. Download from the GitHub Actions run** directly: open the workflow
-run in the browser and download the **`xplane_ifr_atc-win`** artifact, or
-grab the combined release ZIP from a tagged release (it carries the
-`win_x64/` slice alongside `mac_x64/` and `lin_x64/`).
-
-Then copy the `xplane_ifr_atc/` folder into your X-Plane plugins directory:
-```
-X-Plane 12\Resources\plugins\
-```
-
-Plugin directory layout after extraction:
-```
-X-Plane 12\Resources\plugins\xplane_ifr_atc\
-├── win_x64\
-│   └── xplane_ifr_atc.xpl          (self-contained — libcurl linked statically)
-└── data\
-    ├── settings.json
-    ├── models_catalog.json
-    ├── atc_prompt_templates.json
-    ├── vrps\airport_vrps.json
-    └── atc_profiles\eu\ us\
-```
-
-> No `Resources\models\`, no `espeak-ng-data`, no extra DLLs — cloud mode
-> needs none of them.
-
-Launch X-Plane, open the **ATC** menu → **Settings** tab, pick **OpenAI**
-or **Mistral** as the backend, paste your API key, and click **Save Key**.
+1. Get the release archive, which holds the three systems, or the test build: on
+   GitHub, **Actions**, open a successful run and download `xplane_ifr_atc-win`
+   (GitHub account needed, kept 7 days).
+2. Quit X-Plane and copy the `xplane_ifr_atc` folder into
+   `X-Plane 12\Resources\plugins\`. In the test build, the archive holds that
+   folder.
+3. Layout:
+   ```
+   X-Plane 12\Resources\plugins\xplane_ifr_atc\
+   ├── win_x64\xplane_ifr_atc.xpl       (self-contained, no extra DLL)
+   ├── Resources\
+   │   ├── airport+.json, airspace+.txt (hand-maintained data)
+   │   ├── ui\                          (the window)
+   │   └── transcript.log               (written during each session)
+   └── data\
+       ├── settings.json                (your settings)
+       ├── models_catalog.json, atc_prompt_templates.json
+       ├── vrps\
+       └── atc_profiles\eu\ us\
+   ```
+4. Start X-Plane and follow the
+   [quick guide](docs/quick-guide/QUICK-GUIDE.md), section 2.
 
 ---
 
@@ -86,14 +60,9 @@ or **Mistral** as the backend, paste your API key, and click **Save Key**.
 
 ### Recommended: GitHub Actions
 
-No cross-compile and no local Windows toolchain is needed. The
-`windows-latest` runner has MSVC, the Windows SDK, and vcpkg. Trigger a
-build and download the artifact:
-
-```bash
-make ci-remote      # push current branch + dispatch the build workflow
-make win-artifact   # download xplane_ifr_atc-win -> dist-win/
-```
+No local Windows toolchain is needed: the `windows-latest` runner has MSVC, the
+Windows SDK and vcpkg. In your fork, open **Actions**, choose the build workflow,
+click *Run workflow*, then download `xplane_ifr_atc-win`.
 
 The CI configures with local inference off:
 ```
@@ -115,6 +84,7 @@ If you have Visual Studio 2022 (MSVC), CMake, Ninja and vcpkg installed:
 #    - X-Plane SDK headers + Libraries\Win\*.lib -> sdk\
 #    - Dear ImGui                                 -> vendor\imgui\
 #    - nlohmann/json                              -> vendor\json.hpp
+#    - RmlUi and FreeType                         -> vendor\ui\
 #    (see the "Set up dependencies" step in .github\workflows\build.yml
 #     for the exact download commands)
 
@@ -133,8 +103,8 @@ cmake --build build-win --config Release --target xplane_ifr_atc
 ```
 
 The result is `build-win\xplane_ifr_atc.xpl`. Copy it into
-`…\plugins\xplane_ifr_atc\win_x64\` next to a copy of the repo's `data\`
-folder.
+`…\plugins\xplane_ifr_atc\win_x64\`, next to copies of the repo's `data\` folder
+and of `airport+.json`, `airspace+.txt` and `ui\` in `Resources\`.
 
 > The X-Plane SDK's Windows import libs (`XPLM_64.lib`, `XPWidgets_64.lib`)
 > are downloaded by `make setup` on macOS/Linux and by the CI's setup
@@ -156,11 +126,9 @@ Control Panel → Credential Manager → Windows Credentials
 
 The two backends use separate entries, so switching modes never requires
 re-pasting. Keys are never written to `settings.json` or `Log.txt` (only
-the last 4 characters appear in logs for audit purposes). Manage them from
-the Settings tab's **\[Paste\] / Save Key / Delete Key** buttons —
-`Ctrl+V` is intercepted by X-Plane's command bindings, so use the
-**\[Paste\]** button, which reads the clipboard natively via the Win32
-API (no external tool needed).
+the last 4 characters appear in logs for audit purposes). Use *Paste the key* and
+*Remove* in the **Settings** tab: the plugin reads the clipboard itself, no extra tool
+is needed.
 
 ---
 
@@ -169,7 +137,7 @@ API (no external tool needed).
 | Issue | Cause | Fix |
 |---|---|---|
 | Recording stays silent / no transcript | Windows mic privacy blocks the app | Settings → Privacy & security → Microphone → allow desktop apps to access the microphone |
-| `Ctrl+V` does nothing in the API-key field | X-Plane grabs `Ctrl+V` as a command binding | Use the **\[Paste\]** button in the Settings tab |
+| `Ctrl+V` does nothing in the API-key field | X-Plane grabs `Ctrl+V` as a command binding | Use *Paste the key* in the **Settings** tab |
 
 Windows 10+ has no in-process microphone permission prompt (unlike macOS);
 a blocked device simply yields an empty capture stream.
