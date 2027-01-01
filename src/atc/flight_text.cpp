@@ -8,8 +8,8 @@
 #include "atc/flight_text.hpp"
 
 #include <cctype>
-#include <regex>
 #include <cmath>
+#include <regex>
 #include <sstream>
 
 namespace flight_text {
@@ -172,6 +172,22 @@ std::string suggestion(Stage stage, const Speaker &who) {
     break;
   }
   return {};
+}
+
+int spoken_initial_climb_ft(const std::string &clearance) {
+  static const std::regex re(
+      "initial climb to (?:(\\d{3,5}) feet|(?:FL|flight level ) ?(\\d{2,3}))",
+      std::regex::icase);
+  std::smatch m;
+  if (!std::regex_search(clearance, m, re))
+    return 0;
+  return m[1].matched ? std::stoi(m[1].str()) : std::stoi(m[2].str()) * 100;
+}
+
+std::string spoken_qnh(const std::string &transmission) {
+  static const std::regex re("QNH (\\d{3,4})\\b");
+  std::smatch m;
+  return std::regex_search(transmission, m, re) ? m[1].str() : std::string();
 }
 
 Contact contact(ContactLatch &latch, const std::string &controller,

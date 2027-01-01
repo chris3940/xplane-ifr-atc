@@ -55,6 +55,11 @@ struct Speaker {
 // One sentence, "" when there is nothing to suggest.
 std::string suggestion(Stage stage, const Speaker &who);
 
+// What the controller said: the initial climb of a departure clearance, in feet
+// (0 when there is none), and the QNH ("" when there is none).
+int spoken_initial_climb_ft(const std::string &clearance);
+std::string spoken_qnh(const std::string &transmission);
+
 // The controller the window shows, and the frequency he is on. Two sectors can
 // bear the same name -- "Swiss Radar" on 124.225, then on 128.050 -- so the name
 // alone never tells that the controller has changed: the pilot was told he was not

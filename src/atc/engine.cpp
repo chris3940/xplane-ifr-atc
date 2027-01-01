@@ -17069,6 +17069,95 @@ static Steering steer_to_ident(const std::string &ident) {
   return st;
 }
 
+// ── the departure, fix by fix ───────────────────────────────────────────────
+// The route tracker starts on the filed route, so from the clearance to the end of
+// the SID nothing said where the aircraft was going (user, 2027-01-01: the first
+// fix of the SID is expected on the ground). For display only. [C. P. Potter]
+struct SidLeg {
+  cifp_reader::StarWaypoint wp;
+  double lat = 0.0, lon = 0.0;
+};
+static std::vector<SidLeg> s_sid_legs;
+static std::string s_sid_legs_key;
+static std::size_t s_sid_leg = 0;
+static double s_sid_leg_closest_nm = 1.0e9;
+
+static bool on_the_sid(const xplane_context::XPlaneContext &ctx) {
+  using AS = atc_state_machine::ATCState;
+  if (s_sid_direct_issued)
+    return false;
+  switch (atc_state_machine::get_state()) {
+  case AS::IFR_PREDEP_CLEARANCE:
+  case AS::IFR_CLEARED:
+  case AS::IFR_LINE_UP_AND_WAIT:
+  case AS::IFR_DEPARTURE_CLEARED:
+  case AS::IFR_FREQ_HANDOFF:
+  case AS::IFR_EN_ROUTE:
+  case AS::IFR_RADAR_CONTACT:
+    return true;
+  case AS::GROUND_CONTACT:
+  case AS::TAXI_CLEARED:
+  case AS::TOWER_CONTACT:
+    return ctx.on_ground && atc_state_machine::ifr_clearance_given();
+  default:
+    return false;
+  }
+}
+
+// Loads the SID of the departure runway and follows the aircraft along it.
+static void follow_sid(const xplane_context::XPlaneContext &ctx) {
+  if (!on_the_sid(ctx)) {
+    s_sid_legs.clear();
+    s_sid_legs_key.clear();
+    return;
+  }
+  const std::string &dep = ctx.ifr_departure_icao.empty()
+                               ? ctx.nearest_airport_id
+                               : ctx.ifr_departure_icao;
+  const std::string &rwy = departure_sid::runway(ctx);
+  const std::string key = dep + "/" + rwy + "/" + ctx.ifr_cifp_sid;
+  if (key != s_sid_legs_key) {
+    s_sid_legs_key = key;
+    s_sid_legs.clear();
+    s_sid_leg = 0;
+    s_sid_leg_closest_nm = 1.0e9;
+    if (ctx.ifr_cifp_sid.empty())
+      return;
+    std::vector<std::string> idents;
+    const auto wps = cifp_reader::sid_waypoints(ctx.cifp_dir, dep,
+                                                ctx.ifr_cifp_sid, rwy, false);
+    for (const auto &w : wps)
+      idents.push_back(w.ident);
+    const auto pos = lookup_fix_positions_near(ctx, idents, dep);
+    for (const auto &w : wps)
+      if (const auto it = pos.find(w.ident); it != pos.end())
+        s_sid_legs.push_back({w, it->second.first, it->second.second});
+  }
+  if (ctx.on_ground || s_sid_leg >= s_sid_legs.size())
+    return;
+  const auto dist = [&](std::size_t i) {
+    return traffic_geometry::distance_nm(ctx.latitude, ctx.longitude,
+                                         s_sid_legs[i].lat, s_sid_legs[i].lon);
+  };
+  const auto next = [&](std::size_t i) {
+    s_sid_leg = i;
+    s_sid_leg_closest_nm = 1.0e9;
+  };
+  // Overflown, or passed wide: it came within 4 NM and is going away. Never on the
+  // distance to the following fix: off LFLP 22 VENAT, behind, is the nearer one.
+  const double d = dist(s_sid_leg);
+  s_sid_leg_closest_nm = std::min(s_sid_leg_closest_nm, d);
+  if (d < 1.0 || (s_sid_leg_closest_nm < 4.0 && d > s_sid_leg_closest_nm + 1.0)) {
+    next(s_sid_leg + 1);
+    return;
+  }
+  for (std::size_t i = s_sid_leg + 1; i < s_sid_legs.size(); ++i)
+    if (dist(i) < 1.5) {
+      next(i + 1);
+      return;
+    }
+}
+
 Steering steering_in_force(const xplane_context::XPlaneContext &ctx) {
   Steering st;
   // Truncated, not rounded: the pilot must read the number that was spoken.
@@ -17088,6 +17177,19 @@ Steering steering_in_force(const xplane_context::XPlaneContext &ctx) {
       s_sid_direct_issued && !s_sid_direct_reached &&
       !ctx.ifr_sid_last_fix.empty())
     return steer_to_ident(ctx.ifr_sid_last_fix);
+
+  follow_sid(ctx);
+  if (s_sid_leg < s_sid_legs.size()) {
+    const auto &leg = s_sid_legs[s_sid_leg];
+    st.fix = leg.wp.ident;
+    st.lat = leg.lat;
+    st.lon = leg.lon;
+    st.alt_ft = leg.wp.alt.feet;
+    st.is_fl = leg.wp.alt.is_fl;
+    st.is_ceiling = leg.wp.is_ceiling;
+    st.is_floor = leg.wp.is_floor;
+    return st;
+  }
 
   const bool tracked = s_route_fix_idx >= 0 &&
                        s_route_fix_idx < static_cast<int>(s_route_fixes.size());
@@ -17683,6 +17785,7 @@ std::string take_pending_transcript_note() {
 }
 
 std::string poll_route_tracker(const xplane_context::XPlaneContext &ctx) {
+  follow_sid(ctx); // also when the window is closed
   // Priority: return any pending ATC-direct event before the rate-limited
   // proximity check so atc_session sees it on the very next frame.
   if (!s_pending_route_direct.empty()) {

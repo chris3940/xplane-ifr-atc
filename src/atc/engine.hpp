@@ -459,6 +459,9 @@ struct Steering {
   std::string fix;      // empty when a heading is in force
   double lat = 0.0, lon = 0.0;
   int route_idx = -1; // index in route_fixes_info(), -1 = not on the route
+  // Published limit of a SID fix, before the route tracker has started.
+  int alt_ft = 0;
+  bool is_fl = false, is_ceiling = false, is_floor = false;
 };
 Steering steering_in_force(const xplane_context::XPlaneContext &ctx);
 

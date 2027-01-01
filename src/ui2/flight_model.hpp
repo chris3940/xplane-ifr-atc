@@ -58,6 +58,7 @@ struct FlightModel {
 
   // In force
   std::string level, route, speed, squawk;
+  std::string level_name; // "Level", or the QNH the altitude goes with
   bool level_new = false;
   std::string heading; // assigned by ATC; takes the place of the fix
   std::string fix, fix_limit, fix_distance;
@@ -98,6 +99,7 @@ struct FlightModel {
     f("say", &M::say);
     f("suggestion", &M::suggestion);
     f("level", &M::level);
+    f("level_name", &M::level_name);
     f("route", &M::route);
     f("speed", &M::speed);
     f("squawk", &M::squawk);

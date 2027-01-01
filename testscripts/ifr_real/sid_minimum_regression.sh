@@ -67,6 +67,28 @@ want   "the runway stays the one ATC gave"   "departure runway 22, SID VENA2A, f
 want   "FL130 is cleared, the SID minimum"   "ATC \[sid\]:.*climb flight level 130"
 reject "never below it"                      "ATC \[sid\]:.*climb flight level (1[0-2]0|[0-9]0)"
 
+echo "--- the window follows the SID: SOCOF, LP610, VENAT ---"
+run "$(flight 22 22 | sed '/^set state IFR_RADAR_CONTACT/,$d')
+set on_ground 1
+poll 5
+set on_ground 0
+poll 5
+set lat 45.8620
+set lon 6.0210
+poll 5
+set lat 45.9300
+set lon 6.0300
+poll 5
+set lat 46.0210
+set lon 6.2160
+poll 5
+set lat 46.0600
+set lon 6.2800
+poll 5"
+got="$(grep -oE "STEER : .*" <<<"$OUT" | sed 's/STEER : //' | tr '\n' ' ')"
+if [[ "$got" == "SOCOF LP610 VENAT " ]]; then echo "  PASS  the fixes of the SID, in order";
+else echo "  FAIL  the fixes of the SID, in order"; echo "        got: $got"; FAILED=1; fi
+
 echo "--- a real departure off 04, which borrows the SID of 22 ---"
 run "$(flight 04 04)"
 want   "the minimum of the borrowed SID"     "departure runway 04, SID VENA2A, floor 13000"

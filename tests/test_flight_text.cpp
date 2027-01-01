@@ -111,3 +111,15 @@ TEST_CASE("flight_text: two sectors with the same name", "[flight_text]") {
   c = ft::contact(latch, "Samedan Information", "", 128.050f, 135.325f);
   CHECK(c.mhz == 135.325f);
 }
+
+TEST_CASE("flight_text: initial climb and QNH of the clearance", "[flight_text]") {
+  const std::string said =
+      "Foxtrot Charlie Papa Oscar Tango, Annecy Ground, cleared to Samedan as "
+      "filed via VENAT 2 Alpha, initial climb to 6500 feet, squawk 1354, QNH 1004.";
+  CHECK(ft::spoken_initial_climb_ft(said) == 6500);
+  CHECK(ft::spoken_qnh(said) == "1004");
+  CHECK(ft::spoken_initial_climb_ft("initial climb to FL070, squawk 1354") == 7000);
+  CHECK(ft::spoken_initial_climb_ft("initial climb to flight level 100") == 10000);
+  CHECK(ft::spoken_initial_climb_ft("climb flight level 130") == 0);
+  CHECK(ft::spoken_qnh("descend flight level 160").empty());
+}

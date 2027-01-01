@@ -172,6 +172,7 @@ std::vector<std::pair<std::string, FlightModel>> cases() {
   m.say = "Taxi to holding point Delta, runway 22, verify squawk 5763 mode "
           "Charlie, November Romeo Charlie.";
   m.level = "6500 ft";
+  m.level_name = "QNH 1004";
   m.route = "VENAT 2A";
   m.fix = "LP610";
   m.fix_limit = "FL130 +";
@@ -191,6 +192,7 @@ std::vector<std::pair<std::string, FlightModel>> cases() {
   m.instruction = "Contact Geneva Approach on 119.530.";
   m.read_back = true;
   m.level = "FL130";
+  m.level_name = "Level";
   m.route = "VENAT 2A";
   m.fix = "VENAT";
   m.fix_distance = "9 NM";
@@ -212,6 +214,7 @@ std::vector<std::pair<std::string, FlightModel>> cases() {
   m.items = {{"13000 feet", false}};
   m.say = "Descend 13000 feet, QNH 1024, November Romeo Charlie.";
   m.level = "13000 ft";
+  m.level_name = "QNH 1000";
   m.level_new = true;
   m.route = "RNAV 03";
   m.fix = "ZS700";

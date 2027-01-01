@@ -223,6 +223,25 @@ flight_text::Stage stage_now(const xplane_context::XPlaneContext &ctx) {
   return st == State::IFR_CLEARED ? Stage::Cleared : Stage::None;
 }
 
+// The last thing ATC said that `read` finds something in.
+template <class F> auto last_said(F read) -> decltype(read(std::string())) {
+  const auto &log = atc_session::transcript_entries();
+  for (auto e = log.rbegin(); e != log.rend(); ++e)
+    if (e->kind == atc_session::TranscriptKind::Tower)
+      if (auto found = read(e->text); found != decltype(found){})
+        return found;
+  return {};
+}
+
+// The level in force. Before the first climb given in the air it is the initial
+// climb of the departure clearance.
+int cleared_ft() {
+  const int feet = engine::current_cleared_alt_ft();
+  if (feet > 0 || !sm::ifr_clearance_given())
+    return feet;
+  return last_said(flight_text::spoken_initial_climb_ft);
+}
+
 void fill_suggestion(FlightModel &m, const xplane_context::XPlaneContext &ctx,
                      int transition_ft) {
   if (m.to_read_back || m.transfer || !settings::show_phraseology_hints())
@@ -238,7 +257,7 @@ void fill_suggestion(FlightModel &m, const xplane_context::XPlaneContext &ctx,
       simbrief_ofp::get().destination_icao);
   if (who.destination.empty())
     who.destination = simbrief_ofp::get().destination_icao;
-  const int feet = engine::current_cleared_alt_ft();
+  const int feet = cleared_ft();
   if (feet > 0)
     who.level = feet >= transition_ft
                     ? "flight level " + std::to_string(feet / 100)
@@ -276,9 +295,15 @@ void fill_in_force(FlightModel &m, const xplane_context::XPlaneContext &ctx,
   }
   static std::string s_level;
   static double s_since = -1.0e9;
-  m.level = flight_text::level(engine::current_cleared_alt_ft(), transition_ft);
+  const int feet = cleared_ft();
+  m.level = flight_text::level(feet, transition_ft);
   if (m.level.empty())
     m.level = "---";
+  m.level_name = fr ? "Niveau" : "Level";
+  if (feet > 0 && m.level.rfind("FL", 0) != 0) {
+    const std::string qnh = last_said(flight_text::spoken_qnh);
+    m.level_name = qnh.empty() ? "Altitude" : "QNH " + qnh;
+  }
   if (m.level != s_level) {
     s_level = m.level;
     s_since = ctx.now_secs;
@@ -302,6 +327,8 @@ void fill_in_force(FlightModel &m, const xplane_context::XPlaneContext &ctx,
         std::to_string(std::lround(traffic_geometry::distance_nm(
             ctx.latitude, ctx.longitude, steer.lat, steer.lon))) +
         " NM";
+  m.fix_limit = flight_text::fix_limit(steer.alt_ft, steer.is_fl,
+                                       steer.is_ceiling, steer.is_floor);
   const auto fixes = engine::route_fixes_info(nullptr);
   if (steer.route_idx < 0 || steer.route_idx >= static_cast<int>(fixes.size()))
     return;

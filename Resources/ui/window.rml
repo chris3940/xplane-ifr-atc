@@ -167,7 +167,7 @@
         <div class="card" data-if="squawk != ''">
             <h2>[[EN VIGUEUR||IN FORCE]]</h2>
             <div class="four">
-                <div class="cell" data-class-new="level_new"><div class="value">{{level}}</div><div class="name">[[Niveau||Level]]</div></div>
+                <div class="cell" data-class-new="level_new"><div class="value">{{level}}</div><div class="name">{{level_name}}</div></div>
                 <div class="cell" data-if="heading != ''"><div class="value">{{heading}}</div><div class="name">[[Cap||Heading]]</div></div>
                 <div class="cell" data-if="heading == '' &amp;&amp; fix != ''"><div class="value">{{fix}}</div><div class="name">[[Prochain point||Next fix]]</div></div>
                 <div class="cell" data-if="heading == '' &amp;&amp; fix == ''"><div class="value">---</div><div class="name">[[Prochain point||Next fix]]</div></div>
