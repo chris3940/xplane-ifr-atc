@@ -10,6 +10,33 @@ of a real flight, and says which one.
 
 ---
 
+## 0.9 — in preparation
+
+A new numbering: 0.9 comes **after** the 4.x versions. The project is now devoted
+to IFR in Europe with Mistral. VFR, OpenAI and the offline mode stay in the code
+but are no longer supported.
+
+- **One new window**, in English or French: flight, frequencies, radio, plan,
+  settings, about. It shows what is still to be read back, what may be said, and
+  what is in force from the departure clearance on.
+- **New name**: IFR AI ATC, folder `xplane_ifr_atc`.
+- **Works without a Navigraph subscription**, on the data shipped with X-Plane.
+  Current data stays strongly recommended.
+- **Requests**: direct to a fix, spelled if need be, higher or lower level, a given
+  level, QNH.
+- **Level watch**: ATC compares the true pressure altitude with the cleared level,
+  300 ft, or 200 ft from FL290 to FL410, and asks to check the altimeter setting.
+- **An instruction left unanswered is given again**, frequency changes included.
+- **A climb is never cleared below the first published minimum of the SID**, even
+  when the wind turns during the take-off.
+- **Radar vectors corrected for the wind** when the aircraft comes from beyond the
+  final approach fix.
+- **OpenTBM**: a plan imported in the aircraft is taken over or offered.
+
+Windows and macOS versions are built; neither has been tried in X-Plane yet.
+
+---
+
 ## 4.4.0 — what changed since 4.3.1
 
 The short version for someone upgrading: **4.3.1 flew an IFR arrival on a

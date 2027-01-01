@@ -52,9 +52,9 @@ Maintenez la touche pour parler, parlez en anglais, relâchez. L'ATC répond apr
 
 **Trois habitudes qui font que tout marche :**
 
-- **Collationnez les chiffres** : piste, niveau, cap, vitesse, QNH, transpondeur, fréquence. Ceux qui manquent encore restent orange sous *Dernière instruction*. Si l'un est faux, l'ATC le répète, deux fois au plus.
+- **Collationnez les chiffres** : piste, niveau, cap, vitesse, QNH, transpondeur, fréquence. Ceux qui manquent encore restent orange sous *Dernière instruction*. Si l'un est faux, l'ATC le répète, deux fois au plus. Une instruction restée sans réponse est répétée aussi, trois fois au plus.
 - **Après un transfert, changez de fréquence et appelez.** Le nouveau contrôleur attend votre appel avant de donner quoi que ce soit. *Mettre en attente* prépare la fréquence, *Échanger*, dans l'onglet Fréquences, la rend active.
-- **Volez ce qui est autorisé, rien de plus.** *En vigueur* montre le niveau, le prochain point autorisé ou votre cap radar, la vitesse et le transpondeur.
+- **Volez ce qui est autorisé, rien de plus.** *En vigueur* montre le niveau, ou l'altitude et son QNH, le prochain point autorisé ou votre cap radar, la vitesse et le transpondeur. L'ATC voit votre vrai niveau : s'il dit *check altimeter setting*, vérifiez STD ou le QNH.
 
 ## 5. Ce que vous pouvez demander
 

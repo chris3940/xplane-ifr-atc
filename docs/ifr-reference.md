@@ -20,7 +20,7 @@ work, but nobody has checked.
 | Inference backend | **Mistral Cloud** — `voxtral-mini-transcribe-2507` (STT), a Mistral chat model (intent; *small* as delivered), `voxtral-mini-tts-2603` (TTS) | Local (whisper/llama/Piper) and OpenAI Cloud — no longer supported, see below |
 | Navigation data | **Navigraph**, current cycle | the data shipped with X-Plane; expect missing or stale procedures |
 | Region | France, Alps, northern Italy, Switzerland, with a few flights to Austria and Germany | everywhere else |
-| Approach type | **RNAV / RNP** | ILS, VOR, LOC and NDB finals were unusable until 2026-08-14 (the navdata reader dropped their final segment) and are fixed but **unflown** |
+| Approach type | **RNAV / RNP** most; **ILS** flown to landing at Dortmund 06 and Geneva 22 | VOR, LOC and NDB finals: readable since 2026-08-14, never flown |
 | Platform | Linux | Windows and macOS compile, but have never been tried in X-Plane |
 
 **Speech recognition is tuned for Voxtral specifically, and that tuning does not

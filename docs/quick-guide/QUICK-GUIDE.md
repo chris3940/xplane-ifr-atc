@@ -52,9 +52,9 @@ Hold the push-to-talk button, speak in English, release it. ATC answers after a 
 
 **Three habits that make everything work:**
 
-- **Read back the figures**: runway, level, heading, speed, QNH, squawk, frequency. Those still missing stay amber under *Last instruction*. If one is wrong, ATC says it again, twice at most.
+- **Read back the figures**: runway, level, heading, speed, QNH, squawk, frequency. Those still missing stay amber under *Last instruction*. If one is wrong, ATC says it again, twice at most. An instruction you do not answer is repeated too, three times at most.
 - **After a transfer, change frequency and call.** The new controller waits for your call before giving anything else. *Set standby* prepares the frequency, *Swap* in the Frequencies tab makes it active.
-- **Fly what is cleared, no more.** *In force* shows the level, the next fix you are cleared to or your radar heading, the speed and the squawk.
+- **Fly what is cleared, no more.** *In force* shows the level, or the altitude and its QNH, the next fix you are cleared to or your radar heading, the speed and the squawk. ATC sees your real level: if it asks you to *check altimeter setting*, check STD or the QNH.
 
 ## 5. What you can ask for
 
