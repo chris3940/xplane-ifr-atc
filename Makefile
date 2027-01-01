@@ -472,8 +472,10 @@ endif
 # (any git hash), computed as max(existing trailing -N) + 1 — NOT a file
 # count. This survives manual renames (e.g. -23) and new commits: the next
 # build after -23 is always -24, never a reset to -2.
+# No hash sign in this line: macOS ships GNU make 3.81, which takes it for a comment
+# even inside $(shell), and then refuses the whole Makefile.
 _DIST_BASE    := xplane_ifr_atc-$(DIST_PLATFORM)-$(DIST_VERSION)-$(DIST_GIT_HASH)
-DIST_BUILD_N  := $(shell m=$$(for f in dist/xplane_ifr_atc-$(DIST_PLATFORM)-$(DIST_VERSION)-*.$(DIST_EXT); do [ -e "$$f" ] || continue; b=$${f%.$(DIST_EXT)}; echo $${b##*-}; done | sort -n | tail -1); echo $$(( $${m:-0} + 1 )))
+DIST_BUILD_N  := $(shell m=$$(for f in dist/xplane_ifr_atc-$(DIST_PLATFORM)-$(DIST_VERSION)-*.$(DIST_EXT); do [ -e "$$f" ] || continue; b=$${f%.$(DIST_EXT)}; echo "$$b"; done | sed 's/.*-//' | sort -n | tail -1); echo $$(( $${m:-0} + 1 )))
 DIST_NAME     := $(_DIST_BASE)-$(DIST_BUILD_N)
 DIST_STAGE    := dist/$(DIST_NAME)/xplane_ifr_atc
 
