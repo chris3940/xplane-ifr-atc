@@ -36,11 +36,14 @@ jobs:
         # pkg-config + libpulse-dev are needed even for the test build: CMake
         # configures the whole project (incl. the plugin module's
         # pkg_check_modules(PULSE REQUIRED ...)) before building any target.
+        # libgl1-mesa-dev for the same reason: the RmlUi window makes OpenGL
+        # REQUIRED at configure time.
         run: |
           sudo apt-get update
           sudo apt-get install -y \
             cmake pkg-config unzip \
-            libcurl4-openssl-dev libssl-dev libpulse-dev
+            libcurl4-openssl-dev libssl-dev libpulse-dev \
+            libgl1-mesa-dev
 
       - name: Setup dependencies (cloud-only — no submodules)
         run: make setup-cloud
