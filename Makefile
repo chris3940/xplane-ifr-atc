@@ -48,7 +48,7 @@ LINT_EXCLUDE := $(LINT_EXCLUDE_WIN) src/audio/audio_input_coreaudio.cpp
 endif
 LINT_SOURCES := $(filter-out $(LINT_EXCLUDE),$(wildcard src/main.cpp src/*/*.cpp))
 
-.PHONY: test-departure-tracker test-arrival-level all help setup setup-cloud build install install-mac install-linux install-data package clean distclean format lint sanitize release release-build cleanup-tags cleanup-branches cleanup-runs cleanup-cache repl run-repl ifr-repl run-ifr-repl replay replay-star replay-lsgg replay-lfmn replay-lowi replay-join replay-lszs test-sid-direct test-no-plan test-nice test-requests test-restart test-depfield test-climb test-lineup test test-unit test-scenarios test-afis test-stars test-crossing ui-check sim-check ci-remote win-artifact skunkcrafts
+.PHONY: test-departure-tracker test-arrival-level all help setup setup-cloud build install install-mac install-linux install-data package clean distclean format lint sanitize release release-build cleanup-tags cleanup-branches cleanup-runs cleanup-cache repl run-repl ifr-repl run-ifr-repl replay replay-star replay-lsgg replay-lfmn replay-lowi replay-join replay-lszs test-sid-direct test-no-plan test-nice test-requests test-restart test-depfield test-climb test-sid-min test-lineup test test-unit test-scenarios test-afis test-stars test-crossing ui-check sim-check ci-remote win-artifact skunkcrafts
 
 .DEFAULT_GOAL := help
 
@@ -565,6 +565,10 @@ test-restart: ifr-repl
 
 test-depfield: ifr-repl
 	@testscripts/ifr_real/sid_departure_field_regression.sh
+
+# LFLP->LSZS 2027-01-01: FL100 cleared under an FL130 SID minimum.
+test-sid-min: ifr-repl
+	@testscripts/ifr_real/sid_minimum_regression.sh
 
 test-climb: ifr-repl
 	@testscripts/ifr_real/climb_ladder_regression.sh

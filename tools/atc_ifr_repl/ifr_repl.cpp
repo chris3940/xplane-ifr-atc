@@ -27,6 +27,7 @@
 #include "core/xplane_context.hpp"
 #include "data/airspace_db.hpp"
 #include "data/cifp_reader.hpp"
+#include "data/departure_sid.hpp"
 #include "data/traffic_geometry.hpp"
 #include "data/openair_db.hpp"
 #include "backends/simbrief_client.hpp"
@@ -404,6 +405,19 @@ void cmd_set(std::string &callsign, const std::string &rest) {
       // sets it; here it is set by hand so a test can drift "airport" to a
       // field being overflown and prove the SID climb ignores the drift.
       ctx.ifr_departure_icao = value;
+    } else if (field == "fpl_first_fix") {
+      ctx.ifr_fpl_first_fix = value;
+    } else if (field == "takeoff_wind_runway") {
+      // Last seconds on the ground, as the plugin lives them: the wind runway
+      // turns to `value`, then the SID is resolved as it is every frame.
+      ctx.active_runway = value;
+      departure_sid::latch_runway(ctx, atc_state_machine::assigned_runway());
+      departure_sid::resolve(ctx);
+      std::printf("departure runway %s, SID %s, floor %d ft\n",
+                  departure_sid::runway(ctx).c_str(), ctx.ifr_cifp_sid.c_str(),
+                  ctx.ifr_sid_floor_alt_ft);
+    } else if (field == "assigned_runway") {
+      atc_state_machine::set_assigned_runway(value);
     } else if (field == "ifr_sid_last_fix") {
       ctx.ifr_sid_last_fix = value;
     } else {

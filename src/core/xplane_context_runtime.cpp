@@ -14,6 +14,7 @@
 #include "data/airport_overrides.hpp"
 #include "data/airspace_db.hpp"
 #include "data/cifp_reader.hpp"
+#include "data/departure_sid.hpp"
 #include "data/navdata_source.hpp"
 #include "data/simbrief_ofp.hpp"
 #include "data/traffic_geometry.hpp"
@@ -1742,8 +1743,7 @@ void update() {
     ctx.ifr_departure_ta_ft = ctx.transition_alt_ft;
     ctx.ifr_departure_lat = ctx.airport_lat;
     ctx.ifr_departure_lon = ctx.airport_lon;
-    if (!ctx.active_runway.empty())
-      ctx.ifr_departure_runway = ctx.active_runway;
+    departure_sid::latch_runway(ctx, atc_state_machine::assigned_runway());
   } else if (ctx.ifr_departure_icao.empty()) {
     const auto ofp_dep = simbrief_ofp::get();
     if (ofp_dep.valid && !ofp_dep.origin_icao.empty())
@@ -1758,58 +1758,8 @@ void update() {
   const std::string &dep_icao =
       ctx.ifr_departure_icao.empty() ? ctx.nearest_airport_id
                                      : ctx.ifr_departure_icao;
-  const std::string &dep_rwy =
-      ctx.ifr_departure_runway.empty() ? ctx.active_runway
-                                       : ctx.ifr_departure_runway;
-  if (!ctx.cifp_dir.empty() && !dep_icao.empty() && !dep_rwy.empty()) {
-    // SID resolution — three-step search when FPL first fix is known:
-    // 1. Exact last-fix match on active runway (fastest, most precise).
-    // 2. Exact last-fix match on ANY runway — handles airports like LFLP
-    //    where CIFP publishes SIDs only for one runway end (RW22) even when
-    //    the wind-based active runway is the opposite end (RW04).
-    // 3. Prefix match: first 3 chars of fpl_first_fix against SID names —
-    //    implements the ICAO SID naming convention (e.g. "LTP" → "LTP2A")
-    //    and handles SimBrief routes where the first token after the SID is
-    //    a downstream fix rather than the SID exit fix itself.
-    // Fallback: alphabetically first SID for the active runway.
-    // Resolved afresh: a leftover from the previous field was read out at Annecy
-    // as "PELA 1 Victor", a Samedan SID.
-    ctx.ifr_cifp_sid.clear();
-    if (!ctx.ifr_fpl_first_fix.empty()) {
-      ctx.ifr_cifp_sid = cifp_reader::sid_name_for_last_fix(
-          ctx.cifp_dir, dep_icao, dep_rwy,
-          ctx.ifr_fpl_first_fix);
-      if (ctx.ifr_cifp_sid.empty())
-        ctx.ifr_cifp_sid = cifp_reader::sid_name_for_last_fix(
-            ctx.cifp_dir, dep_icao, /*any runway*/ "",
-            ctx.ifr_fpl_first_fix);
-      if (ctx.ifr_cifp_sid.empty() && ctx.ifr_fpl_first_fix.size() >= 3)
-        ctx.ifr_cifp_sid = cifp_reader::sid_name_for_fix_prefix(
-            ctx.cifp_dir, dep_icao,
-            ctx.ifr_fpl_first_fix.substr(0, 3));
-    }
-    if (ctx.ifr_cifp_sid.empty())
-      ctx.ifr_cifp_sid = cifp_reader::sid_name_for_runway(
-          ctx.cifp_dir, dep_icao, dep_rwy);
-    auto bind = cifp_reader::sid_binding_altitude(
-        ctx.cifp_dir, dep_icao, dep_rwy,
-        ctx.ifr_cifp_sid);
-    ctx.ifr_sid_min_alt_ft = bind.alt.feet;
-    ctx.ifr_sid_min_is_fl = bind.alt.is_fl;
-    ctx.ifr_sid_min_waypoint = bind.waypoint;
-    ctx.ifr_sid_floor_alt_ft = bind.floor_alt.feet;
-    ctx.ifr_sid_floor_waypoint = bind.floor_waypoint;
-    ctx.ifr_sid_last_fix = cifp_reader::sid_last_fix(
-        ctx.cifp_dir, dep_icao, ctx.ifr_cifp_sid);
-  } else {
-    ctx.ifr_cifp_sid.clear();
-    ctx.ifr_sid_min_alt_ft = 0;
-    ctx.ifr_sid_min_is_fl = false;
-    ctx.ifr_sid_min_waypoint.clear();
-    ctx.ifr_sid_floor_alt_ft = 0;
-    ctx.ifr_sid_floor_waypoint.clear();
-    ctx.ifr_sid_last_fix.clear();
-  }
+  const std::string &dep_rwy = departure_sid::runway(ctx);
+  departure_sid::resolve(ctx);
 
   // Validate SimBrief SID: only discard it when CIFP resolved a SID for this
   // runway (proving the file is accessible) AND the SimBrief SID is not listed

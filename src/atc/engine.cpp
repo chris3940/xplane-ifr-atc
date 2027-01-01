@@ -27,6 +27,7 @@
 #include "data/airspace_db.hpp"
 #include "data/airport_overrides.hpp"
 #include "data/cifp_reader.hpp"
+#include "data/departure_sid.hpp"
 #include "data/mora_db.hpp"
 #include "data/msa_db.hpp"
 #include "data/openair_db.hpp"
@@ -2308,7 +2309,7 @@ int departure_report_alt_ft(const xplane_context::XPlaneContext &ctx,
   int report_alt = flight_phase::get_ifr_defaults().tower_report_alt_ft;
   if (report_alt > 0) {
     const auto init = cifp_reader::initial_altitude(
-        ctx.cifp_dir, ctx.nearest_airport_id, ctx.active_runway);
+        ctx.cifp_dir, ctx.nearest_airport_id, departure_sid::runway(ctx));
     const int field_ft =
         static_cast<int>(ctx.altitude_ft_msl - ctx.height_agl_ft);
     if (init.feet > 0 && !init.is_fl &&
@@ -17033,7 +17034,7 @@ static void build_sid_route_table(const xplane_context::XPlaneContext &ctx) {
   //    is present with its constraint even when the filed route omits it.
   if (!ctx.cifp_dir.empty() && !dep.empty() && !sid.empty()) {
     const auto sw = cifp_reader::sid_waypoints(ctx.cifp_dir, dep, sid,
-                                               ctx.active_runway,
+                                               departure_sid::runway(ctx),
                                                /*constrained_only=*/false);
     std::vector<std::string> idents;
     for (const auto &wp : sw)
@@ -17075,7 +17076,7 @@ static void build_sid_route_table(const xplane_context::XPlaneContext &ctx) {
   logging::info("[route] SID table: %d fixes (SID %s from CIFP + navlog, dep=%s rwy=%s)",
                 static_cast<int>(s_route_fixes.size()),
                 sid.empty() ? "(none)" : sid.c_str(), dep.c_str(),
-                ctx.active_runway.c_str());
+                departure_sid::runway(ctx).c_str());
 
   s_route_fix_idx = route_position_idx(ctx);
   logging::info("[route] departure tracker: next fix %s (idx %d of %d)",

@@ -663,7 +663,9 @@ CifpBindingAlt sid_binding_altitude(const std::string &cifp_dir,
                                     const std::string &icao,
                                     const std::string &active_runway,
                                     const std::string &sid_name) {
-  if (cifp_dir.empty() || icao.empty() || active_runway.empty())
+  // Empty runway = any runway, but then the SID must be named.
+  if (cifp_dir.empty() || icao.empty() ||
+      (active_runway.empty() && sid_name.empty()))
     return {};
 
   std::string cache_key = icao + ":" + active_runway + ":" +
@@ -706,7 +708,7 @@ CifpBindingAlt sid_binding_altitude(const std::string &cifp_dir,
     auto f = split_csv(line);
     if (f.size() < 24)
       continue;
-    if (trim(f[3]) != rwy_match)
+    if (!active_runway.empty() && trim(f[3]) != rwy_match)
       continue;
     if (!sid_name.empty() && trim(f[2]) != sid_name)
       continue;
@@ -751,6 +753,15 @@ CifpBindingAlt sid_binding_altitude(const std::string &cifp_dir,
       best.waypoint = wp;
       best.sid = sid_id;
     }
+  }
+
+  // The SID is published for another runway only (LFLP: 22, flown off 04 as
+  // well): its minima apply all the same.
+  if (exit_by_sid.empty() && !active_runway.empty() && !sid_name.empty()) {
+    best = sid_binding_altitude(cifp_dir, icao, /*any runway*/ "", sid_name);
+    std::lock_guard<std::mutex> lk(g_alt_cache_mutex);
+    g_binding_alt_cache[cache_key] = best;
+    return best;
   }
 
   // The floor is the minimum at the EARLIEST constrained fix (lowest sequence

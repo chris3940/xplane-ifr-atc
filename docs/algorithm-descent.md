@@ -3,7 +3,7 @@
 Specification of the IFR arrival descent: which altitude ATC gives, and the moment
 it decides to give it.
 
-**Spec version:** 1.6 · **Dated:** 2026-12-31 · **Build:** v4.4.0-beta (pkg 46)
+**Spec version:** 1.7 · **Dated:** 2027-01-01 · **Build:** v4.4.0-beta (pkg 49)
 **Reference slope:** `kDescentSlopeFtPerNm = 265 ft/NM` = 2.5°
 
 All figures below are measured on the DIK → EDLW replay of the flown route, taken
@@ -388,6 +388,14 @@ The ladder is abandoned the moment the state leaves `IFR_RADAR_CONTACT` /
 
 ---
 
+**The SID minimum, and whose runway it is read on.** The first level is never
+below the minimum of the first constrained SID fix (LFLP VENAT 2A: FL130 at
+LP610). That minimum is read for the DEPARTURE runway (`departure_sid`): the one
+ATC gave, and only before that the one the wind favours. A SID published for
+another runway only keeps its minima. On 2027-01-01 the wind runway turned from
+22 to 04 during the take-off roll, the minimum read 0, and FL100 was cleared.
+Test: `make test-sid-min`.
+
 ## 11. The floor of an arrival without a STAR
 
 With no STAR the negotiated level is `cruise × 0.66`, which knows nothing about the
@@ -411,3 +419,4 @@ one published on the airport's SID records, else 5 000 ft.
 | 1.2 | 2026-08-17 | v4.4.0-beta (`d7c3f64`, pkg 87) | D2 measured on a real flight — routed overstates by 17.1 NM before the vectors and collapses to the straight line once on downwind, so the error has two signs; all three distances now logged at every clearance. New D4: the vectored descent held one level to the FAF (1460 ft high at 1.6 NM), now derived from the glide path and stepped |
 | 1.5 | 2026-12-30 | v4.4.0-beta (`903f678`, pkg 25) | new §11 **the floor of an arrival without a STAR**, and the source of the transition altitude (LSZS: FL110 cleared under a 16 000 ft IAF minimum) |
 | 1.6 | 2026-12-31 | v4.4.0-beta (pkg 44-46) | **One limit between FL and feet**: the transition level (`compute_tl_ft`), the departure's until the descent, then the destination's; `level_is_fl()` / `alt_for_level()` are the only judges. A level given as a flight level stays one until another level is transmitted (`s_flight_level_kept_ft`). QNH once per frequency, in the arrival clearance too |
+| 1.7 | 2027-01-01 | v4.4.0-beta (pkg 49) | §10: **the SID minimum is read on the runway ATC gave**, not on the wind runway; a SID borrowed from another runway keeps its minima |

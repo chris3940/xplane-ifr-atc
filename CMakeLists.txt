@@ -223,6 +223,7 @@ add_library(xp_atc_engine OBJECT
     src/data/msa_db.cpp
     src/data/openair_db.cpp
     src/data/cifp_reader.cpp
+    src/data/departure_sid.cpp
     src/data/navdata_source.cpp
     src/data/traffic_context.cpp
     src/data/traffic_geometry.cpp
