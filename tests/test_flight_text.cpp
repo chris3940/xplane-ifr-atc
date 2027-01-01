@@ -82,3 +82,32 @@ TEST_CASE("suggestions follow the flight", "[flighttext]") {
   CHECK(ft::suggestion(S::Taxi, ft::Speaker{}).empty()); // no callsign yet
   CHECK(ft::suggestion(S::NeedClearance, {"A", kCs, "", "", ""}).empty());
 }
+
+TEST_CASE("flight_text: two sectors with the same name", "[flight_text]") {
+  // LFLP->LSZS 2027-01-01: Swiss Radar 124.225, then Swiss Radar 128.050.
+  const std::string swiss = "Swiss Radar";
+  ft::ContactLatch latch;
+  auto c = ft::contact(latch, "Geneva Approach", swiss, 124.225f, 119.530f);
+  CHECK(c.transfer);
+  c = ft::contact(latch, swiss, "", 124.225f, 124.225f);
+  CHECK(c.mhz == 124.225f);
+  // The transfer is shown although the name does not change.
+  c = ft::contact(latch, swiss, swiss, 128.050f, 124.225f);
+  CHECK(c.transfer);
+  CHECK(c.mhz == 124.225f);
+  // Tuned, not called yet: no reproach.
+  c = ft::contact(latch, swiss, swiss, 128.050f, 128.050f);
+  CHECK_FALSE(c.transfer);
+  CHECK(c.tuned);
+  CHECK(c.mhz == 128.050f);
+  // Called: the controller is on the new frequency, and stays on it when the
+  // pilot turns the knob away.
+  c = ft::contact(latch, swiss, "", 128.050f, 128.050f);
+  CHECK(c.mhz == 128.050f);
+  c = ft::contact(latch, swiss, "", 128.050f, 121.500f);
+  CHECK(c.mhz == 128.050f);
+  CHECK_FALSE(c.transfer);
+  // A controller reached without a handoff is on the frequency in use.
+  c = ft::contact(latch, "Samedan Information", "", 128.050f, 135.325f);
+  CHECK(c.mhz == 135.325f);
+}

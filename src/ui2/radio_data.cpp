@@ -75,7 +75,8 @@ bool too_wide(const airspace_db::Controller &c) {
 
 void fill_here(RadioModel &m, const Context &ctx, const Tuned &radio,
                bool fr) {
-  if (engine::pending_handoff_freq() >= 100.0f)
+  if (engine::pending_handoff_freq() >= 100.0f &&
+      !engine::pending_controller_label().empty())
     add(m.here,
         (fr ? "Transfert : " : "Handoff: ") +
             engine::pending_controller_label(),

@@ -121,16 +121,11 @@ void fill_status(FlightModel &m, bool fr) {
   }
 }
 
-// The frequency the current controller was reached on: latched when the
-// controller changes, so that turning the knob away shows as a departure.
-float controller_mhz(const std::string &controller, float active) {
-  static std::string s_controller;
-  static float s_mhz = 0.0f;
-  if (controller != s_controller) {
-    s_controller = controller;
-    s_mhz = active;
-  }
-  return s_mhz;
+flight_text::Contact contact_now(float active) {
+  static flight_text::ContactLatch s_latch;
+  return flight_text::contact(s_latch, atc_session::controller_name(),
+                              engine::pending_controller_label(),
+                              engine::pending_handoff_freq(), active);
 }
 
 void fill_radio(FlightModel &m, const xplane_context::XPlaneContext &ctx) {
@@ -138,20 +133,20 @@ void fill_radio(FlightModel &m, const xplane_context::XPlaneContext &ctx) {
   m.com = ctx.active_com == 2 ? "COM2" : "COM1";
   m.active = mhz(active);
   m.standby = mhz(standby_mhz(ctx));
-  m.controller = atc_session::controller_name();
+  const flight_text::Contact who = contact_now(active);
+  m.controller = who.controller;
   m.talking = !m.controller.empty();
 
   const float pending = engine::pending_handoff_freq();
   const std::string &next = engine::pending_controller_label();
-  m.transfer = pending >= 100.0f && !same_freq(pending, active) &&
-               !next.empty() && next != m.controller;
+  m.transfer = who.transfer;
   if (m.transfer) {
     m.next_controller = next;
     m.next_frequency = mhz(pending);
     m.transfer_set = same_freq(standby_mhz(ctx), pending);
     m.next_corrected = engine::frequency_is_corrected(ctx, pending);
   }
-  const float ours = m.talking ? controller_mhz(m.controller, active) : active;
+  const float ours = m.talking ? who.mhz : active;
   m.frequency = mhz(ours);
   m.corrected = m.talking && engine::frequency_is_corrected(ctx, ours);
   // Airborne only: on the ground the controller follows the frequency.
@@ -214,7 +209,8 @@ flight_text::Stage stage_now(const xplane_context::XPlaneContext &ctx) {
   const State st = sm::get_state();
   if (!ctx.on_ground) {
     const float pending = engine::pending_handoff_freq();
-    if (pending >= 100.0f && same_freq(pending, active_mhz(ctx)))
+    if (pending >= 100.0f && same_freq(pending, active_mhz(ctx)) &&
+        !engine::pending_controller_label().empty()) // not called yet
       return Stage::NewFrequency;
     return st == State::IFR_APPROACH_TOWER ? Stage::Tower : Stage::None;
   }

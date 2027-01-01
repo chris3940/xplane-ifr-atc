@@ -9,6 +9,7 @@
 
 #include <cctype>
 #include <regex>
+#include <cmath>
 #include <sstream>
 
 namespace flight_text {
@@ -171,6 +172,26 @@ std::string suggestion(Stage stage, const Speaker &who) {
     break;
   }
   return {};
+}
+
+Contact contact(ContactLatch &latch, const std::string &controller,
+                const std::string &next, float pending, float active) {
+  const auto same = [](float a, float b) { return std::fabs(a - b) < 0.006f; };
+  const bool open = pending >= 100.0f && !next.empty();
+  const float reached = open || pending < 100.0f ? 0.0f : pending;
+  if (controller != latch.controller)
+    latch.mhz = active;
+  if (reached > 0.0f && !same(reached, latch.reached))
+    latch.mhz = reached;
+  latch.controller = controller;
+  if (reached > 0.0f)
+    latch.reached = reached;
+  else if (!open)
+    latch.reached = 0.0f;
+
+  if (open && same(pending, active))
+    return {next, pending, false, true};
+  return {controller, latch.mhz, open, false};
 }
 
 std::string filed_route(const std::string &raw,

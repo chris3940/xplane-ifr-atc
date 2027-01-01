@@ -55,6 +55,26 @@ struct Speaker {
 // One sentence, "" when there is nothing to suggest.
 std::string suggestion(Stage stage, const Speaker &who);
 
+// The controller the window shows, and the frequency he is on. Two sectors can
+// bear the same name -- "Swiss Radar" on 124.225, then on 128.050 -- so the name
+// alone never tells that the controller has changed: the pilot was told he was not
+// on the frequency he had just been given (2027-01-01). [C. P. Potter]
+struct Contact {
+  std::string controller;
+  float mhz = 0.0f;
+  bool transfer = false; // told to call the next one, not tuned yet
+  bool tuned = false;    // tuned on the next one, not called yet
+};
+struct ContactLatch {
+  std::string controller;
+  float mhz = 0.0f;
+  float reached = 0.0f;
+};
+// `next` is the station of the handoff, "" once the pilot has called it;
+// `pending` its frequency, kept after the call.
+Contact contact(ContactLatch &latch, const std::string &controller,
+                const std::string &next, float pending, float active);
+
 // The filed route without SimBrief's own procedure names.
 std::string filed_route(const std::string &raw,
                         const std::set<std::string> &procedures);
