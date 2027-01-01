@@ -662,6 +662,7 @@ endif
 	@[ -f Resources/airport+.json ] && cp "Resources/airport+.json" "$(DIST_STAGE)/Resources/" || true
 	@cp -R Resources/ui "$(DIST_STAGE)/Resources/"
 	@mkdir -p "$(DIST_STAGE)/docs" && cp docs/quick-guide/*.pdf "$(DIST_STAGE)/docs/"
+	@cp LICENSE THIRD_PARTY.txt "$(DIST_STAGE)/"
 	@# -- SkunkCrafts Updater hook ------------------------------------------
 	@# The client SCANS X-Plane for skunkcrafts_updater.cfg files: without one
 	@# inside the plugin folder the addon is invisible to the updater, however
