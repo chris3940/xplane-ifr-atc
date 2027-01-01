@@ -22,6 +22,7 @@
 #include "atc/atis_generator.hpp"
 #include "atc/phonetic.hpp"
 #include "atc/engine.hpp"
+#include "atc/flows/ground_operations.hpp"
 #include "atc/flight_phase.hpp"
 #include "atc/atc_templates.hpp"
 #include "atc/intent_parser.hpp"
@@ -1765,18 +1766,29 @@ static void submit_recording_to_stt() {
       if (!arrival_ground) {
         // SID: the pilot reads back the SID designator + its terminating fix at
         // clearance ("via ROMAM 2 Alpha"). SimBrief sid_name is often "none", so
-        // prefer the CIFP-derived SID (ctx.ifr_sid) and always bias the last-fix
-        // NAME (ROMAM -- the garble-prone token) -- the clearance/departure phase.
-        add(ctx_for_whisper.ifr_sid);          // e.g. "ROMA2A" (CIFP)
+        // prefer the one ATC assigned and always bias the last-fix NAME (ROMAM --
+        // the garble-prone token) -- the clearance/departure phase.
+        const std::string &sid = !ctx_for_whisper.ifr_cifp_sid.empty()
+                                     ? ctx_for_whisper.ifr_cifp_sid
+                                     : ctx_for_whisper.ifr_sid;
+        // As spoken, the transition on its own: the list splits at commas.
+        if (!sid.empty()) {
+          const std::string spoken = ground_ops::format_sid_for_tts(
+              sid, ctx_for_whisper.ifr_sid_last_fix);
+          const auto comma = spoken.find(", ");
+          add(spoken.substr(0, comma));
+          if (comma != std::string::npos)
+            add(spoken.substr(comma + 2));
+        }
         add(ctx_for_whisper.ifr_sid_last_fix); // e.g. "ROMAM" (spoken fix)
         add(ofp.sid_name);                     // SimBrief SID if filed
         // SID intermediate fixes (SOCOF, TOLNA, BELUS, GIRED for ROMA2A). On the
         // ground the BIAS carried only the ENROUTE fixes, never the SID's own
         // waypoints (user 2026-07-26). Read from CIFP; ground-only (file read).
-        if (ctx_for_whisper.on_ground && !ctx_for_whisper.ifr_sid.empty()) {
+        if (ctx_for_whisper.on_ground && !sid.empty()) {
           const auto sidwp = cifp_reader::sid_waypoints(
               ctx_for_whisper.cifp_dir, ctx_for_whisper.nearest_airport_id,
-              ctx_for_whisper.ifr_sid, ctx_for_whisper.active_runway,
+              sid, ctx_for_whisper.active_runway,
               /*constrained_only=*/false);
           int nsid = 0;
           for (const auto &w : sidwp) {

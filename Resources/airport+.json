@@ -17,12 +17,26 @@
       "sid_initial_climb": [
         "SID 'Initial climb clearance' altitude from the published chart (NOT in the CIFP -- chart annotation only). ordered, first whose match_sids contains the assigned SID name wins; empty/absent match_sids = any SID from this field. {match_sids?, alt_ft?, jet_alt_ft?, prop_alt_ft?}. alt_ft = single value for all types; jet_alt_ft/prop_alt_ft = optional per-category split (jets vs turboprops), takes precedence over alt_ft when the aircraft category matches. This is the altitude ATC clears the aircraft to in the pre-departure clearance ('climb FLxxx'), distinct from the transition altitude."
       ],
+      "sid_last_choice": [
+        "SIDs assigned only when no other one leads to the filed first fix. {aircraft?, sids}. aircraft = jet|prop, absent = every aircraft. '#' in a name = any digit, so a revised SID keeps its rule."
+      ],
       "tower_handoff_fixes": {
         "<DESIGNATOR>": "FIX -- object mapping an approach designator (e.g. R08-Z) to the route fix at which Approach hands off to Tower, REPLACING the default FAF trigger. For curved RNP finals whose FAF is far out: hand to Tower only when established on the straight-in at the last-turn fix. Keys starting with _ are ignored (comments)."
       }
     }
   },
   "LFMN": {
+    "sid_last_choice": [
+      {
+        "aircraft": "prop",
+        "sids": ["EPOL#A", "LANK#A", "LONS#A", "RUBI#A", "SODR#A", "TURI#A", "VARE#A"],
+        "_comment": "Runways 04: letter A is for jets, letter B for propellers."
+      },
+      {
+        "aircraft": "jet",
+        "sids": ["EPOL#B", "LANK#B", "LONS#B", "RUBI#B", "SODR#B", "TURI#B", "VARE#B"]
+      }
+    ],
     "runway_config": [
       {
         "arrival": "04L",
@@ -262,6 +276,12 @@
     ]
   },
   "LIMF": {
+    "sid_last_choice": [
+      {
+        "sids": ["KUKE#X"],
+        "_comment": "Runway 36 to KUKEV: KUKE1Z climbs east of the field, KUKE1X comes back to its south."
+      }
+    ],
     "controllers": [
       {
         "role": "approach",

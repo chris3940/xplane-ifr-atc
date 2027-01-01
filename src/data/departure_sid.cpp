@@ -7,6 +7,7 @@
 
 #include "data/departure_sid.hpp"
 
+#include "data/airport_overrides.hpp"
 #include "data/cifp_reader.hpp"
 
 #include <algorithm>
@@ -54,13 +55,15 @@ void resolve(xplane_context::XPlaneContext &ctx) {
     // as "PELA 1 Victor", a Samedan SID.
     ctx.ifr_cifp_sid.clear();
     if (!ctx.ifr_fpl_first_fix.empty()) {
+      const auto last_choice = airport_overrides::sid_last_choice(
+          dep_icao,
+          ctx.aircraft_engine_kind == xplane_context::EngineKind::Jet);
       ctx.ifr_cifp_sid = cifp_reader::sid_name_for_last_fix(
-          ctx.cifp_dir, dep_icao, dep_rwy,
-          ctx.ifr_fpl_first_fix);
+          ctx.cifp_dir, dep_icao, dep_rwy, ctx.ifr_fpl_first_fix, last_choice);
       if (ctx.ifr_cifp_sid.empty())
         ctx.ifr_cifp_sid = cifp_reader::sid_name_for_last_fix(
             ctx.cifp_dir, dep_icao, /*any runway*/ "",
-            ctx.ifr_fpl_first_fix);
+            ctx.ifr_fpl_first_fix, last_choice);
       if (ctx.ifr_cifp_sid.empty() && ctx.ifr_fpl_first_fix.size() >= 3)
         ctx.ifr_cifp_sid = cifp_reader::sid_name_for_fix_prefix(
             ctx.cifp_dir, dep_icao,
@@ -88,6 +91,29 @@ void resolve(xplane_context::XPlaneContext &ctx) {
     ctx.ifr_sid_floor_waypoint.clear();
     ctx.ifr_sid_last_fix.clear();
   }
+}
+
+cifp_reader::CifpAlt
+initial_altitude(const xplane_context::XPlaneContext &ctx,
+                 const std::string &icao, const std::string &rwy) {
+  auto init = cifp_reader::initial_altitude(ctx.cifp_dir, icao, rwy);
+  if (init.feet <= 0 || init.is_fl || ctx.ifr_cifp_sid.empty())
+    return init;
+  // Turin 36: the first figure is 2000 ft, the height of the first turn, while
+  // KUKE1Z and TOP1A both require 6000 ft further on. Flight levels are left to
+  // the next clearances; a ceiling stops the climb where it is published.
+  int ta = ctx.transition_alt_ft;
+  if (ta <= 0)
+    ta = cifp_reader::published_transition_altitude_ft(ctx.cifp_dir, icao);
+  for (const auto &w :
+       cifp_reader::sid_waypoints(ctx.cifp_dir, icao, ctx.ifr_cifp_sid, rwy,
+                                  /*constrained_only=*/true)) {
+    if (w.is_ceiling || w.alt.is_fl)
+      break;
+    if (w.is_floor && w.alt.feet > init.feet && w.alt.feet <= ta)
+      init.feet = w.alt.feet;
+  }
+  return init;
 }
 
 } // namespace departure_sid

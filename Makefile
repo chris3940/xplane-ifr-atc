@@ -48,7 +48,7 @@ LINT_EXCLUDE := $(LINT_EXCLUDE_WIN) src/audio/audio_input_coreaudio.cpp
 endif
 LINT_SOURCES := $(filter-out $(LINT_EXCLUDE),$(wildcard src/main.cpp src/*/*.cpp))
 
-.PHONY: test-departure-tracker test-arrival-level all help setup setup-cloud build install install-mac install-linux install-data package clean distclean format lint sanitize release release-build cleanup-tags cleanup-branches cleanup-runs cleanup-cache repl run-repl ifr-repl run-ifr-repl replay replay-star replay-lsgg replay-lfmn replay-lowi replay-join replay-lszs test-sid-direct test-no-plan test-nice test-requests test-restart test-depfield test-climb test-sid-min test-altimeter test-unanswered test-final-report test-lineup test test-unit test-scenarios test-afis test-stars test-crossing ui-check sim-check ci-remote win-artifact skunkcrafts
+.PHONY: test-departure-tracker test-arrival-level all help setup setup-cloud build install install-mac install-linux install-data package clean distclean format lint sanitize release release-build cleanup-tags cleanup-branches cleanup-runs cleanup-cache repl run-repl ifr-repl run-ifr-repl replay replay-star replay-lsgg replay-lfmn replay-lowi replay-join replay-lszs test-sid-direct test-no-plan test-nice test-requests test-restart test-depfield test-climb test-sid-min test-sid-choice test-altimeter test-unanswered test-final-report test-lineup test test-unit test-scenarios test-afis test-stars test-crossing ui-check sim-check ci-remote win-artifact skunkcrafts
 
 .DEFAULT_GOAL := help
 
@@ -592,6 +592,10 @@ test-altimeter: ifr-repl
 test-sid-min: ifr-repl
 	@testscripts/ifr_real/sid_minimum_regression.sh
 
+# LIMF->LFLP 2027-01-01: TOP 1 Alpha for KUKE 1 Zulu, no transition, 2000 ft.
+test-sid-choice: ifr-repl
+	@testscripts/ifr_real/sid_choice_regression.sh
+
 test-climb: ifr-repl
 	@testscripts/ifr_real/climb_ladder_regression.sh
 
@@ -688,7 +692,7 @@ endif
 	@[ -f Resources/airport+.json ] && cp "Resources/airport+.json" "$(DIST_STAGE)/Resources/" || true
 	@cp -R Resources/ui "$(DIST_STAGE)/Resources/"
 	@mkdir -p "$(DIST_STAGE)/docs" && cp docs/quick-guide/*.pdf "$(DIST_STAGE)/docs/"
-	@cp LICENSE THIRD_PARTY.txt "$(DIST_STAGE)/"
+	@cp LICENSE THIRD_PARTY.txt docs/package/readme.txt docs/package/changelog.txt "$(DIST_STAGE)/"
 	@# -- SkunkCrafts Updater hook ------------------------------------------
 	@# The client SCANS X-Plane for skunkcrafts_updater.cfg files: without one
 	@# inside the plugin folder the addon is invisible to the updater, however

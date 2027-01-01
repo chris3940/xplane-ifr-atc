@@ -31,6 +31,7 @@
 #include "data/simbrief_ofp.hpp"
 #include "data/airport_vrps.hpp"
 #include "data/cifp_reader.hpp"
+#include "data/departure_sid.hpp"
 #include "persistence/settings.hpp"
 
 #include <cmath>
@@ -178,8 +179,14 @@ static std::string extract_position(const PilotMessage &msg,
 // Converts a SID designator to a speakable form for TTS.
 // "ROMA2A" → "ROMA 2 Alpha", "LTP2A" → "LTP 2 Alpha"
 // Pattern: last char = letter, second-to-last = digit.
-static std::string format_sid_for_tts(const std::string &sid,
-                                      const std::string &last_fix) {
+std::string format_sid_for_tts(const std::string &sid,
+                               const std::string &last_fix) {
+  // "TOP1A.KUK8L" -> "TOP 1 Alpha, KUKEV 8 Lima transition". A transition
+  // named after its fix alone is spoken as it is.
+  const auto dot = sid.find('.');
+  if (dot != std::string::npos)
+    return format_sid_for_tts(sid.substr(0, dot), "") + ", " +
+           format_sid_for_tts(sid.substr(dot + 1), last_fix) + " transition";
   if (sid.size() < 3)
     return sid;
   char last  = sid.back();
@@ -528,8 +535,8 @@ std::map<std::string, std::string> build_vars(const PilotMessage &msg,
             return buf;
           }
         }
-        auto cifp = cifp_reader::initial_altitude(
-            ctx.cifp_dir, ctx.nearest_airport_id, ctx.active_runway);
+        auto cifp = departure_sid::initial_altitude(
+            ctx, ctx.nearest_airport_id, ctx.active_runway);
         if (cifp.feet > 0) {
           if (cifp.is_fl) {
             char buf[16];
@@ -635,8 +642,8 @@ std::map<std::string, std::string> build_vars(const PilotMessage &msg,
           }
           return fl_str(110); // LFLP default — all other runways/SIDs
         }
-        auto cifp = cifp_reader::initial_altitude(
-            ctx.cifp_dir, ctx.nearest_airport_id, ctx.active_runway);
+        auto cifp = departure_sid::initial_altitude(
+            ctx, ctx.nearest_airport_id, ctx.active_runway);
         int init_ft = cifp.feet > 0 ? cifp.feet
                       : (ctx.transition_alt_ft > 0 ? ctx.transition_alt_ft
                          : flight_phase::get_ifr_defaults().initial_altitude_ft);
@@ -857,8 +864,8 @@ std::map<std::string, std::string> build_vars(const PilotMessage &msg,
           // below config (LIMF RW36 KUKE1Z init 2000 < 3000); (b) config <= field ->
           // a HIGH-ELEVATION airport where 3000 MSL is below the ground (user
           // 2026-07-26). Only for a plain-feet initial (not an FL).
-          const auto init = cifp_reader::initial_altitude(
-              ctx.cifp_dir, ctx.nearest_airport_id, ctx.active_runway);
+          const auto init = departure_sid::initial_altitude(
+            ctx, ctx.nearest_airport_id, ctx.active_runway);
           const int field_ft =
               static_cast<int>(ctx.altitude_ft_msl - ctx.height_agl_ft);
           char rbuf[48];

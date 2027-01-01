@@ -10,6 +10,25 @@ of a real flight, and says which one.
 
 ---
 
+## 0.9.2 — not published yet
+
+From the ground test of 2027-01-01 at Turin, runway 36 to KUKEV, cleared "via TOP
+1 Alpha, initial climb to 2000 feet".
+
+- **The SID choice is stable.** When several SIDs lead to the first filed fix, the
+  one taken was the first found in memory. Since 30 July 2026 that could be a
+  conventional SID whose transition ends at the fix: TOP1A, which flies 19 NM south
+  first, instead of KUKE1Z. Now: the SID named after the fix, RNAV first. The new
+  list `sid_last_choice` of `airport+.json` names the exceptions: at Nice, letter A
+  is for jets and B for propellers.
+- **A SID with an en-route transition is cleared with it**: "via TOP 1 Alpha, KUKEV
+  8 Lima transition". Its other transitions no longer mix in.
+- **The initial climb respects the SID**: 6000 ft at Turin, the highest minimum
+  published below the transition altitude.
+- **Changelog and readme** for the SkunkCrafts Updater tabs.
+
+---
+
 ## 0.9.1 — 2027-01-01
 
 - **Linux**: the plugin of the 0.9.0 download needed `libOpenGL.so.0`, which many

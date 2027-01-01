@@ -10,6 +10,7 @@
 #pragma once
 
 #include "core/xplane_context.hpp"
+#include "data/cifp_reader.hpp"
 
 #include <string>
 
@@ -27,5 +28,12 @@ const std::string &runway(const xplane_context::XPlaneContext &ctx);
 
 // Fills ifr_cifp_sid, its minima and its last fix from the CIFP.
 void resolve(xplane_context::XPlaneContext &ctx);
+
+// Altitude of the departure clearance when no chart value is known: the CIFP
+// initial altitude of the runway, never below a minimum the assigned SID
+// publishes under the transition altitude. feet = 0 when nothing is published.
+cifp_reader::CifpAlt
+initial_altitude(const xplane_context::XPlaneContext &ctx,
+                 const std::string &icao, const std::string &runway);
 
 } // namespace departure_sid

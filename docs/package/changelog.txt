@@ -1,0 +1,18 @@
+0.9.2
+- Departures: when several SIDs lead to your first fix, ATC now always picks the same one, the SID named after the fix and RNAV if there is one
+- Departures: a SID with an en-route transition is cleared with its transition
+- Departures: the initial climb is no longer below the altitudes the SID requires
+- Nice: jets and propeller aircraft each get their own SID
+- Changelog and readme shown in the SkunkCrafts Updater
+
+0.9.1
+- Linux: the plugin no longer needs libOpenGL.so.0
+
+0.9.0
+- One new window, in English or French
+- New name: IFR AI ATC
+- Works on the navigation data supplied with X-Plane
+- Requests: direct to a fix, higher or lower level, QNH
+- ATC watches your level, and repeats an instruction left unanswered
+- Radar vectors corrected for the wind
+- Takes over the flight plan imported in OpenTBM

@@ -32,6 +32,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <tuple>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -357,6 +358,40 @@ static std::unordered_map<std::string, FafFix>      g_faf_cache;
 // Failed position lookups, counted per key -- see the note in approach_faf().
 static std::unordered_map<std::string, int> g_faf_retries;
 
+// ── SID segments ───────────────────────────────────────────────────────
+
+// A SID that branches after its common part is named "TOP1A.KUK8L": procedure,
+// dot, enroute transition. A bare name means the procedure alone: its enroute
+// transitions lead elsewhere and must not be mixed in. [C. P. Potter]
+void split_sid(const std::string &sid, std::string &name,
+               std::string &transition) {
+  const auto dot = sid.find('.');
+  name = sid.substr(0, dot);
+  transition = dot == std::string::npos ? std::string() : sid.substr(dot + 1);
+}
+
+// "EPOL#A" matches EPOL8A, and EPOL9A once the procedure is revised.
+static bool sid_matches(const std::string &pattern, const std::string &sid) {
+  return pattern.size() == sid.size() &&
+         std::equal(pattern.begin(), pattern.end(), sid.begin(),
+                    [](char p, char c) {
+                      return p == c ||
+                             (p == '#' &&
+                              std::isdigit(static_cast<unsigned char>(c)));
+                    });
+}
+
+// Order in which the segments of a SID are flown: runway, common, enroute.
+enum class SidSegment { Runway = 0, Common = 1, Enroute = 2 };
+
+static SidSegment sid_segment(const std::string &field3) {
+  if (field3.empty() || field3 == "ALL")
+    return SidSegment::Common;
+  if (field3.size() > 2 && field3.compare(0, 2, "RW") == 0)
+    return SidSegment::Runway;
+  return SidSegment::Enroute;
+}
+
 // ── sid_last_fix ───────────────────────────────────────────────────────
 
 std::string sid_last_fix(const std::string &cifp_dir, const std::string &icao,
@@ -379,7 +414,9 @@ std::string sid_last_fix(const std::string &cifp_dir, const std::string &icao,
     return {};
   }
 
-  int best_seq = -1;
+  std::string name, transition;
+  split_sid(sid_name, name, transition);
+  std::pair<int, int> best_key{-1, -1}; // segment, then sequence
   std::string best_wpt;
 
   std::string line;
@@ -389,7 +426,11 @@ std::string sid_last_fix(const std::string &cifp_dir, const std::string &icao,
     auto f = split_csv(line);
     if (f.size() < 5)
       continue;
-    if (trim(f[2]) != sid_name)
+    if (trim(f[2]) != name)
+      continue;
+    const std::string tr = trim(f[3]);
+    const SidSegment seg = sid_segment(tr);
+    if (seg == SidSegment::Enroute && tr != transition)
       continue;
 
     std::string seq_str = trim(f[0]);
@@ -402,8 +443,9 @@ std::string sid_last_fix(const std::string &cifp_dir, const std::string &icao,
       continue;
     }
 
-    if (seq > best_seq) {
-      best_seq = seq;
+    const std::pair<int, int> key{static_cast<int>(seg), seq};
+    if (key > best_key) {
+      best_key = key;
       best_wpt = trim(f[4]);
     }
   }
@@ -456,11 +498,14 @@ static bool rwy_transition_matches(const std::string &field3,
 std::string sid_name_for_last_fix(const std::string &cifp_dir,
                                   const std::string &icao,
                                   const std::string &active_runway,
-                                  const std::string &fpl_first_fix) {
+                                  const std::string &fpl_first_fix,
+                                  const std::vector<std::string> &last_choice) {
   if (cifp_dir.empty() || icao.empty() || fpl_first_fix.empty())
     return {};
 
   std::string cache_key = icao + ":" + active_runway + ":FIX:" + fpl_first_fix;
+  for (const auto &p : last_choice)
+    cache_key += "," + p;
   {
     std::lock_guard<std::mutex> lk(g_alt_cache_mutex);
     auto it = g_sid_name_cache.find(cache_key);
@@ -475,21 +520,21 @@ std::string sid_name_for_last_fix(const std::string &cifp_dir,
     return {};
   }
 
-  // Pass 1: scan ALL SID rows (do NOT pre-filter by runway). A SID's TERMINATING fix
-  // lives in its COMMON-route rows (empty f[3]) or a "RWxxB" both-parallels row, NOT the
-  // per-runway RWxx transition rows. Pre-filtering by "RW"+runway dropped the exit fix:
-  // BASI8X's BASIP sits in a common row, so a 22R lookup saw only MN221/MN223 and
-  // returned (none), then a runway-independent fallback picked the 04 SID BASI8A (user
-  // 2026-07-28). Per SID track: max-sequence terminating waypoint across ALL rows, plus
-  // whether it has ANY runway transition and one MATCHING the active runway (via
-  // rwy_transition_matches -> honours "B"=both and bare RWxx).
-  struct SidInfo {
-    int max_seq = -1;
+  // Pass 1: read every SID row, whatever its runway. The exit fix may sit in a
+  // common row (BASI8X ends at BASIP there) or in a "RWxxB" row, so filtering by
+  // runway first loses it. Each enroute transition has an exit of its own.
+  struct Exit {
+    std::pair<int, int> key{-1, -1}; // segment, then sequence
     std::string wpt;
+  };
+  struct SidInfo {
+    Exit main;
+    std::map<std::string, Exit> transitions;
     bool has_any_rwy_transition = false;
     bool serves_runway = false;
+    bool rnav = false;
   };
-  std::unordered_map<std::string, SidInfo> sid_map;
+  std::map<std::string, SidInfo> sid_map;
 
   std::string line;
   while (std::getline(in, line)) {
@@ -513,33 +558,61 @@ std::string sid_name_for_last_fix(const std::string &cifp_dir,
     }
 
     auto &info = sid_map[sid];
+    // ARINC 424 route type: 0 to 3 are engine-out and conventional SIDs.
+    const std::string type = trim(f[1]);
+    if (!type.empty() && (type[0] < '0' || type[0] > '3'))
+      info.rnav = true;
     const std::string tr = trim(f[3]);
-    if (tr.size() >= 2 && tr.compare(0, 2, "RW") == 0) {
+    const SidSegment seg = sid_segment(tr);
+    if (seg == SidSegment::Runway) {
       info.has_any_rwy_transition = true;
       if (rwy_transition_matches(tr, active_runway))
         info.serves_runway = true;
     }
-    const std::string wpt = trim(f[4]);
-    if (seq > info.max_seq) {
-      info.max_seq = seq;
-      info.wpt = wpt;
+    Exit &ex = seg == SidSegment::Enroute ? info.transitions[tr] : info.main;
+    const std::pair<int, int> key{static_cast<int>(seg), seq};
+    if (key > ex.key) {
+      ex.key = key;
+      ex.wpt = trim(f[4]);
     }
   }
 
-  // Pass 2: the SID whose terminating waypoint == fpl_first_fix AND that SERVES the
-  // active runway -- it has a matching RW transition, OR has NO runway transitions at
-  // all (a runway-independent SID). Empty active_runway = any-runway search.
+  // Pass 2: among the SIDs that reach the fix AND serve the runway (a matching
+  // runway row, or none at all), the best one, always the same. Several may
+  // qualify: Turin 36 to KUKEV has KUKE1X, KUKE1Z and TOP1A, and the first one
+  // found in memory was TOP1A, which flies 19 NM south first (2027-01-01).
+  // In order: one that airport+.json does not keep for last; a SID that ends at
+  // the fix before a transition that leads to it; the SID named after the fix;
+  // RNAV before conventional; then the alphabet. The final letter says nothing:
+  // Nice 8A is for jets and 8B for propellers. [C. P. Potter]
+  using Rank = std::tuple<bool, bool, bool, bool, std::string>;
   std::string result;
-  for (auto &kv : sid_map) {
+  Rank best_rank;
+  auto consider = [&](const std::string &sid, const SidInfo &s,
+                      const std::string &transition) {
+    const std::string prefix =
+        sid.size() > 2 ? sid.substr(0, sid.size() - 2) : sid;
+    const bool named = fpl_first_fix.compare(0, prefix.size(), prefix) == 0;
+    const bool last =
+        std::any_of(last_choice.begin(), last_choice.end(),
+                    [&](const std::string &p) { return sid_matches(p, sid); });
+    Rank rank{last, !transition.empty(), !named, !s.rnav, sid};
+    if (!result.empty() && !(rank < best_rank))
+      return;
+    best_rank = rank;
+    result = transition.empty() ? sid : sid + "." + transition;
+  };
+  for (const auto &kv : sid_map) {
     const SidInfo &s = kv.second;
-    if (s.wpt != fpl_first_fix)
-      continue;
     const bool serves =
         active_runway.empty() || s.serves_runway || !s.has_any_rwy_transition;
-    if (serves) {
-      result = kv.first;
-      break;
-    }
+    if (!serves)
+      continue;
+    if (s.main.wpt == fpl_first_fix)
+      consider(kv.first, s, "");
+    for (const auto &t : s.transitions)
+      if (t.second.wpt == fpl_first_fix)
+        consider(kv.first, s, t.first);
   }
 
   logging::info("[cifp] %s rwy %s last_fix=%s -> SID=%s", icao.c_str(),
@@ -685,6 +758,9 @@ CifpBindingAlt sid_binding_altitude(const std::string &cifp_dir,
   }
 
   std::string rwy_match = "RW" + active_runway;
+  std::string name, transition;
+  split_sid(sid_name, name, transition);
+  bool runway_seen = false;
   CifpBindingAlt best;
 
   // One pass collects two things: every minimum constraint, and each SID's
@@ -708,10 +784,18 @@ CifpBindingAlt sid_binding_altitude(const std::string &cifp_dir,
     auto f = split_csv(line);
     if (f.size() < 24)
       continue;
-    if (!active_runway.empty() && trim(f[3]) != rwy_match)
+    if (!sid_name.empty() && trim(f[2]) != name)
       continue;
-    if (!sid_name.empty() && trim(f[2]) != sid_name)
-      continue;
+    const std::string tr = trim(f[3]);
+    if (sid_segment(tr) == SidSegment::Enroute) {
+      // Only the branch in the clearance: its minima are the ones to cross.
+      if (transition.empty() || tr != transition)
+        continue;
+    } else {
+      if (!active_runway.empty() && tr != rwy_match)
+        continue;
+      runway_seen = true;
+    }
 
     const std::string sid_id = trim(f[2]);
     const std::string wp = trim(f[4]);
@@ -757,7 +841,7 @@ CifpBindingAlt sid_binding_altitude(const std::string &cifp_dir,
 
   // The SID is published for another runway only (LFLP: 22, flown off 04 as
   // well): its minima apply all the same.
-  if (exit_by_sid.empty() && !active_runway.empty() && !sid_name.empty()) {
+  if (!runway_seen && !active_runway.empty() && !sid_name.empty()) {
     best = sid_binding_altitude(cifp_dir, icao, /*any runway*/ "", sid_name);
     std::lock_guard<std::mutex> lk(g_alt_cache_mutex);
     g_binding_alt_cache[cache_key] = best;
@@ -828,6 +912,8 @@ bool is_sid_valid_for_runway(const std::string &cifp_dir,
     return false; // file absent — cannot validate
 
   std::string rwy_match = "RW" + active_runway;
+  std::string name, transition;
+  split_sid(sid_name, name, transition);
   std::string line;
   while (std::getline(in, line)) {
     if (line.size() < 4 || line.compare(0, 4, "SID:") != 0)
@@ -835,7 +921,7 @@ bool is_sid_valid_for_runway(const std::string &cifp_dir,
     auto f = split_csv(line);
     if (f.size() < 4)
       continue;
-    if (trim(f[2]) == sid_name && trim(f[3]) == rwy_match)
+    if (trim(f[2]) == name && trim(f[3]) == rwy_match)
       return true;
   }
   return false;
@@ -877,19 +963,23 @@ std::vector<StarWaypoint> sid_waypoints(const std::string &cifp_dir,
   const std::string rwy_match =
       active_runway.empty() ? "" : ("RW" + active_runway);
 
+  std::string name, transition;
+  split_sid(sid_name, name, transition);
   std::string line;
   while (std::getline(in, line)) {
     if (line.size() < 4 || line.compare(0, 4, "SID:") != 0)
       continue;
     auto f = split_csv(line);
     if (f.size() < 28) continue;
-    if (trim(f[2]) != sid_name) continue;
+    if (trim(f[2]) != name) continue;
 
     // Keep our runway transition + the common route (f[3] not "RW.."); drop
     // other runways' transitions so we don't pull a foreign leg's constraint.
     const std::string rwy = trim(f[3]);
-    const bool is_rw = (rwy.size() > 2 && rwy.compare(0, 2, "RW") == 0);
-    if (is_rw && !rwy_match.empty() && rwy != rwy_match)
+    const SidSegment seg = sid_segment(rwy);
+    if (seg == SidSegment::Runway && !rwy_match.empty() && rwy != rwy_match)
+      continue;
+    if (seg == SidSegment::Enroute && rwy != transition)
       continue;
 
     std::string seq_str = trim(f[0]);
@@ -902,10 +992,10 @@ std::vector<StarWaypoint> sid_waypoints(const std::string &cifp_dir,
 
     const std::string pterm    = trim(f[11]);
     const std::string alt_desc = trim(f[22]);
-    // Altitude column is path-term dependent (see initial_altitude): CF legs
-    // carry the climb altitude at f[25], TF/DF at f[23].
-    CifpAlt alt = (pterm == "CF" && f.size() > 25) ? parse_alt(f[25])
-                                                   : parse_alt(f[23]);
+    // The constraint is at f[23]. A CF leg without one falls back on f[25].
+    CifpAlt alt = parse_alt(f[23]);
+    if (alt.feet == 0 && pterm == "CF")
+      alt = parse_alt(f[25]);
 
     std::string spd_desc = trim(f[26]);
     int         speed_kt = 0;
@@ -930,7 +1020,8 @@ std::vector<StarWaypoint> sid_waypoints(const std::string &cifp_dir,
       wp.floor_ft   = parse_alt(f[24]).feet;
     }
     wp.speed_kt   = speed_kt;
-    wp.seq        = seq;
+    // Each segment numbers its legs from 10 again.
+    wp.seq        = static_cast<int>(seg) * 1000 + seq;
     result.push_back(wp);
   }
 

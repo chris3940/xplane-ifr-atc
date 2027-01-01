@@ -107,7 +107,7 @@ jobs:
           STAGE=dist-mac/xplane_ifr_atc
           mkdir -p "$STAGE/data/vrps" "$STAGE/Resources/models" "$STAGE/docs"
           cp docs/quick-guide/*.pdf "$STAGE/docs/"
-          cp LICENSE THIRD_PARTY.txt "$STAGE/"
+          cp LICENSE THIRD_PARTY.txt docs/package/readme.txt docs/package/changelog.txt "$STAGE/"
           cp -R dist/macos/mac_x64 "$STAGE/"
           cp data/settings.json data/models_catalog.json \
              data/atc_prompt_templates.json "$STAGE/data/"
@@ -287,7 +287,7 @@ jobs:
           $stage = "dist-win/xplane_ifr_atc"
           New-Item -ItemType Directory -Force -Path "$stage/win_x64","$stage/data/vrps","$stage/Resources/models","$stage/docs" | Out-Null
           Copy-Item docs/quick-guide/*.pdf "$stage/docs/"
-          Copy-Item LICENSE,THIRD_PARTY.txt "$stage/"
+          Copy-Item LICENSE,THIRD_PARTY.txt,docs/package/readme.txt,docs/package/changelog.txt "$stage/"
           Copy-Item build-win/xplane_ifr_atc.xpl "$stage/win_x64/"
           Copy-Item data/settings.json,data/models_catalog.json,data/atc_prompt_templates.json "$stage/data/"
           Copy-Item -Recurse data/atc_profiles "$stage/data/"
@@ -364,7 +364,7 @@ jobs:
           # Only the quick guide and the licences: the rest is on GitHub.
           mkdir -p "$STAGE/docs"
           cp docs/quick-guide/*.pdf "$STAGE/docs/"
-          cp LICENSE THIRD_PARTY.txt "$STAGE/"
+          cp LICENSE THIRD_PARTY.txt docs/package/readme.txt docs/package/changelog.txt "$STAGE/"
 
           # SkunkCrafts Updater control files INTO the staged tree, BEFORE the
           # zip, so the release ZIP also carries skunkcrafts_updater.cfg (manual

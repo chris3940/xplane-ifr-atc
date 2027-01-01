@@ -2331,8 +2331,8 @@ int departure_report_alt_ft(const xplane_context::XPlaneContext &ctx,
     *is_reaching = false;
   int report_alt = flight_phase::get_ifr_defaults().tower_report_alt_ft;
   if (report_alt > 0) {
-    const auto init = cifp_reader::initial_altitude(
-        ctx.cifp_dir, ctx.nearest_airport_id, departure_sid::runway(ctx));
+    const auto init = departure_sid::initial_altitude(
+        ctx, ctx.nearest_airport_id, departure_sid::runway(ctx));
     const int field_ft =
         static_cast<int>(ctx.altitude_ft_msl - ctx.height_agl_ft);
     if (init.feet > 0 && !init.is_fl &&

@@ -76,6 +76,13 @@ struct SidInitialClimb {
   int prop_alt_ft = 0;  // optional turboprop/prop override
 };
 
+// SIDs given only when nothing else serves: kept for another category of
+// aircraft, used at ATC's discretion, or simply the longer way round.
+struct SidLastChoice {
+  std::string aircraft; // "jet", "prop" or "" = every aircraft
+  std::vector<std::string> sids;
+};
+
 // Delegated / override controller: a facility that atc.dat / apt.dat cannot
 // resolve correctly (absent, or wrong frequency). role is normalised UPPER.
 struct ControllerOverride {
@@ -100,6 +107,7 @@ std::unordered_map<std::string, std::vector<ControllerOverride>> s_controllers;
 std::unordered_map<std::string, std::unordered_map<std::string, std::string>>
     s_tower_handoff_fixes;
 std::unordered_map<std::string, std::vector<SidInitialClimb>> s_sid_initial_climb;
+std::unordered_map<std::string, std::vector<SidLastChoice>> s_sid_last_choice;
 // icao -> (runway -> holding-point name), from airport+.json.
 std::unordered_map<std::string, std::unordered_map<std::string, std::string>>
     s_runway_holding_points;
@@ -373,6 +381,27 @@ void init(const std::string &path) {
       if (!rules.empty())
         s_sid_initial_climb[icao] = std::move(rules);
     }
+
+    if (auto slc = it->find("sid_last_choice");
+        slc != it->end() && slc->is_array()) {
+      std::vector<SidLastChoice> rules;
+      for (const auto &entry : *slc) {
+        if (!entry.is_object())
+          continue;
+        SidLastChoice r;
+        if (auto ac = entry.find("aircraft");
+            ac != entry.end() && ac->is_string())
+          r.aircraft = ac->get<std::string>();
+        if (auto ss = entry.find("sids"); ss != entry.end() && ss->is_array())
+          for (const auto &s : *ss)
+            if (s.is_string())
+              r.sids.push_back(upper(s.get<std::string>()));
+        if (!r.sids.empty())
+          rules.push_back(std::move(r));
+      }
+      if (!rules.empty())
+        s_sid_last_choice[icao] = std::move(rules);
+    }
   }
 
   logging::info("airport_overrides: %d approach + %d runway rules + %zu dep-hold "
@@ -389,6 +418,7 @@ void stop() {
   s_controllers.clear();
   s_tower_handoff_fixes.clear();
   s_sid_initial_climb.clear();
+  s_sid_last_choice.clear();
   s_ready = false;
 }
 
@@ -408,6 +438,19 @@ std::string runway_holding_point(const std::string &icao,
   return jt == it->second.end() ? std::string() : jt->second;
 }
 
+std::vector<std::string> sid_last_choice(const std::string &icao, bool is_jet) {
+  std::vector<std::string> out;
+  if (!s_ready || icao.empty())
+    return out;
+  const auto it = s_sid_last_choice.find(upper(icao));
+  if (it == s_sid_last_choice.end())
+    return out;
+  for (const SidLastChoice &r : it->second)
+    if (r.aircraft.empty() || r.aircraft == (is_jet ? "jet" : "prop"))
+      out.insert(out.end(), r.sids.begin(), r.sids.end());
+  return out;
+}
+
 int sid_initial_climb_ft(const std::string &icao, const std::string &sid_name,
                          bool is_jet) {
   if (!s_ready || icao.empty())
@@ -415,7 +458,8 @@ int sid_initial_climb_ft(const std::string &icao, const std::string &sid_name,
   auto it = s_sid_initial_climb.find(upper(icao));
   if (it == s_sid_initial_climb.end())
     return 0;
-  const std::string want = upper(sid_name);
+  // The published value belongs to the procedure, whatever its transition.
+  const std::string want = upper(sid_name.substr(0, sid_name.find('.')));
   for (const SidInitialClimb &r : it->second) {
     bool match = r.match_sids.empty();
     for (const auto &m : r.match_sids)

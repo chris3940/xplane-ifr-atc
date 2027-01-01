@@ -82,10 +82,14 @@ std::string sid_last_fix(const std::string &cifp_dir, const std::string &icao,
 // When active_runway is empty, all runways at the airport are searched.
 // Example: fpl_first_fix="ODIKI" → finds ODIK2A in the CIFP for the runway.
 // Returns empty string when no matching SID is found or CIFP is absent.
-std::string sid_name_for_last_fix(const std::string &cifp_dir,
-                                  const std::string &icao,
-                                  const std::string &active_runway,
-                                  const std::string &fpl_first_fix);
+// A SID reached through an enroute transition comes back as "TOP1A.KUK8L".
+// last_choice: designators kept for when nothing else serves, '#' = any digit
+// (airport_overrides::sid_last_choice).
+std::string
+sid_name_for_last_fix(const std::string &cifp_dir, const std::string &icao,
+                      const std::string &active_runway,
+                      const std::string &fpl_first_fix,
+                      const std::vector<std::string> &last_choice = {});
 
 // Returns the SID designator whose name starts with the given 3-letter prefix
 // (the first 3 characters of the FPL first fix, per ICAO SID naming
@@ -497,6 +501,10 @@ lookup_fix_positions(const std::string &cifp_dir,
                      const std::vector<std::string> &idents,
                      const std::string &preferred_icao, double dest_lat = 0.0,
                      double dest_lon = 0.0);
+
+// Splits "TOP1A.KUK8L" into procedure and enroute transition ("" when none).
+void split_sid(const std::string &sid, std::string &name,
+               std::string &transition);
 
 } // namespace cifp_reader
 

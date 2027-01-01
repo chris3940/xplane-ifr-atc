@@ -80,6 +80,13 @@ flights.
 
 - **SIDs and STARs are chosen by the plugin from the CIFP**, not read from your
   flight plan. The filed route's first and last fixes select them.
+  When several SIDs lead to the first fix, the one named after it wins, RNAV first.
+  `sid_last_choice` in `airport+.json` lists the exceptions: SIDs kept for jets or
+  for propellers, or simply the longer way. A SID that reaches the fix through an
+  en-route transition is cleared with that transition.
+- **The initial climb** is the chart value when `airport+.json` has one. Otherwise
+  it is the CIFP value, raised to the highest minimum the SID publishes in feet,
+  up to the transition altitude.
 - **Runway in use is derived from wind and `apt.dat`**, not from the published
   AIP preferential-runway rules or a real ATIS. `airport+.json` can override the
   pairing per airport; most airports have no entry.

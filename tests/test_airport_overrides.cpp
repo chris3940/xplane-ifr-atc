@@ -8,6 +8,7 @@
 // "c'est fou que tu ne testes pas plus tes dev"). A table this size with no
 // assertion is a promise, not a feature. [C. P. Potter]
 
+#include <algorithm>
 #include <catch2/catch_amalgamated.hpp>
 
 #include "data/airport_overrides.hpp"
@@ -99,4 +100,25 @@ TEST_CASE("LFQA is declared an AFIS field", "[overrides][afis]") {
   // An AFIS field has no delivery role of its own: the IFR clearance comes from
   // the overlying ACC, and for LFQA that is not modelled here.
   REQUIRE_FALSE(airport_overrides::controller("LFQA", "tower", &name, &freq));
+}
+
+// Nice publishes the same departure twice on the 04 runways: A for jets, B for
+// propellers. Either is a last choice for the other. [C. P. Potter]
+TEST_CASE("airport+.json: each aircraft keeps its own SID", "[overrides][sid]") {
+  airport_overrides::init(kOverridesFile);
+  auto has = [](const std::vector<std::string> &v, const std::string &s) {
+    return std::find(v.begin(), v.end(), s) != v.end();
+  };
+  const auto prop = airport_overrides::sid_last_choice("LFMN", false);
+  const auto jet = airport_overrides::sid_last_choice("LFMN", true);
+  REQUIRE(has(prop, "EPOL#A"));
+  REQUIRE(!has(prop, "EPOL#B"));
+  REQUIRE(has(jet, "EPOL#B"));
+  REQUIRE(!has(jet, "EPOL#A"));
+  REQUIRE(has(airport_overrides::sid_last_choice("LIMF", true), "KUKE#X"));
+  REQUIRE(airport_overrides::sid_last_choice("LFLP", false).empty());
+
+  // The published climb belongs to the procedure, transition or not.
+  REQUIRE(airport_overrides::sid_initial_climb_ft("LFMN", "BASI8A.XXX1A",
+                                                  false) == 7000);
 }

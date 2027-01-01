@@ -353,3 +353,59 @@ TEST_CASE("cifp: transition altitude comes from the SID records", "[cifp]") {
           9000);
   REQUIRE(cifp_reader::published_transition_altitude_ft(kCifpDir, "ZZZZ") == 0);
 }
+
+// ── SID choice and enroute transitions ────────────────────────────────
+
+// Fictional ZZTS, laid out like Turin: three SIDs of runway 36 reach EXITT.
+// The conventional one gets there through the transition EXI8L; its other
+// transition must never leak into the clearance (ground test of 2027-01-01).
+// [C. P. Potter]
+TEST_CASE("cifp: SID choice is stable and honours transitions", "[cifp][sid]") {
+  reset();
+  auto row = [](const std::string &seq, const std::string &type,
+                const std::string &sid, const std::string &seg,
+                const std::string &fix, const std::string &alt) {
+    return "SID:" + seq + "," + type + "," + sid + "," + seg + "," + fix +
+           ",LI,E,A,E   , ,   ,TF, , , , , ,      ,    ,    ,    ,    ," +
+           (alt.empty() ? " ,     " : "+," + alt) +
+           ",     ,     , ,   ,    ,   , , , , , , , , ;\n";
+  };
+  {
+    std::ofstream f("./ZZTS.dat");
+    f << row("010", "2", "AVOR1A", "RW36", "VORRR", "06000")
+      << row("010", "3", "AVOR1A", "EXI8L", "VORRR", "06000")
+      << row("020", "3", "AVOR1A", "EXI8L", "MIDDL", "FL110")
+      << row("030", "3", "AVOR1A", "EXI8L", "EXITT", "")
+      << row("010", "3", "AVOR1A", "OTH2L", "VORRR", "06000")
+      << row("020", "3", "AVOR1A", "OTH2L", "WRONG", "FL200")
+      << row("040", "3", "AVOR1A", "OTH2L", "OTHER", "")
+      << row("010", "5", "EXIT1X", "RW36", "AAAAA", "05000")
+      << row("020", "5", "EXIT1X", "RW36", "EXITT", "FL200")
+      << row("010", "5", "EXIT1Z", "RW36", "BBBBB", "05000")
+      << row("020", "5", "EXIT1Z", "RW36", "EXITT", "FL200");
+  }
+  using cifp_reader::sid_name_for_last_fix;
+  CHECK(sid_name_for_last_fix(".", "ZZTS", "36", "EXITT") == "EXIT1X");
+  CHECK(sid_name_for_last_fix(".", "ZZTS", "36", "EXITT", {"EXIT#X"}) ==
+        "EXIT1Z");
+  // Kept for last, yet still better than nothing.
+  CHECK(sid_name_for_last_fix(".", "ZZTS", "36", "OTHER", {"AVOR#A"}) ==
+        "AVOR1A.OTH2L");
+  CHECK(sid_name_for_last_fix(".", "ZZTS", "36", "VORRR") == "AVOR1A");
+
+  CHECK(cifp_reader::sid_last_fix(".", "ZZTS", "AVOR1A") == "VORRR");
+  CHECK(cifp_reader::sid_last_fix(".", "ZZTS", "AVOR1A.EXI8L") == "EXITT");
+
+  const auto wps =
+      cifp_reader::sid_waypoints(".", "ZZTS", "AVOR1A.EXI8L", "36", false);
+  REQUIRE(wps.size() == 3);
+  CHECK(wps[0].ident == "VORRR");
+  CHECK(wps[1].ident == "MIDDL");
+  CHECK(wps[2].ident == "EXITT");
+
+  const auto bind =
+      cifp_reader::sid_binding_altitude(".", "ZZTS", "36", "AVOR1A.EXI8L");
+  CHECK(bind.floor_alt.feet == 6000);
+  CHECK(bind.alt.feet == 11000);
+  std::remove("./ZZTS.dat");
+}

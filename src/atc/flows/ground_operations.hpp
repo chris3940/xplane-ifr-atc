@@ -134,6 +134,11 @@ bool check_squawk_at_holding_point(const PilotMessage &msg,
 bool check_sid_visibility(const PilotMessage &msg, const XPlaneContext &ctx,
                           ATCResponse &resp);
 
+// A SID as ATC speaks it: "KUKEV 1 Zulu", "TOP 1 Alpha, KUKEV 8 Lima
+// transition".
+std::string format_sid_for_tts(const std::string &sid,
+                               const std::string &last_fix);
+
 } // namespace ground_ops
 
 #endif // ATC_FLOWS_GROUND_OPERATIONS_HPP

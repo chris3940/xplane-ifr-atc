@@ -13,6 +13,7 @@
 #define DATA_AIRPORT_OVERRIDES_HPP
 
 #include <string>
+#include <vector>
 
 // Per-airport, hand-maintained overrides loaded from
 // <plugin>/Resources/airport+.json. Supplements Navigraph/apt.dat/atc.dat with
@@ -132,6 +133,10 @@ std::string tower_handoff_fix(const std::string &icao,
 // e.g. LFMN BASI8X: jets 10000 ft (FL100) / props 7000 ft (FL070). (C. P. Potter)
 int sid_initial_climb_ft(const std::string &icao, const std::string &sid_name,
                          bool is_jet);
+
+// SIDs of this airport to assign to this aircraft only when nothing else serves
+// ('#' = any digit). Empty when airport+.json says nothing.
+std::vector<std::string> sid_last_choice(const std::string &icao, bool is_jet);
 
 // Runway-holding-point name for icao + runway, from airport+.json. Empty when
 // none is declared -- the caller then names the runway alone rather than the
