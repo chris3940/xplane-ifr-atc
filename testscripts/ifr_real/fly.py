@@ -42,6 +42,7 @@ import re
 import queue
 import subprocess
 import sys
+import time
 import threading
 
 REPL = os.environ.get("ATC_REPL", "./build/atc_ifr_repl")
@@ -212,20 +213,21 @@ class Repl:
         self.p.stdin.write(cmd + "\n")
         self.p.stdin.flush()
 
-    def drain(self, quiet_s=0.35, cap_s=6.0):
-        """Read until the REPL has been silent for quiet_s. Only safe for the
-        initial banner -- use sync() to bound a command, since the REPL echoes
-        slowly enough that a plain quiet-period read silently loses output."""
-        chunks, waited = [], 0.0
-        while waited < cap_s:
-            line = self._line(quiet_s)
-            if not line:
+    def wait_banner(self, cap_s=90.0):
+        """Consume the state the REPL prints once its databases are loaded. It
+        ends with "Region:" like every reply to sync(): left unread after a slow
+        start, it answered the first sync() and the whole flight was read one
+        command late -- six replays failed that way on 2027-01-01."""
+        end = time.monotonic() + cap_s
+        while time.monotonic() < end:
+            line = self._line(0.5)
+            if line is None:
                 break
-            chunks.append(line)
             if _raw_fh:
                 _raw_fh.write(line)
-            waited = 0.0
-        return chunks
+            if line.startswith("Region:"):
+                return
+        sys.exit("REPLAY: FAIL -- the REPL did not start")
 
     def sync(self, timeout_s=20.0):
         """Send a sentinel and read until its reply appears, so every line the
@@ -716,7 +718,7 @@ def main():
     ft_per_nm = FPM / (gs / 60.0)
 
     repl = Repl()
-    repl.drain(0.8)
+    repl.wait_banner()
     setup = ["set navlog_clear 1"]
     for f in route["navlog"]:
         setup.append("set navlog_fix %s %.4f %.4f %d %s %d" % tuple(f))
