@@ -12,23 +12,19 @@
 
 #include "data/airport_overrides.hpp"
 
-#include <cstdlib>
 #include <string>
 
 namespace {
 // init() takes the FILE, not the directory -- it opens the path verbatim and
 // stays silent when it cannot, which is how a wrong argument reads exactly like
-// an empty table.
-std::string overrides_file() {
-  const char *home = std::getenv("HOME");
-  return std::string(home ? home : "")
-         + "/Apps/Scripts/PERSO/AI-atc-XP12-plugin/repo/Resources/airport+.json";
-}
+// an empty table. Relative: the suite runs from the repository root, on any
+// machine (an absolute path here only ever passed on the author's own PC).
+constexpr const char *kOverridesFile = "Resources/airport+.json";
 } // namespace
 
 TEST_CASE("airport+.json: LFMN publishes a SID initial climb per departure",
           "[overrides][sid]") {
-  airport_overrides::init(overrides_file());
+  airport_overrides::init(kOverridesFile);
 
   // BASI8A -- the departure flown on 2026-08-26. Jet and prop differ.
   REQUIRE(airport_overrides::sid_initial_climb_ft("LFMN", "BASI8A", true) == 10000);
@@ -54,6 +50,8 @@ TEST_CASE("airport+.json: LFMN publishes a SID initial climb per departure",
 // [C. P. Potter]
 TEST_CASE("airport+.json can classify its own frequencies",
           "[airport_overrides][freq]") {
+  // Loaded here too: this case must not depend on the one before it.
+  airport_overrides::init(kOverridesFile);
   std::string role, name;
 
   SECTION("the primary approach frequency") {
