@@ -21,6 +21,7 @@
 #include "data/traffic_geometry.hpp"
 #include "persistence/settings.hpp"
 
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 

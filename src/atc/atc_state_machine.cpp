@@ -34,6 +34,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cassert>
+#include <cctype>
 #include <cstring>
 #include <deque>
 #include <set>

@@ -88,6 +88,7 @@
 
 #include <sys/stat.h>
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <cstdio>

@@ -863,7 +863,8 @@ std::string normalize_spoken_frequency(const std::string &text_in) {
     // looks for. A correct bare read-back of 118.200 was refused twice at
     // Annecy (user 2026-09-15). Folded to the ICAO word before any other test.
     // [C. P. Potter]
-    static const char *kDecimalFr[] = {"d\xc3\xa9cimale", "d\xc3\xa9cimal",
+    // Split after the accent: \xa9 followed by "c" reads as one escape.
+    static const char *kDecimalFr[] = {"d\xc3\xa9" "cimale", "d\xc3\xa9" "cimal",
                                        "decimale", "dcimale"};
     for (const char *fr : kDecimalFr) {
       const std::string f(fr);

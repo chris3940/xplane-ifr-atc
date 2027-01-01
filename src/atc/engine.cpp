@@ -38,10 +38,12 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <ctime>
 #include <optional>
 #include <regex>
+#include <sstream>
 #include <unordered_map>
 #include <unordered_set>
 
