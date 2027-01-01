@@ -2,6 +2,9 @@
 - Departures: when several SIDs lead to your first fix, ATC now always picks the same one, the SID named after the fix and RNAV if there is one
 - Departures: a SID with an en-route transition is cleared with its transition
 - Departures: the initial climb is no longer below the altitudes the SID requires
+- Departures: ATC watches every altitude minimum of the SID, not only the first one
+- Departures: no more "confirm route" while you fly the turns of the SID
+- Nice: SIDs of the 04 runways are followed fix by fix
 - Nice: jets and propeller aircraft each get their own SID
 - Changelog and readme shown in the SkunkCrafts Updater
 

@@ -407,5 +407,21 @@ TEST_CASE("cifp: SID choice is stable and honours transitions", "[cifp][sid]") {
       cifp_reader::sid_binding_altitude(".", "ZZTS", "36", "AVOR1A.EXI8L");
   CHECK(bind.floor_alt.feet == 6000);
   CHECK(bind.alt.feet == 11000);
+
+  // "RW04B": one record for both parallels, as at Nice.
+  {
+    std::ofstream f("./ZZTP.dat");
+    f << row("010", "5", "BOTH1A", "RW04B", "AAAAA", "06000")
+      << row("020", "5", "BOTH1A", "RW04B", "BOTHH", "");
+  }
+  for (const char *rwy : {"04L", "04R"}) {
+    CHECK(cifp_reader::sid_waypoints(".", "ZZTP", "BOTH1A", rwy, false).size() ==
+          2);
+    CHECK(cifp_reader::sid_binding_altitude(".", "ZZTP", rwy, "BOTH1A")
+              .floor_alt.feet == 6000);
+    CHECK(cifp_reader::is_sid_valid_for_runway(".", "ZZTP", "BOTH1A", rwy));
+  }
+  CHECK(cifp_reader::sid_waypoints(".", "ZZTP", "BOTH1A", "22L", false).empty());
+  std::remove("./ZZTP.dat");
   std::remove("./ZZTS.dat");
 }

@@ -3,7 +3,7 @@
 Specification of the IFR arrival descent: which altitude ATC gives, and the moment
 it decides to give it.
 
-**Spec version:** 1.8 · **Dated:** 2027-01-01 · **Build:** v4.4.0-beta (pkg 51)
+**Spec version:** 1.9 · **Dated:** 2027-01-01 · **Build:** 0.9.1 (local, before 0.9.2)
 **Reference slope:** `kDescentSlopeFtPerNm = 265 ft/NM` = 2.5°
 
 All figures below are measured on the DIK → EDLW replay of the flown route, taken
@@ -396,6 +396,14 @@ another runway only keeps its minima. On 2027-01-01 the wind runway turned from
 22 to 04 during the take-off roll, the minimum read 0, and FL100 was cleared.
 Test: `make test-sid-min`.
 
+**The later minima** (`poll_sid_minima`). 1000 ft before the cleared level, ATC
+looks along the rest of the SID. If the distance left to a fix is shorter than
+`(minimum - cleared) / 250 ft per NM + 3 NM`, it clears that minimum at once,
+rounded up to a whole thousand, never above the filed cruise. This overrides the
+departure hold. A ceiling on the way stops the search; a direct to the exit fix
+leaves only the exit minimum. Still true when the next sector takes over before the
+end of the SID. Test: `make test-sid-minima`, which flies ten SIDs in closed loop.
+
 ## 11. The floor of an arrival without a STAR
 
 With no STAR the negotiated level is `cruise × 0.66`, which knows nothing about the
@@ -438,3 +446,4 @@ Test: `make test-altimeter`.
 | 1.6 | 2026-12-31 | v4.4.0-beta (pkg 44-46) | **One limit between FL and feet**: the transition level (`compute_tl_ft`), the departure's until the descent, then the destination's; `level_is_fl()` / `alt_for_level()` are the only judges. A level given as a flight level stays one until another level is transmitted (`s_flight_level_kept_ft`). QNH once per frequency, in the arrival clearance too |
 | 1.7 | 2027-01-01 | v4.4.0-beta (pkg 49) | §10: **the SID minimum is read on the runway ATC gave**, not on the wind runway; a SID borrowed from another runway keeps its minima |
 | 1.8 | 2027-01-01 | v4.4.0-beta (pkg 51) | new §12: **ATC reads the true pressure altitude**, no longer the pilot's altimeter; "check altimeter setting and confirm" |
+| 1.9 | 2027-01-01 | 0.9.1 (local) | §10: **every minimum of the SID is watched**, not only the first; the turns of the SID are no longer challenged after an early handoff; "RWxxB" SIDs are followed |

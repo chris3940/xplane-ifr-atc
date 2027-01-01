@@ -9823,8 +9823,14 @@ struct CourseCheck {
   bool        off_course = false;
 };
 
+// The next sector took over before the end of the SID: the route tracker already
+// expects the exit fix, the aircraft still flies the turns in between.
+static bool flying_the_sid(const xplane_context::XPlaneContext &ctx);
+
 static CourseCheck check_course(const xplane_context::XPlaneContext &ctx,
                                 double threshold_deg) {
+  if (flying_the_sid(ctx))
+    return {};
   CourseCheck c;
   for (int i = std::max(0, s_route_fix_idx);
        i < static_cast<int>(s_route_fixes.size()); ++i) {
@@ -10435,6 +10441,9 @@ static bool poll_climb_next_step(const xplane_context::XPlaneContext &ctx,
 
 static bool poll_altimeter_setting(const xplane_context::XPlaneContext &ctx,
                                    float dt, std::string *out_text);
+static bool poll_sid_minima(const xplane_context::XPlaneContext &ctx,
+                            std::string *out_text,
+                            bool *out_requires_readback);
 
 bool poll_profile_enforcement(const xplane_context::XPlaneContext &ctx, float dt,
                               std::string *out_text,
@@ -10470,6 +10479,8 @@ bool poll_profile_enforcement(const xplane_context::XPlaneContext &ctx, float dt
     return false;
   // Owed rungs of a stepped climb, before any enforcement: the aircraft is doing
   // exactly as told and is waiting for the rest of its clearance.
+  if (poll_sid_minima(ctx, out_text, out_requires_readback))
+    return true;
   if (poll_climb_next_step(ctx, dt, out_text, out_requires_readback))
     return true;
   // Deferred first-check-in ack fallback: if the step1 merge has not spoken within
@@ -17072,7 +17083,8 @@ static Steering steer_to_ident(const std::string &ident) {
 // ── the departure, fix by fix ───────────────────────────────────────────────
 // The route tracker starts on the filed route, so from the clearance to the end of
 // the SID nothing said where the aircraft was going (user, 2027-01-01: the first
-// fix of the SID is expected on the ground). For display only. [C. P. Potter]
+// fix of the SID is expected on the ground). Also read by poll_sid_minima.
+// [C. P. Potter]
 struct SidLeg {
   cifp_reader::StarWaypoint wp;
   double lat = 0.0, lon = 0.0;
@@ -17084,8 +17096,6 @@ static double s_sid_leg_closest_nm = 1.0e9;
 
 static bool on_the_sid(const xplane_context::XPlaneContext &ctx) {
   using AS = atc_state_machine::ATCState;
-  if (s_sid_direct_issued)
-    return false;
   switch (atc_state_machine::get_state()) {
   case AS::IFR_PREDEP_CLEARANCE:
   case AS::IFR_CLEARED:
@@ -17106,7 +17116,11 @@ static bool on_the_sid(const xplane_context::XPlaneContext &ctx) {
 
 // Loads the SID of the departure runway and follows the aircraft along it.
 static void follow_sid(const xplane_context::XPlaneContext &ctx) {
-  if (!on_the_sid(ctx)) {
+  // The next sector may take over before the exit fix: the SID is still flown.
+  const bool still_flown =
+      !s_sid_legs.empty() && atc_state_machine::get_state() ==
+                                 atc_state_machine::ATCState::IFR_ENROUTE_CRUISE;
+  if (!on_the_sid(ctx) && !still_flown) {
     s_sid_legs.clear();
     s_sid_legs_key.clear();
     return;
@@ -17158,6 +17172,117 @@ static void follow_sid(const xplane_context::XPlaneContext &ctx) {
     }
 }
 
+static bool flying_the_sid(const xplane_context::XPlaneContext &ctx) {
+  if (s_sid_direct_issued || atc_state_machine::get_state() !=
+                                 atc_state_machine::ATCState::IFR_ENROUTE_CRUISE)
+    return false;
+  // Just past a fix: the turn is not finished.
+  if (s_sid_leg > 0 && s_sid_leg <= s_sid_legs.size() &&
+      traffic_geometry::distance_nm(ctx.latitude, ctx.longitude,
+                                    s_sid_legs[s_sid_leg - 1].lat,
+                                    s_sid_legs[s_sid_leg - 1].lon) < 3.0)
+    return true;
+  // Towards the current fix of the SID, or already turning to the next one.
+  for (std::size_t i = s_sid_leg; i < s_sid_legs.size() && i < s_sid_leg + 2; ++i) {
+    const double brg = traffic_geometry::bearing_deg(
+        ctx.latitude, ctx.longitude, s_sid_legs[i].lat, s_sid_legs[i].lon);
+    if (std::fabs(std::remainder(static_cast<double>(ctx.heading_true) - brg,
+                                 360.0)) < 45.0)
+      return true;
+  }
+  return false;
+}
+
+// EVERY MINIMUM OF THE SID, NOT ONLY THE FIRST ONE.
+//
+// The climb ladder (step1, step2, cruise) knows the first constrained fix. A later
+// one could be crossed below its minimum: LIMF KUKE1Z wants FL190 at MATOG while
+// the ladder holds FL110, then FL140. So before the aircraft levels off, look along
+// the rest of the SID: when what is left of it is too short to wait, clear the
+// level that fix requires. Never earlier, so the ladder keeps its steps. The
+// departure hold gives way: a published minimum is not ATC's to lower.
+// [C. P. Potter]
+static constexpr double kSidMinClimbFtPerNm = 250.0;
+static constexpr double kSidMinMarginNm = 3.0;
+static constexpr int kSidMinAnticipationFt = 1000; // before the level-off
+
+static bool poll_sid_minima(const xplane_context::XPlaneContext &ctx,
+                            std::string *out_text,
+                            bool *out_requires_readback) {
+  using AS = atc_state_machine::ATCState;
+  const AS st = atc_state_machine::get_state();
+  const bool radar = st == AS::IFR_RADAR_CONTACT;
+  if ((!radar && st != AS::IFR_ENROUTE_CRUISE) || ctx.on_ground)
+    return false;
+  follow_sid(ctx);
+  if (s_sid_leg >= s_sid_legs.size() || (radar && !s_sid_step1_issued) ||
+      s_sector_checkin_pending || s_sid_pending_climb_ft > 0)
+    return false;
+  const int cleared = s_enroute_cleared_alt_ft;
+  const int cruise = ctx.ifr_cruise_alt_ft > 0
+                         ? round_to_fl(ctx.ifr_cruise_alt_ft) * 100
+                         : 0;
+  if (cleared <= 0 || (cruise > 0 && cleared >= cruise) ||
+      alt_for_level(ctx, cleared) < cleared - kSidMinAnticipationFt)
+    return false;
+
+  int target = 0;
+  std::string at;
+  double track_nm = 0.0;
+  double lat = ctx.latitude, lon = ctx.longitude;
+  // A direct to the exit fix cancels the constraints of the fixes it skips.
+  for (std::size_t i = s_sid_direct_issued ? s_sid_legs.size() - 1 : s_sid_leg;
+       i < s_sid_legs.size(); ++i) {
+    const SidLeg &leg = s_sid_legs[i];
+    track_nm += traffic_geometry::distance_nm(lat, lon, leg.lat, leg.lon);
+    lat = leg.lat;
+    lon = leg.lon;
+    if (leg.wp.is_ceiling && leg.wp.alt.feet > 0 && leg.wp.alt.feet <= cleared)
+      break; // the SID itself holds the aircraft down until there
+    const int floor_ft = leg.wp.is_ceiling ? leg.wp.floor_ft
+                         : leg.wp.is_floor ? leg.wp.alt.feet
+                                           : 0;
+    if (floor_ft <= std::max(cleared, target))
+      continue;
+    if (track_nm <= (floor_ft - cleared) / kSidMinClimbFtPerNm + kSidMinMarginNm) {
+      target = floor_ft;
+      at = leg.wp.ident;
+    }
+    if (leg.wp.is_ceiling)
+      break;
+  }
+  if (target == 0)
+    return false;
+  target = (target + 999) / 1000 * 1000; // an IFR level
+  if (cruise > 0)
+    target = std::min(target, cruise);
+  if (target <= cleared)
+    return false;
+
+  s_enroute_cleared_alt_ft = target;
+  if (cruise > 0 && target >= cruise) {
+    s_climb_final_target_ft = 0;
+    s_sid_cruise_issued = true;
+  } else if (!radar || s_sid_cruise_issued) {
+    s_climb_final_target_ft = cruise;
+  } else if (s_sid_step2_issued) {
+    s_sid_step2_alt_ft = target; // a higher second step, the rest is unchanged
+    s_sid_step2_dwell_sec = 0.0f;
+  } else {
+    s_sid_step1_alt_ft = target;
+    if (s_sid_step2_alt_ft <= target)
+      s_sid_step2_alt_ft = 0;
+  }
+  if (out_text)
+    *out_text = spoken_callsign(ctx) + ", climb " +
+                climb_level_text(ctx, target) + ".";
+  if (out_requires_readback)
+    *out_requires_readback = true;
+  logging::info("IFR SID climb: FL%d from FL%d -- minimum of the SID at %s",
+                target / 100, cleared / 100, at.c_str());
+  return true;
+}
+
 Steering steering_in_force(const xplane_context::XPlaneContext &ctx) {
   Steering st;
   // Truncated, not rounded: the pilot must read the number that was spoken.
@@ -17179,7 +17304,8 @@ Steering steering_in_force(const xplane_context::XPlaneContext &ctx) {
     return steer_to_ident(ctx.ifr_sid_last_fix);
 
   follow_sid(ctx);
-  if (s_sid_leg < s_sid_legs.size()) {
+  if (on_the_sid(ctx) && !s_sid_direct_issued &&
+      s_sid_leg < s_sid_legs.size()) {
     const auto &leg = s_sid_legs[s_sid_leg];
     st.fix = leg.wp.ident;
     st.lat = leg.lat;

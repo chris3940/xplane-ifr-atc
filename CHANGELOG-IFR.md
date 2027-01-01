@@ -25,6 +25,12 @@ From the ground test of 2027-01-01 at Turin, runway 36 to KUKEV, cleared "via TO
   8 Lima transition". Its other transitions no longer mix in.
 - **The initial climb respects the SID**: 6000 ft at Turin, the highest minimum
   published below the transition altitude.
+- **Every minimum of the SID is watched**, not only the first one: the climb is
+  cleared before the aircraft levels off too low to reach the next one.
+- **No more "confirm route" during the SID** when the next sector takes over early:
+  ATC already expected the exit fix while the aircraft flew the turns.
+- **SIDs published for both parallel runways** ("04B", Nice) are now followed fix by
+  fix; they were not at all.
 - **Changelog and readme** for the SkunkCrafts Updater tabs.
 
 ---

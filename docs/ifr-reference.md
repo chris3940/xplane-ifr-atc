@@ -105,10 +105,10 @@ flights.
   per approach in `airport+.json` (`tower_handoff_fixes`); it is **not** computed.
   Without an entry the code falls back to the FAF, which on a curved final can be
   far out and badly placed.
-- **A mid-procedure altitude minimum higher than the current climb step is not
-  honoured.** The climb floor is read from the first constrained fix of the SID;
-  a later, higher minimum can be crossed below its published level. Fixing this
-  needs a continuous per-fix floor tracked along the route.
+- **Every altitude minimum of the SID is watched**, fix by fix. Before the aircraft
+  levels off, ATC clears the level a later fix requires when the distance left is
+  too short to wait (250 ft per NM, plus 3 NM). It never goes above the filed
+  cruise: a cruise filed below a minimum of the SID stays below it.
 - **Radar vectors to final are incomplete.** *Vectors on every arrival*, off as
   delivered, asks for them each time, for practice. Without it, ATC vectors only
   where the published arrival itself ends in vectors, or to turn the aircraft onto

@@ -757,7 +757,6 @@ CifpBindingAlt sid_binding_altitude(const std::string &cifp_dir,
     return {};
   }
 
-  std::string rwy_match = "RW" + active_runway;
   std::string name, transition;
   split_sid(sid_name, name, transition);
   bool runway_seen = false;
@@ -792,7 +791,8 @@ CifpBindingAlt sid_binding_altitude(const std::string &cifp_dir,
       if (transition.empty() || tr != transition)
         continue;
     } else {
-      if (!active_runway.empty() && tr != rwy_match)
+      // "RW04B" serves both 04L and 04R.
+      if (!active_runway.empty() && !rwy_transition_matches(tr, active_runway))
         continue;
       runway_seen = true;
     }
@@ -864,10 +864,8 @@ CifpBindingAlt sid_binding_altitude(const std::string &cifp_dir,
   // MF702 at 2000 ft, below any plausible step1, so the ladder survives, while
   // ESAP2A's first constraint is LP620 at FL130 and correctly raises step1.
   //
-  // KNOWN GAP: a mid-procedure minimum higher than step2 is still not honoured
-  // (KUKE1Z crosses MATOG +FL190 while cleared FL110). Fixing that needs a
-  // continuous per-fix floor tracked against the route, not a single static
-  // step. (user 2026-08-10) [C. P. Potter]
+  // The later minima are followed fix by fix by poll_sid_minima (engine.cpp).
+  // (user 2026-08-10) [C. P. Potter]
   const MinCand *first = nullptr;
   for (const auto &c : cands) {
     auto it = exit_by_sid.find(c.sid);
@@ -911,7 +909,6 @@ bool is_sid_valid_for_runway(const std::string &cifp_dir,
   if (!in.good())
     return false; // file absent — cannot validate
 
-  std::string rwy_match = "RW" + active_runway;
   std::string name, transition;
   split_sid(sid_name, name, transition);
   std::string line;
@@ -921,7 +918,7 @@ bool is_sid_valid_for_runway(const std::string &cifp_dir,
     auto f = split_csv(line);
     if (f.size() < 4)
       continue;
-    if (trim(f[2]) == name && trim(f[3]) == rwy_match)
+    if (trim(f[2]) == name && rwy_transition_matches(trim(f[3]), active_runway))
       return true;
   }
   return false;
@@ -960,9 +957,6 @@ std::vector<StarWaypoint> sid_waypoints(const std::string &cifp_dir,
     return result;
   }
 
-  const std::string rwy_match =
-      active_runway.empty() ? "" : ("RW" + active_runway);
-
   std::string name, transition;
   split_sid(sid_name, name, transition);
   std::string line;
@@ -977,7 +971,8 @@ std::vector<StarWaypoint> sid_waypoints(const std::string &cifp_dir,
     // other runways' transitions so we don't pull a foreign leg's constraint.
     const std::string rwy = trim(f[3]);
     const SidSegment seg = sid_segment(rwy);
-    if (seg == SidSegment::Runway && !rwy_match.empty() && rwy != rwy_match)
+    if (seg == SidSegment::Runway && !active_runway.empty() &&
+        !rwy_transition_matches(rwy, active_runway))
       continue;
     if (seg == SidSegment::Enroute && rwy != transition)
       continue;
