@@ -10,7 +10,7 @@ of a real flight, and says which one.
 
 ---
 
-## 0.9.2 — not published yet
+## 0.9.2 — 2027-01-01
 
 From the ground test of 2027-01-01 at Turin, runway 36 to KUKEV, cleared "via TOP
 1 Alpha, initial climb to 2000 feet".

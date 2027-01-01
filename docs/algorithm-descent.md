@@ -3,7 +3,7 @@
 Specification of the IFR arrival descent: which altitude ATC gives, and the moment
 it decides to give it.
 
-**Spec version:** 1.9 · **Dated:** 2027-01-01 · **Build:** 0.9.1 (local, before 0.9.2)
+**Spec version:** 1.9 · **Dated:** 2027-01-01 · **Build:** 0.9.2
 **Reference slope:** `kDescentSlopeFtPerNm = 265 ft/NM` = 2.5°
 
 All figures below are measured on the DIK → EDLW replay of the flown route, taken
@@ -446,4 +446,4 @@ Test: `make test-altimeter`.
 | 1.6 | 2026-12-31 | v4.4.0-beta (pkg 44-46) | **One limit between FL and feet**: the transition level (`compute_tl_ft`), the departure's until the descent, then the destination's; `level_is_fl()` / `alt_for_level()` are the only judges. A level given as a flight level stays one until another level is transmitted (`s_flight_level_kept_ft`). QNH once per frequency, in the arrival clearance too |
 | 1.7 | 2027-01-01 | v4.4.0-beta (pkg 49) | §10: **the SID minimum is read on the runway ATC gave**, not on the wind runway; a SID borrowed from another runway keeps its minima |
 | 1.8 | 2027-01-01 | v4.4.0-beta (pkg 51) | new §12: **ATC reads the true pressure altitude**, no longer the pilot's altimeter; "check altimeter setting and confirm" |
-| 1.9 | 2027-01-01 | 0.9.1 (local) | §10: **every minimum of the SID is watched**, not only the first; the turns of the SID are no longer challenged after an early handoff; "RWxxB" SIDs are followed |
+| 1.9 | 2027-01-01 | 0.9.2 | §10: **every minimum of the SID is watched**, not only the first; the turns of the SID are no longer challenged after an early handoff; "RWxxB" SIDs are followed |

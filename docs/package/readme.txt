@@ -20,6 +20,7 @@ Up-to-date navigation data is strongly recommended. The data supplied with X-Pla
 # Known limits
 
 - Europe and IFR only
+- ATC never climbs you above the cruise level you filed, even if the SID asks for more: file high enough
 - Each pilot should check every clearance against the chart: ATC can be wrong, and terrain remains your responsibility
 - Windows and macOS versions have not been tried in X-Plane yet
 
