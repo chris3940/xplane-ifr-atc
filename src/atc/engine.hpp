@@ -467,6 +467,9 @@ Steering steering_in_force(const xplane_context::XPlaneContext &ctx);
 // number-conversion errors ("2000 feet" → digit token "2015").
 int current_cleared_alt_ft();
 
+// True while ATC waits for the answer to "check altimeter setting and confirm".
+bool altimeter_check_pending();
+
 // The lowest flight level in use, in feet: from the published transition altitude
 // (the departure's until the descent, then the destination's) and the QNH. At or
 // above it a flight level, below it feet. The STT bias and the window must use the

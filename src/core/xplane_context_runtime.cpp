@@ -49,7 +49,9 @@ static XPlaneContext ctx;
 static XPLMDataRef dr_latitude = nullptr;
 static XPLMDataRef dr_longitude = nullptr;
 static XPLMDataRef dr_altitude = nullptr;
-static XPLMDataRef dr_pressure_alt = nullptr;
+static XPLMDataRef dr_pressure_alt = nullptr; // double
+static XPLMDataRef dr_static_pressure = nullptr;
+static XPLMDataRef dr_indicated_alt = nullptr;
 static XPLMDataRef dr_groundspeed = nullptr;
 static XPLMDataRef dr_indicated_airspeed = nullptr;
 static XPLMDataRef dr_vertical_speed = nullptr;
@@ -1414,6 +1416,10 @@ void init() {
   // Pilot's indicated altitude in feet — with standard subscale (1013.25 hPa)
   // this equals pressure altitude, which is what ATC uses for FL compliance.
   dr_pressure_alt =
+      XPLMFindDataRef("sim/flightmodel2/position/pressure_altitude");
+  dr_static_pressure =
+      XPLMFindDataRef("sim/weather/aircraft/barometer_current_pas");
+  dr_indicated_alt =
       XPLMFindDataRef("sim/cockpit2/gauges/indicators/altitude_ft_pilot");
   dr_groundspeed = XPLMFindDataRef("sim/flightmodel/position/groundspeed");
   dr_indicated_airspeed =
@@ -1582,10 +1588,36 @@ void update() {
   if (dr_altitude)
     ctx.altitude_ft_msl =
         static_cast<float>(XPLMGetDatad(dr_altitude) * 3.28084);
-  if (dr_pressure_alt)
+  // Never the pilot's altimeter: it follows the setting, so a pilot who forgot
+  // standard looked exactly on his level (LFLP -> LSZS, 2027-01-01).
+  const float static_pas =
+      dr_static_pressure ? XPLMGetDataf(dr_static_pressure) : 0.0f;
+  if (dr_pressure_alt && (XPLMGetDataRefTypes(dr_pressure_alt) & xplmType_Double))
+    ctx.pressure_alt_ft = static_cast<float>(XPLMGetDatad(dr_pressure_alt));
+  else if (dr_pressure_alt)
     ctx.pressure_alt_ft = XPLMGetDataf(dr_pressure_alt);
+  else if (static_pas > 10000.0f)
+    ctx.pressure_alt_ft = pressure_altitude_ft(static_pas);
   else
-    ctx.pressure_alt_ft = ctx.altitude_ft_msl; // fallback: no baro DataRef
+    ctx.pressure_alt_ft = ctx.altitude_ft_msl;
+  if (static_pas > 10000.0f) {
+    // The two sources must agree; the air pressure has the last word.
+    const float from_air = pressure_altitude_ft(static_pas);
+    const bool agree = std::fabs(from_air - ctx.pressure_alt_ft) < 500.0f;
+    static int s_logged = -1;
+    if (s_logged != static_cast<int>(agree)) {
+      s_logged = static_cast<int>(agree);
+      logging::info("[altimeter] pressure altitude %.0f ft, from the air "
+                    "pressure %.0f ft -> %s",
+                    static_cast<double>(ctx.pressure_alt_ft),
+                    static_cast<double>(from_air),
+                    agree ? "agree" : "the air pressure is used");
+    }
+    if (!agree)
+      ctx.pressure_alt_ft = from_air;
+  }
+  ctx.indicated_alt_ft =
+      dr_indicated_alt ? XPLMGetDataf(dr_indicated_alt) : 0.0f;
   if (dr_groundspeed)
     ctx.groundspeed_kts = XPLMGetDataf(dr_groundspeed) * 1.94384f;
   if (dr_indicated_airspeed)
@@ -1902,6 +1934,10 @@ void update() {
     ctx.qnh_hpa  = static_cast<int>(std::round(pas / 100.0f));
     ctx.qnh_inhg = pas / 3386.39f;
   }
+  ctx.qnh_alt_ft =
+      ctx.qnh_hpa > 0
+          ? altitude_on_qnh_ft(ctx.pressure_alt_ft, ctx.qnh_inhg * 33.8639f)
+          : 0.0f;
   // Wind: region DataRefs are float[13] arrays, surface layer = index 0
   if (dr_wind_direction) {
     float dir[1] = {};

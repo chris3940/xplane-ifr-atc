@@ -1,3 +1,7 @@
+#include "core/xplane_context.hpp"
+
+#include <cmath>
+
 #include "data/traffic_context.hpp"
 #include "../tools/atc_repl/traffic_fixture.hpp"
 
@@ -96,4 +100,15 @@ TEST_CASE("traffic_context::set_for_test round-trips through current()",
 
     traffic_context::set_for_test(traffic_context::TrafficContext{});
     REQUIRE(traffic_context::current().targets.empty());
+}
+
+TEST_CASE("pressure altitude does not depend on the pilot's altimeter",
+          "[altimeter]") {
+  using namespace xplane_context;
+  REQUIRE(std::abs(pressure_altitude_ft(101325.0f)) < 1.0f);
+  // Real telemetry, LFLP 2026-12-31: 28.4892 inHg, the simulator says 1350.7 ft.
+  REQUIRE(std::abs(pressure_altitude_ft(28.4892f * 3386.39f) - 1350.7f) < 10.0f);
+  // FL103 on Mode C is 10 000 ft on QNH 1002, and the same on standard.
+  REQUIRE(std::abs(altitude_on_qnh_ft(10310.0f, 1002.0f) - 10000.0f) < 15.0f);
+  REQUIRE(std::abs(altitude_on_qnh_ft(10000.0f, 1013.25f) - 10000.0f) < 1.0f);
 }

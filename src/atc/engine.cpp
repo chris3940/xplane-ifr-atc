@@ -176,6 +176,13 @@ static int   s_enroute_verify_target_ft  = 0; // altitude at time of last cleara
 static int   s_alt_comp_target_ft = 0;   // assigned level being monitored
 static float s_alt_comp_arm_sec   = 0.0f; // seconds since that assignment
 static bool  s_alt_comp_sent      = false; // fired once for this assignment
+// "Check altimeter setting and confirm <level>" (poll_altimeter_setting).
+static int   s_altim_target_ft  = 0;    // level being watched
+static int   s_altim_start_ft   = 0;    // altitude when it was assigned
+static float s_altim_since_sec  = 0.0f; // since the assignment, or the last query
+static float s_altim_level_sec  = 0.0f; // time spent level
+static int   s_altim_asked      = 0;
+static bool  s_altim_pending    = false; // the pilot owes an answer
 // Descend-to-enter-terminal-area clearance (poll_descent): the last TMA-ceiling
 // level we cleared the aircraft down to, so the clearance fires only once per
 // distinct target instead of every 1 Hz tick.
@@ -786,7 +793,8 @@ static int alt_for_level(const xplane_context::XPlaneContext &ctx,
                          int level_ft) {
   return static_cast<int>(level_is_fl(ctx, level_ft)
                               ? ctx.pressure_alt_ft
-                              : ctx.altitude_ft_msl);
+                          : ctx.qnh_alt_ft != 0.0f ? ctx.qnh_alt_ft
+                                                   : ctx.altitude_ft_msl);
 }
 
 // Spoken (plain-language) form of a SID/STAR designator per ICAO/EUROCONTROL
@@ -1502,6 +1510,8 @@ void reset() {
   s_approach_course_cooldown = 0.0f;
   s_alt_comp_target_ft = 0;
   s_alt_comp_arm_sec = 0.0f;
+  s_altim_target_ft = 0;
+  s_altim_pending = false;
   s_alt_comp_sent = false;
   s_descent_tma_target_ft = 0;
   s_descent_cifp_target_ft = 0;
@@ -2836,6 +2846,19 @@ static bool answer_pilot_request(const Input &in,
     done(std::move(out));
     return true;
   }
+  // The answer to "check altimeter setting and confirm <level>".
+  if (s_altim_pending && !atc_state_machine::is_readback_pending() &&
+      parsed.intent != PI::REQUEST_DIRECT && parsed.intent != PI::REQUEST_LEVEL &&
+      parsed.intent != PI::REQUEST_HIGHER &&
+      parsed.intent != PI::REQUEST_DESCENT) {
+    s_altim_pending = false;
+    Output out;
+    out.parsed = parsed;
+    out.response_text = spoken_callsign(ctx) + ", roger.";
+    logging::info("Altimeter check answered");
+    done(std::move(out));
+    return true;
+  }
   std::string call = in.transcript;
   const bool asked_again = s_direct_say_again;
   s_direct_say_again = false;
@@ -3450,7 +3473,7 @@ void process_transcript(Input in, Done done) {
             else
               std::snprintf(lvlbuf, sizeof(lvlbuf), "%d feet", assigned_ft);
             const std::string lvl = lvlbuf;
-            const int pa_i = static_cast<int>(ctx.pressure_alt_ft);
+            const int pa_i = alt_for_level(ctx, assigned_ft);
             const char *verb = (assigned_ft < pa_i - 200)   ? "descend"
                                : (assigned_ft > pa_i + 200) ? "climb"
                                                             : "maintain";
@@ -3961,7 +3984,7 @@ void process_transcript(Input in, Done done) {
             format_alt_clearance(cleared_rd, AltHint::Auto, ctx.qnh_hpa, ta_rd);
         // Above the cleared level -> he already has the descent, restate it.
         // At or below it -> nothing lower to give yet; say so instead of going mute.
-        if (static_cast<int>(ctx.pressure_alt_ft) > cleared_rd + 500)
+        if (alt_for_level(ctx, cleared_rd) > cleared_rd + 500)
           out_rd.response_text = callsign_rd + ", descend " + clr_rd + ".";
         else
           out_rd.response_text =
@@ -4409,7 +4432,7 @@ void process_transcript(Input in, Done done) {
           continue;
         // Only issue a descent, never a climb.
         {
-          const float ref = level_is_fl(ctx, wp.alt.feet) ? ctx.pressure_alt_ft : ctx.altitude_ft_msl;
+          const float ref = static_cast<float>(alt_for_level(ctx, wp.alt.feet));
           if (wp.alt.feet >= static_cast<int>(ref)) continue;
         }
         auto it = fix_pos.find(wp.ident);
@@ -4431,7 +4454,7 @@ void process_transcript(Input in, Done done) {
         // Accept any constrained fix — including floor-only constraints (e.g.
         // "at or above 2700 ft") since they still define the target altitude.
         for (const auto &wp : s_approach_waypoints) {
-          const float ref2 = level_is_fl(ctx, wp.alt.feet) ? ctx.pressure_alt_ft : ctx.altitude_ft_msl;
+          const float ref2 = static_cast<float>(alt_for_level(ctx, wp.alt.feet));
           if (wp.alt.feet > 0 &&
               wp.alt.feet < static_cast<int>(ref2)) {
             initial_ft = wp.alt.feet;
@@ -4469,7 +4492,7 @@ void process_transcript(Input in, Done done) {
     // Safety: if initial_ft >= current altitude the aircraft has already
     // reached or passed the target — issuing "descend X" would be a climb.
     // FL assignments are pressure-referenced; feet (QNH) use altitude_ft_msl.
-    const float no_desc_ref = level_is_fl(ctx, initial_ft) ? ctx.pressure_alt_ft : ctx.altitude_ft_msl;
+    const float no_desc_ref = static_cast<float>(alt_for_level(ctx, initial_ft));
     // Tolerance band: treat the aircraft as already AT the cleared level when within
     // ~200 ft of it. Without this a few feet of drift flips the phrasing wrongly --
     // LFMN 2026-07-19: pressure_alt 12006 vs FL120 target 12000 (a 6 ft gap) produced
@@ -4497,7 +4520,7 @@ void process_transcript(Input in, Done done) {
         continue;
       }
       // (b) floor-only constraint already satisfied by current altitude
-      const float ref_b = level_is_fl(ctx, skip_wp.alt.feet) ? ctx.pressure_alt_ft : ctx.altitude_ft_msl;
+      const float ref_b = static_cast<float>(alt_for_level(ctx, skip_wp.alt.feet));
       if (skip_wp.is_floor && !skip_wp.is_ceiling &&
           skip_wp.alt.feet > 0 &&
           ref_b >= static_cast<float>(skip_wp.alt.feet)) {
@@ -8239,7 +8262,8 @@ static bool build_descent_clearance(const xplane_context::XPlaneContext &ctx,
   // level is kept; the terminal descent comes from the walker / descend-to-enter at the
   // right flown-distance TOD near the terminal (user 2026-08-05: FL90 was capping FL110
   // at the STAR entry, far too early). [C. P. Potter]
-  const float pa_via = ctx.pressure_alt_ft;
+  const float pa_via =
+      static_cast<float>(alt_for_level(ctx, descend_via_level_ft));
   const bool use_descend_via =
       via_is_step_down && pa_via > static_cast<float>(descend_via_level_ft) + 200.0f;
   // Below the transfer level while climbing -> lateral "cleared via", climb NOT capped.
@@ -9471,7 +9495,6 @@ static FixCompliance check_next_fix(const xplane_context::XPlaneContext &ctx,
   using AS = atc_state_machine::ATCState;
   FixCompliance c;
   const int ta = effective_ta_ft(ctx);
-  const float pa = ctx.pressure_alt_ft;
   // Phase gate: APPROACH-procedure fixes (LP403 etc.) are enforced ONLY once in an
   // approach phase. On the STAR (DESCENT/ARRIVAL) they must be ignored -- otherwise
   // an APP constraint leaks into the STAR (LFLP 2026-07-14: LP403's 200 kt / 6500 ft,
@@ -9597,6 +9620,7 @@ static FixCompliance check_next_fix(const xplane_context::XPlaneContext &ctx,
     // The promoted first approach point is an ASSIGNMENT: if the aircraft is above
     // it, that is the level to give, even when the published constraint is an
     // at-or-above floor which the ordinary tests below would never trigger on.
+    const float pa = static_cast<float>(alt_for_level(ctx, f.alt.feet));
     if (platform_fallback && pa > static_cast<float>(f.alt.feet) + 200.0f) {
       c.alt_bust = true;
       c.alt_target_ft = f.alt.feet;
@@ -9613,7 +9637,7 @@ static FixCompliance check_next_fix(const xplane_context::XPlaneContext &ctx,
         c.alt_bust = true;
         c.alt_target_ft = f.alt.feet; // block ceiling (e.g. FL090)
         c.alt_is_fl = f.alt.is_fl;
-      } else if (pa < static_cast<float>(f.floor_ft) - 200.0f) {
+      } else if (alt_for_level(ctx, f.floor_ft) < f.floor_ft - 200) {
         // BELOW the block floor (climb case) -> climb to the floor.
         c.alt_bust = true;
         c.alt_target_ft = f.floor_ft;
@@ -10301,6 +10325,9 @@ static bool poll_climb_next_step(const xplane_context::XPlaneContext &ctx,
   return true;
 }
 
+static bool poll_altimeter_setting(const xplane_context::XPlaneContext &ctx,
+                                   float dt, std::string *out_text);
+
 bool poll_profile_enforcement(const xplane_context::XPlaneContext &ctx, float dt,
                               std::string *out_text,
                               bool *out_requires_readback) {
@@ -10401,7 +10428,10 @@ bool poll_profile_enforcement(const xplane_context::XPlaneContext &ctx, float dt
       *out_requires_readback = true;
     return true;
   }
-  // 3. Cleared-level compliance courtesy prompt (advisory only).
+  // 3. Level flight a few hundred feet off: the altimeter setting.
+  if (st != AS::IFR_APPROACH_TOWER && poll_altimeter_setting(ctx, dt, out_text))
+    return true;
+  // 4. Cleared-level compliance courtesy prompt (advisory only).
   if (poll_altitude_compliance(ctx, dt, out_text))
     return true;
   return false;
@@ -10833,7 +10863,7 @@ bool poll_enroute(const xplane_context::XPlaneContext &ctx, float dt,
         // 2026-07-26: cleared FL220, climbing through FL180, step FL210 said
         // "descend FL210"). "maintain" when the aircraft is already at the level
         // (the step just caps a higher previous clearance = "stop climb").
-        const int cur_ft = static_cast<int>(ctx.pressure_alt_ft);
+        const int cur_ft = alt_for_level(ctx, step_target_ft);
         const int verb_diff = step_target_ft - cur_ft;
         const char *verb =
             (verb_diff > 200) ? "climb" : (verb_diff < -200) ? "descend"
@@ -11463,8 +11493,7 @@ bool poll_enroute(const xplane_context::XPlaneContext &ctx, float dt,
       s_enroute_alt_warn_cooldown < 135.0f &&
       !atc_state_machine::is_readback_pending()) {
     const bool tgt_is_fl = level_is_fl(ctx, s_enroute_verify_target_ft);
-    const int actual_v = tgt_is_fl ? static_cast<int>(ctx.pressure_alt_ft)
-                                    : static_cast<int>(ctx.altitude_ft_msl);
+    const int actual_v = alt_for_level(ctx, s_enroute_verify_target_ft);
     const int diff_v = actual_v - s_enroute_verify_target_ft;
     if (std::abs(diff_v) >= 500 && std::abs(diff_v) < 800 &&
         std::abs(ctx.vertical_speed_fpm) < 200.0f) {
@@ -11503,9 +11532,7 @@ bool poll_enroute(const xplane_context::XPlaneContext &ctx, float dt,
     // altimeter — comparing pressure vs QNH would produce a phantom deviation
     // equal to the QNH-standard offset (~740 ft at QNH 1025).
     const bool cleared_is_fl = level_is_fl(ctx, s_enroute_cleared_alt_ft);
-    const int actual_ft = cleared_is_fl
-                              ? static_cast<int>(ctx.pressure_alt_ft)
-                              : static_cast<int>(ctx.altitude_ft_msl);
+    const int actual_ft = alt_for_level(ctx, s_enroute_cleared_alt_ft);
     int deviation_ft = actual_ft - s_enroute_cleared_alt_ft;
     int threshold_ft = (s_enroute_cleared_alt_ft >= 29000) ? 200 : 300;
     // Suppress while the aircraft is CLOSING on the assigned level -- i.e. a normal
@@ -12054,6 +12081,72 @@ bool poll_speed_release(const xplane_context::XPlaneContext &ctx,
   return true;
 }
 
+bool altimeter_check_pending() { return s_altim_pending; }
+
+// The aircraft sits level, a few hundred feet off its assigned level: that is
+// an altimeter on the wrong setting. ICAO Doc 4444 8.5.5.1.3: tell the pilot to
+// check the pressure setting and confirm the level; wording 12.4.3.12. Seen as
+// the controller sees it, in hundreds of feet; 300 ft, or 200 ft in RVSM.
+// LFLP -> LSZS 2027-01-01: FL100 flown on QNH 1002, never told. [C. P. Potter]
+static bool poll_altimeter_setting(const xplane_context::XPlaneContext &ctx,
+                                   float dt, std::string *out_text) {
+  const int target = engine::current_cleared_alt_ft();
+  if (target <= 0 || s_hold_state == 1 || s_approach_cleared_issued) {
+    s_altim_target_ft = 0;
+    s_altim_pending = false;
+    return false;
+  }
+  const int actual = alt_for_level(ctx, target);
+  if (target != s_altim_target_ft) {
+    s_altim_target_ft = target;
+    s_altim_start_ft = actual;
+    s_altim_since_sec = 0.0f;
+    s_altim_level_sec = 0.0f;
+    s_altim_asked = 0;
+    s_altim_pending = false;
+    return false;
+  }
+  s_altim_since_sec += dt;
+  s_altim_level_sec =
+      std::fabs(ctx.vertical_speed_fpm) < 300.0f ? s_altim_level_sec + dt : 0.0f;
+  const int diff = (actual + 50) / 100 * 100 - target;
+  const int limit = (target >= 29000 && target <= 41000) ? 200 : 300;
+  if (std::abs(diff) < limit) {
+    if (s_altim_level_sec >= 20.0f)
+      s_altim_asked = 0;
+    return false;
+  }
+  // 800 ft and more is a wrong level, not a wrong setting: the other monitors
+  // say so. Same for an aircraft that has not left its former level.
+  if (std::abs(diff) >= 800 || std::abs(actual - s_altim_start_ft) < 300)
+    return false;
+  if (s_altim_level_sec < 20.0f || s_altim_since_sec < 60.0f ||
+      s_altim_asked >= 3 || s_sector_checkin_pending ||
+      atc_state_machine::is_readback_pending())
+    return false;
+  ++s_altim_asked;
+  s_altim_since_sec = 0.0f;
+  s_altim_pending = true;
+  s_enroute_alt_warn_cooldown = std::max(s_enroute_alt_warn_cooldown, 120.0f);
+  logging::info("[profile] altimeter check #%d: cleared %d ft, Mode C %.0f ft, "
+                "on the QNH %d %d ft, pilot's altimeter %.0f ft",
+                s_altim_asked, target, static_cast<double>(ctx.pressure_alt_ft),
+                ctx.qnh_hpa, actual, static_cast<double>(ctx.indicated_alt_ft));
+  if (out_text) {
+    *out_text = spoken_callsign(ctx) + ", ";
+    if (level_is_fl(ctx, target)) {
+      *out_text += "check altimeter setting and confirm flight level " +
+                   std::to_string(target / 100) + ".";
+    } else {
+      if (ctx.qnh_hpa > 0)
+        *out_text += "QNH " + std::to_string(ctx.qnh_hpa) + ", ";
+      *out_text += "check altimeter setting and confirm " +
+                   std::to_string(target) + " feet.";
+    }
+  }
+  return true;
+}
+
 bool poll_altitude_compliance(const xplane_context::XPlaneContext &ctx, float dt,
                               std::string *out_text) {
   using AS = atc_state_machine::ATCState;
@@ -12106,8 +12199,7 @@ bool poll_altitude_compliance(const xplane_context::XPlaneContext &ctx, float dt
   if (s_alt_comp_arm_sec < 45.0f) // grace for the pilot to start toward it
     return false;
   const bool tgt_is_fl = level_is_fl(ctx, target);
-  const int actual = tgt_is_fl ? static_cast<int>(ctx.pressure_alt_ft)
-                               : static_cast<int>(ctx.altitude_ft_msl);
+  const int actual = alt_for_level(ctx, target);
   const int diff = actual - target; // + above assigned (needs descent)
   if (std::abs(diff) < 500) // effectively at / reaching the level
     return false;
@@ -18573,6 +18665,7 @@ bool poll_approach(const xplane_context::XPlaneContext &ctx, float dt,
       const float wp_ft = static_cast<float>(wp.alt.feet);
       // 200 ft tolerance for ceiling constraints: pressure altimeter error
       // and residual QNH offsets mean PA can be slightly above the cleared FL.
+      const float alt_wp = static_cast<float>(alt_for_level(ctx, wp.alt.feet));
       bool already_compliant;
       if (wp.floor_ft > 0) {
         // Block "B" (e.g. MN261 FL120/FL080): the operative lower limit is the
@@ -18580,12 +18673,12 @@ bool poll_approach(const xplane_context::XPlaneContext &ctx, float dt,
         // fix and clear the next (lower) fix BELOW the block floor
         // (LFMN MN261 -> SOTOX FL070). Cleared to the floor in the issue loop.
         already_compliant =
-            ctx.pressure_alt_ft <= static_cast<float>(wp.floor_ft) + 200.0f;
+            alt_for_level(ctx, wp.floor_ft) <= wp.floor_ft + 200;
       } else {
         already_compliant =
-            (wp.is_ceiling  && ctx.pressure_alt_ft <= wp_ft + 200.0f) ||
-            (wp.is_floor    && ctx.pressure_alt_ft >= wp_ft) ||
-            (!wp.is_ceiling && !wp.is_floor && ctx.pressure_alt_ft <= wp_ft + 200.0f);
+            (wp.is_ceiling  && alt_wp <= wp_ft + 200.0f) ||
+            (wp.is_floor    && alt_wp >= wp_ft) ||
+            (!wp.is_ceiling && !wp.is_floor && alt_wp <= wp_ft + 200.0f);
       }
       if (already_compliant) {
         s_approach_waypoint_idx++;
@@ -18666,7 +18759,7 @@ bool poll_approach(const xplane_context::XPlaneContext &ctx, float dt,
           ctx.latitude, ctx.longitude, s_approach_faf.lat, s_approach_faf.lon);
       at_faf = (dist_nm < 2.0);
     } else if (s_approach_faf.alt_ft > 0) {
-      at_faf = (ctx.pressure_alt_ft <=
+      at_faf = (static_cast<float>(alt_for_level(ctx, s_approach_faf.alt_ft)) <=
                 static_cast<float>(s_approach_faf.alt_ft) * 1.1f);
     } else {
       // No FAF at all -- the approach publishes none. The CTR boundary is the
@@ -19193,7 +19286,8 @@ bool poll_approach(const xplane_context::XPlaneContext &ctx, float dt,
   // Uses the last-cleared altitude so it always references an altitude the pilot
   // was actually given, never a future waypoint constraint.
   if (s_expedite_last_cleared_ft > 0 &&
-      ctx.pressure_alt_ft > static_cast<float>(s_expedite_last_cleared_ft) + 300.0f) {
+      alt_for_level(ctx, s_expedite_last_cleared_ft) >
+          s_expedite_last_cleared_ft + 300) {
     s_expedite_cooldown -= dt;
     if (s_expedite_cooldown <= 0.0f) {
       // Distance to the FIX the level is tied to when there is one; the airport
@@ -19209,7 +19303,8 @@ bool poll_approach(const xplane_context::XPlaneContext &ctx, float dt,
       if (dist_apt < 60.0) {
         const float gs = ctx.groundspeed_kts > 60.0f ? ctx.groundspeed_kts : 200.0f;
         const float alt_diff =
-            ctx.pressure_alt_ft - static_cast<float>(s_expedite_last_cleared_ft);
+            static_cast<float>(alt_for_level(ctx, s_expedite_last_cleared_ft) -
+                               s_expedite_last_cleared_ft);
         // Approximate time to destination airport as proxy for time to cleared fix.
         const float time_min = static_cast<float>(dist_apt) / gs * 60.0f;
         if (time_min > 0.5f) {
@@ -19244,12 +19339,13 @@ bool poll_approach(const xplane_context::XPlaneContext &ctx, float dt,
   const auto &ifrdef = flight_phase::get_ifr_defaults();
   // Fire final altitude when aircraft is below 1.5× the approach entry altitude.
   if (!s_approach_final_issued && s_approach_timer > 60.0f &&
-      ctx.pressure_alt_ft < static_cast<float>(ifrdef.approach_entry_alt_ft) * 1.5f) {
+      static_cast<float>(alt_for_level(ctx, ifrdef.approach_entry_alt_ft)) <
+          static_cast<float>(ifrdef.approach_entry_alt_ft) * 1.5f) {
     s_approach_final_issued = true;
     int final_alt_ft = ifrdef.approach_entry_alt_ft;
     // Safety: never issue a "descend to X" when X >= current altitude (would be
     // a climb). Suppress silently — the approach continues without a new clearance.
-    if (final_alt_ft >= static_cast<int>(ctx.pressure_alt_ft)) {
+    if (final_alt_ft >= alt_for_level(ctx, final_alt_ft)) {
       logging::info("[approach] final alt %d ft >= current %.0f ft — suppressed",
                     final_alt_ft, ctx.pressure_alt_ft);
       return false;

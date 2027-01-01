@@ -132,7 +132,9 @@ struct XPlaneContext {
   double latitude = 0.0;
   double longitude = 0.0;
   float altitude_ft_msl = 0.0f;   // true (GPS) altitude in feet MSL
-  float pressure_alt_ft = 0.0f;  // pressure altitude (altimeter at 1013.25 hPa)
+  float pressure_alt_ft = 0.0f;  // true pressure altitude (what Mode C sends)
+  float qnh_alt_ft = 0.0f;       // what an altimeter set on the QNH reads; 0 = unknown
+  float indicated_alt_ft = 0.0f; // the pilot's altimeter, log only: ATC cannot see it
   float groundspeed_kts = 0.0f;
   float indicated_airspeed_kts = 0.0f;
   float vertical_speed_fpm = 0.0f;
@@ -343,6 +345,11 @@ bool has_approach_freq_for(const std::string &icao);
 // Used in the RUNWAY_VACATED_TOWER_ONLY template as {nearest_taxiway}.
 std::string nearest_taxiway_phrase(const std::string &icao,
                                    double lat, double lon);
+
+// Standard atmosphere: height of a pressure, in feet. [C. P. Potter]
+float pressure_altitude_ft(float pressure_pa);
+// Reading of an altimeter set on `qnh_hpa` at this pressure altitude.
+float altitude_on_qnh_ft(float pressure_alt_ft, float qnh_hpa);
 
 } // namespace xplane_context
 

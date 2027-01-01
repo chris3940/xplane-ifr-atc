@@ -113,10 +113,11 @@ static void push_transcript(TranscriptEntry e) {
     const char *freq = e.frequency.empty() ? "" : e.frequency.c_str();
     // Position suffix appended to every line for post-flight debugging.
     int qnh_hpa = ctx.qnh_hpa;
-    char pos[120];
+    char pos[144];
     std::snprintf(pos, sizeof(pos),
-                  " @(%.4f,%.4f alt=%.0fft pa=%.0fft hdg=%.0f qnh=%d sqk=%04d mode=%d)",
-                  e.lat, e.lon, e.alt_ft, ctx.pressure_alt_ft, e.heading, qnh_hpa,
+                  " @(%.4f,%.4f alt=%.0fft pa=%.0fft ind=%.0fft hdg=%.0f qnh=%d sqk=%04d mode=%d)",
+                  e.lat, e.lon, e.alt_ft, ctx.pressure_alt_ft,
+                  ctx.indicated_alt_ft, e.heading, qnh_hpa,
                   ctx.transponder_code, ctx.transponder_mode);
     switch (e.kind) {
     case TranscriptKind::Pilot:
@@ -1426,6 +1427,10 @@ static void submit_recording_to_stt() {
       airport_ctx += " " + std::to_string(cleared_alt_ft) + " feet";
     }
   }
+
+  if (engine::altimeter_check_pending())
+    airport_ctx += " altimeter setting standard 1013 altimeter checked QNH " +
+                   std::to_string(ctx_for_whisper.qnh_hpa);
 
   // Speed-restriction context bias (analog of the altitude bias above): speak the
   // ACTIVE speed limit so Voxtral anchors the digits in the pilot's readback --

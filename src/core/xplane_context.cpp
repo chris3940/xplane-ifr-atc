@@ -241,4 +241,12 @@ bool is_daylight(double lat_deg, double lon_deg, int date_days,
   return sin_elev > std::sin(-0.833 * kDeg);
 }
 
+float pressure_altitude_ft(float pressure_pa) {
+  return 145366.45f * (1.0f - std::pow(pressure_pa / 101325.0f, 0.190284f));
+}
+
+float altitude_on_qnh_ft(float pressure_alt_ft, float qnh_hpa) {
+  return pressure_alt_ft - pressure_altitude_ft(qnh_hpa * 100.0f);
+}
+
 } // namespace xplane_context
