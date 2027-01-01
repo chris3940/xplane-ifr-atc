@@ -306,6 +306,12 @@ int main(int argc, char **argv) {
   const std::string out = argv[2];
   for (const auto &[name, model] : all) {
     shown = model;
+    if (argc < 4) { // French pictures: the two values the plugin translates
+      if (shown.status == "Listening")
+        shown.status = "\xc3\x80 l'\xc3\xa9" "coute";
+      if (shown.speed == "free")
+        shown.speed = "libre";
+    }
     if (name == "4d-advanced") {
       const std::string callsign = stored.callsign;
       stored = open_settings();

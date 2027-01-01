@@ -124,6 +124,7 @@ they are specific, and they are the honest ones.
 
 |                                                    |                                                                                                                     |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| [Quick guide](docs/quick-guide/QUICK-GUIDE.md) ([French](docs/quick-guide/QUICK-GUIDE_fr.md)) | Install, first flight, what to say, the window, troubleshooting. Also in PDF, shipped with the plugin |
 | [docs/ifr-reference.md](docs/ifr-reference.md)     | What is handled, procedure by procedure: tested configuration, data requirements, phraseology, what is out of scope |
 | [README-LINUX.md](README-LINUX.md)                 | Build and platform notes                                                                                            |
 | [docs/open-questions.md](docs/open-questions.md)   | Known defects and open design questions, each with the flight that measured it                                      |

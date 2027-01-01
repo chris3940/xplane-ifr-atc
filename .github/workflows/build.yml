@@ -352,7 +352,7 @@ jobs:
 
           # Only what a user reads: docs/ also holds specs and working notes.
           mkdir -p "$STAGE/docs"
-          cp docs/ifr-reference.md "$STAGE/docs/"
+          cp docs/ifr-reference.md docs/quick-guide/*.pdf "$STAGE/docs/"
 
           # SkunkCrafts Updater control files INTO the staged tree, BEFORE the
           # zip, so the release ZIP also carries skunkcrafts_updater.cfg (manual
