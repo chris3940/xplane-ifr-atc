@@ -86,6 +86,20 @@ TEST_CASE("advisor: one converging target -> advisory triggers",
     REQUIRE(adv->vars["distance"] == "5");
     REQUIRE(adv->vars["direction"] == "opposite direction");
     REQUIRE(adv->vars["altitude_info"] == "indicating 2000 feet");
+
+    // Above the transition level the same target is a flight level, counted
+    // from 1013 (Swiss Radar, 2026-12-31: "indicating 16300 feet"). The level
+    // is set low here so that this target is above it.
+    u.transition_level_ft = 2400.0;
+    u.pressure_offset_ft = 500.0;
+    adv = evaluate(ctx, u, history, 100.0);
+    REQUIRE(adv.has_value());
+    REQUIRE(adv->vars["altitude_info"] == "indicating flight level 25");
+
+    u.transition_level_ft = 7000.0;
+    adv = evaluate(ctx, u, history, 100.0);
+    REQUIRE(adv.has_value());
+    REQUIRE(adv->vars["altitude_info"] == "indicating 2000 feet");
 }
 
 TEST_CASE("advisor: 60s per-target cooldown blocks duplicate",
@@ -237,7 +251,7 @@ TEST_CASE("advisor: ICAO type from provider flows into vars",
     AdvisoryHistory history;
     auto adv = evaluate(ctx, u, history, 0.0);
     REQUIRE(adv.has_value());
-    REQUIRE(adv->vars["type"] == "C172");
+    REQUIRE(adv->vars["type"] == "Cessna 172");
 
     // Empty icao_type falls back to the EU phraseology default.
     TrafficContext ctx2;

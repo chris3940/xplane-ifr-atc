@@ -22,6 +22,7 @@
 #include "atc/landing_sequence.hpp"
 #include "core/logging.hpp"
 #include "data/airport_vrps.hpp"
+#include "data/traffic_geometry.hpp"
 
 #include <optional>
 
@@ -182,7 +183,7 @@ void apply_landing_sequence(const intent_parser::PilotMessage &msg,
     vars["seq_number"] = std::to_string(seq.user_position);
     vars["seq_type"] = follow.icao_type.empty()
                            ? std::string{"traffic"}
-                           : follow.icao_type;
+                           : traffic_geometry::spoken_aircraft_type(follow.icao_type);
     vars["seq_position"] =
         landing_sequence::leg_label(follow, *rwy_opt, pattern_dir);
     render_overlay("number_to_land_follow", vars, resp);

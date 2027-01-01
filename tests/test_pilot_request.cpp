@@ -85,6 +85,12 @@ TEST_CASE("asking for the QNH is not reading it back", "[pilotrequest]") {
   CHECK(asks_qnh("16000 feet, can you give me the QNH, Oscar Tango?"));
   CHECK(asks_qnh("Oscar Tango, request QNH."));
   CHECK(asks_qnh("Say again the QNH, Oscar Tango."));
+  CHECK(asks_qnh("Oscar Tango, request QLH."));
+  CHECK(asks_qnh("Request Q N H, Oscar Tango."));
+  CHECK(asks_qnh("Can you give me the Q-N-H?"));
+  CHECK(asks_qnh("Request altimeter setting, Oscar Tango."));
+  CHECK_FALSE(asks_qnh("Confirm QLH 1000, Oscar Tango."));
+  CHECK_FALSE(asks_qnh("Confirm Q N H 1000, Oscar Tango."));
   CHECK_FALSE(asks_qnh("Descending 14000 feet, QNH 1000, Oscar Tango."));
   CHECK_FALSE(asks_qnh("Confirm QNH one zero zero zero, Oscar Tango."));
   CHECK_FALSE(asks_qnh("Request descent, Oscar Tango."));

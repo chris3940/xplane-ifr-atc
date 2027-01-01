@@ -145,8 +145,11 @@ flights.
 
 - VFR flows are inherited from the original plugin and are not maintained here.
   They are kept working, not developed.
-- Traffic awareness beyond phase 1 (TCAS snapshot) is not implemented: no en-route
-  advisories, taxi holds, landing or take-off sequencing.
+- **Traffic is information only.** Aircraft present in the simulator are called
+  out between 2 and 8 NM and within 1500 ft ("traffic, 11 o'clock, 8 miles,
+  converging, indicating flight level 168, King Air"). No heading, level or speed
+  is ever given to avoid them. Inherited from the original plugin, as are the
+  taxi, landing-sequence and go-around calls, which are untested in IFR.
 
 ---
 

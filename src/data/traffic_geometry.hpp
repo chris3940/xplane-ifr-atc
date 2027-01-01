@@ -55,12 +55,19 @@ std::string classify_relative_track(double user_track_deg,
 
 // Render the EU "altitude info" phraseology fragment.
 //   - has_mode_c true:                  "indicating <alt> feet"
-//                                       (alt rounded to nearest 100)
+//                                       (alt rounded to nearest 100), or
+//                                       "indicating flight level <n>" when
+//                                       flight_level_ft > 0
 //   - else if |diff| < 2000 ft:         "<n> feet above" / "<n> feet below"
 //                                       (n rounded to nearest 100)
 //   - else:                             "altitude unknown"
 std::string format_altitude_info(double target_alt_msl_ft,
-                                 double user_alt_msl_ft, bool has_mode_c);
+                                 double user_alt_msl_ft, bool has_mode_c,
+                                 double flight_level_ft = 0.0);
+
+// "King Air" for BE9L: a controller names the aeroplane, the voice cannot read a
+// designator. An unlisted code comes back unchanged. [C. P. Potter]
+std::string spoken_aircraft_type(const std::string &icao_type);
 
 // Phase-3 ground-conflict primitive. Heuristic: extend the target's
 // path along (target_track_deg, target_groundspeed_kts) for

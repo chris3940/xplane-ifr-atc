@@ -112,6 +112,14 @@ MORA) were added as prerequisites and are used wherever a floor is needed.
   constrained it, what was transmitted, whether that level is a rung, and the
   arithmetic that fired it.
 
+### Fixed — traffic called in feet and by its type code
+
+Swiss Radar, 31 December 2026: "traffic, 11 o'clock, 8 miles, converging,
+indicating 16300 feet, BE9L". From the transition level up, traffic is now given
+as a flight level, and common aircraft by name: "indicating flight level 168,
+King Air". A QNH request is also understood when the recogniser writes "QLH" or
+"Q N H", or when the pilot says "altimeter setting".
+
 ### New — "request direct" and "request flight level"
 
 Recognised without the language model, and always answered. In cruise:

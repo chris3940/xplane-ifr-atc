@@ -103,13 +103,18 @@ build_advisory_vars(const traffic_context::TrafficTarget &t,
 
   std::string direction = traffic_geometry::classify_relative_track(
       user.track_deg, t.track_deg, t.clock_position);
+  const double pressure_ft = t.alt_msl_ft + user.pressure_offset_ft;
+  const bool as_level = user.transition_level_ft > 0.0 &&
+                        pressure_ft >= user.transition_level_ft;
   std::string altitude_info = traffic_geometry::format_altitude_info(
-      t.alt_msl_ft, user.alt_msl_ft, user.target_has_mode_c_default);
+      t.alt_msl_ft, user.alt_msl_ft, user.target_has_mode_c_default,
+      as_level ? pressure_ft : 0.0);
 
   // ICAO type from the provider when present (e.g. "C172", "PA28").
   // Otherwise the EU phraseology fallback wins.
   std::string type =
-      t.icao_type.empty() ? std::string{"type unknown"} : t.icao_type;
+      t.icao_type.empty() ? std::string{"type unknown"}
+                            : traffic_geometry::spoken_aircraft_type(t.icao_type);
 
   return {
       {"clock", clock_buf},
@@ -168,7 +173,8 @@ const char *ground_template_for(const traffic_context::TrafficTarget &t) {
 std::map<std::string, std::string>
 build_ground_vars(const traffic_context::TrafficTarget &t) {
   std::string type =
-      t.icao_type.empty() ? std::string{"aircraft"} : t.icao_type;
+      t.icao_type.empty() ? std::string{"aircraft"}
+                            : traffic_geometry::spoken_aircraft_type(t.icao_type);
   return {
       {"side", side_from_clock(t.clock_position)},
       {"type", std::move(type)},

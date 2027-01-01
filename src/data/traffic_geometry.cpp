@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <unordered_map>
 
 namespace traffic_geometry {
 
@@ -184,7 +185,14 @@ bool is_on_runway_centerline(double target_lat, double target_lon,
 }
 
 std::string format_altitude_info(double target_alt_msl_ft,
-                                 double user_alt_msl_ft, bool has_mode_c) {
+                                 double user_alt_msl_ft, bool has_mode_c,
+                                 double flight_level_ft) {
+  if (has_mode_c && flight_level_ft > 0.0) {
+    char buf[48];
+    std::snprintf(buf, sizeof(buf), "indicating flight level %d",
+                  round_to_100(flight_level_ft) / 100);
+    return buf;
+  }
   if (has_mode_c) {
     int alt = round_to_100(target_alt_msl_ft);
     char buf[48];
@@ -202,6 +210,102 @@ std::string format_altitude_info(double target_alt_msl_ft,
   }
 
   return "altitude unknown";
+}
+
+std::string spoken_aircraft_type(const std::string &icao_type) {
+  static const std::unordered_map<std::string, const char *> kNames = {
+      {"A19N", "Airbus A319"},
+      {"A20N", "Airbus A320"},
+      {"A21N", "Airbus A321"},
+      {"A318", "Airbus A318"},
+      {"A319", "Airbus A319"},
+      {"A320", "Airbus A320"},
+      {"A321", "Airbus A321"},
+      {"A332", "Airbus A330"},
+      {"A333", "Airbus A330"},
+      {"A339", "Airbus A330"},
+      {"A343", "Airbus A340"},
+      {"A359", "Airbus A350"},
+      {"A35K", "Airbus A350"},
+      {"A388", "Airbus A380"},
+      {"AT45", "ATR 42"},
+      {"AT72", "ATR 72"},
+      {"AT75", "ATR 72"},
+      {"AT76", "ATR 72"},
+      {"B350", "King Air"},
+      {"B38M", "Boeing 737"},
+      {"B39M", "Boeing 737"},
+      {"B737", "Boeing 737"},
+      {"B738", "Boeing 737"},
+      {"B739", "Boeing 737"},
+      {"B744", "Boeing 747"},
+      {"B748", "Boeing 747"},
+      {"B752", "Boeing 757"},
+      {"B763", "Boeing 767"},
+      {"B772", "Boeing 777"},
+      {"B77L", "Boeing 777"},
+      {"B77W", "Boeing 777"},
+      {"B788", "Boeing 787"},
+      {"B789", "Boeing 787"},
+      {"B78X", "Boeing 787"},
+      {"BCS1", "Airbus A220"},
+      {"BCS3", "Airbus A220"},
+      {"BE20", "King Air"},
+      {"BE36", "Bonanza"},
+      {"BE58", "Baron"},
+      {"BE9L", "King Air"},
+      {"C152", "Cessna 152"},
+      {"C172", "Cessna 172"},
+      {"C182", "Cessna 182"},
+      {"C208", "Cessna Caravan"},
+      {"C25A", "Citation"},
+      {"C25B", "Citation"},
+      {"C25C", "Citation"},
+      {"C510", "Citation Mustang"},
+      {"C525", "Citation"},
+      {"C56X", "Citation"},
+      {"C680", "Citation"},
+      {"C68A", "Citation"},
+      {"C700", "Citation"},
+      {"C750", "Citation"},
+      {"CL60", "Challenger"},
+      {"CRJ7", "Canadair Jet"},
+      {"CRJ9", "Canadair Jet"},
+      {"CRJX", "Canadair Jet"},
+      {"DA40", "Diamond 40"},
+      {"DA42", "Diamond 42"},
+      {"DA62", "Diamond 62"},
+      {"DH8D", "Dash 8"},
+      {"DR40", "Robin"},
+      {"E170", "Embraer 170"},
+      {"E190", "Embraer 190"},
+      {"E195", "Embraer 195"},
+      {"E290", "Embraer 190"},
+      {"E295", "Embraer 195"},
+      {"E50P", "Phenom"},
+      {"E55P", "Phenom"},
+      {"E75L", "Embraer 175"},
+      {"E75S", "Embraer 175"},
+      {"F2TH", "Falcon"},
+      {"F900", "Falcon"},
+      {"FA7X", "Falcon"},
+      {"FA8X", "Falcon"},
+      {"GLEX", "Global Express"},
+      {"GLF5", "Gulfstream"},
+      {"GLF6", "Gulfstream"},
+      {"P28A", "Piper Cherokee"},
+      {"P46T", "Piper Meridian"},
+      {"PC12", "Pilatus"},
+      {"PC24", "Pilatus jet"},
+      {"SF50", "Vision Jet"},
+      {"SR20", "Cirrus"},
+      {"SR22", "Cirrus"},
+      {"TBM7", "TBM"},
+      {"TBM8", "TBM"},
+      {"TBM9", "TBM"},
+  };
+  const auto it = kNames.find(icao_type);
+  return it == kNames.end() ? icao_type : it->second;
 }
 
 } // namespace traffic_geometry

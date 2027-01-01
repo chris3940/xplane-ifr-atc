@@ -199,7 +199,18 @@ bool asks_qnh(const std::string &transcript) {
   const auto has = [&](const char *t) {
     return std::find(w.begin(), w.end(), t) != w.end();
   };
-  const auto q = std::find(w.begin(), w.end(), "qnh");
+  // "QLH" is the recogniser's usual slip; "Q N H" comes back spelled.
+  auto q = std::find_if(w.begin(), w.end(), [](const std::string &t) {
+    return t == "qnh" || t == "qlh";
+  });
+  for (auto it = w.begin(); q == w.end() && it != w.end(); ++it) {
+    const auto left = w.end() - it;
+    if (left >= 3 && *it == "q" && (it[1] == "n" || it[1] == "l") &&
+        it[2] == "h")
+      q = it + 2;
+    else if (left >= 2 && *it == "altimeter" && it[1] == "setting")
+      q = it + 1;
+  }
   if (q == w.end())
     return false;
   // A figure after it: the pilot is giving the QNH, not asking for it.

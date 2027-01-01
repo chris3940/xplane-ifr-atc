@@ -75,6 +75,11 @@ struct UserState {
   // pick the right phraseology fragment without needing X-Plane DataRefs.
   // Set this from the provider; default false is safe.
   bool target_has_mode_c_default = true;
+  // Level at and above which a level is spoken as a flight level (0 = always
+  // feet), and what turns an altitude into a pressure altitude where the user
+  // flies. [C. P. Potter]
+  double transition_level_ft = 0.0;
+  double pressure_offset_ft = 0.0;
   // Phase-3 gate: user is taxiing on an airport surface (sourced from
   // src/atc/flight_phase). Ground-conflict advisories fire only when
   // this is true, regardless of ATC contact status — surface safety

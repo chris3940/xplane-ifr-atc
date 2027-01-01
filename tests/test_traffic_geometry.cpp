@@ -175,6 +175,20 @@ TEST_CASE("format_altitude_info: mode-c rounds to nearest 100 ft",
             "indicating 0 feet");
 }
 
+TEST_CASE("format_altitude_info: a flight level when one applies",
+          "[traffic][geometry]") {
+    REQUIRE(traffic_geometry::format_altitude_info(16300.0, 15431.0, true,
+                                                   16822.0) ==
+            "indicating flight level 168");
+}
+
+TEST_CASE("spoken_aircraft_type: a name, or the code when unknown",
+          "[traffic][geometry]") {
+    REQUIRE(traffic_geometry::spoken_aircraft_type("BE9L") == "King Air");
+    REQUIRE(traffic_geometry::spoken_aircraft_type("C750") == "Citation");
+    REQUIRE(traffic_geometry::spoken_aircraft_type("ZZZZ") == "ZZZZ");
+}
+
 TEST_CASE("format_altitude_info: relative within 2000 ft",
           "[traffic][geometry][altitude]") {
     // Target above by 1000 ft.

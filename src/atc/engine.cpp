@@ -5495,6 +5495,9 @@ bool poll_traffic_advisory(const xplane_context::XPlaneContext &ctx,
   user.lat = ctx.latitude;
   user.lon = ctx.longitude;
   user.alt_msl_ft = static_cast<double>(ctx.altitude_ft_msl);
+  user.transition_level_ft = compute_tl_ft(effective_ta_ft(ctx), ctx.qnh_hpa);
+  user.pressure_offset_ft =
+      static_cast<double>(ctx.pressure_alt_ft - ctx.altitude_ft_msl);
   user.heading_deg = static_cast<double>(ctx.heading_true);
   // Ground track == heading_true is a small simplification (no wind
   // crab) but matches the precision the advisory geometry needs (clock
