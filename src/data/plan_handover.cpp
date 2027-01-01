@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <sstream>
 
 namespace plan_handover {
@@ -38,7 +39,7 @@ std::string registration_from_glyphs(const float (&codes)[kGlyphs]) {
   static const std::string kAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-";
   std::string out;
   for (int i = kGlyphs / 2; i < kGlyphs; ++i) {
-    const int code = static_cast<int>(codes[i] + 0.5f);
+    const int code = static_cast<int>(std::lround(codes[i]));
     if (code < 1 || code > static_cast<int>(kAlphabet.size()))
       break;
     out += kAlphabet[static_cast<std::size_t>(code - 1)];

@@ -10,7 +10,7 @@ of a real flight, and says which one.
 
 ---
 
-## 0.9 — in preparation
+## 0.9.0 — 2027-01-01
 
 A new numbering: 0.9 comes **after** the 4.x versions. The project is now devoted
 to IFR in Europe with Mistral. VFR, OpenAI and the offline mode stay in the code
