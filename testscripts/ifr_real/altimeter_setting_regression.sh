@@ -96,6 +96,46 @@ run "$(climb 9500 10020 "poll 30
 poll 30")"
 reject "FL100 is flown right"           "check altimeter"
 
+echo "--- the tolerance is 300 ft, 200 ft in RVSM ---"
+run "$(climb 9770 10290 "poll 30
+poll 30")"
+reject "290 ft off at FL100: nothing"   "check altimeter"
+run "$(climb 9800 10320 "")"
+want   "320 ft off: told"               "check altimeter setting and confirm flight level 100"
+run "$(climb 9160 9680 "")"
+want   "320 ft low: told as well"       "check altimeter setting and confirm flight level 100"
+rvsm() { cat <<SCRIPT
+set cifp_dir $CIFP
+set navlog_clear 1
+set navlog_fix GERSA 47.0394 8.5321 31000 CRZ 0
+set dest LSZS
+set cruise 31000
+set qnh 1020
+set on_ground 0
+set lat 47.0
+set lon 7.7
+set heading 90
+set gs 300
+set com 128.050
+set alt 30000
+set pa 30000
+jump enroute 31000
+set alt 30000
+set pa 30000
+set vs 1000
+poll 5
+set pa $1
+set vs 0
+poll 30
+poll 30
+poll 30
+SCRIPT
+}
+run "$(rvsm 30750)"
+want   "250 ft off at FL310: told"      "check altimeter setting and confirm flight level 310"
+run "$(rvsm 30820)"
+reject "180 ft off at FL310: nothing"   "check alti"
+
 echo "--- descending, standard kept below the transition level ---"
 # TL for TA 5000 (default) is above 4000 ft: cleared in feet, flown on 1013.
 run "$(cat <<SCRIPT

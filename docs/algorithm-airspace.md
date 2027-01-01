@@ -4,7 +4,7 @@ Specification of the airspace layer: how the plugin decides what a volume **is**
 which one it considers the aircraft to be **in**, and how it distinguishes a
 terminal area it is merely **transiting** from the destination's **own**.
 
-**Spec version:** 1.13 · **Dated:** 2026-12-30 · **Build:** v4.4.0-beta (pkg 41)
+**Spec version:** 1.14 · **Dated:** 2027-01-01 · **Build:** v4.4.0-beta (pkg 51)
 **Sources:** `Custom Data/airspaces/airspace.txt` (OpenAir) — authoritative;
 `Custom Data/Earth nav data/atc.dat` — fallback and controller names.
 Measured against AIRAC 2606 r1.
@@ -579,6 +579,16 @@ spot.
 
 ---
 
+## A transfer nobody answers
+
+`poll_unanswered_instruction`: after "contact X on F", 25 s of silence and the
+same controller says it again, three times at most. Read back but still on the
+old frequency: 90 s. On the new frequency it is for the pilot to speak first. The
+same silence rule covers every clearance that must be read back (level, heading,
+runway); a clearance owed at the same time is repeated with the transfer. A pilot
+who said anything is not silent: his words are handled where they are. Test:
+`make test-unanswered`.
+
 ## Revision history
 
 Every specification document carries a **version**, a **date** and the **build** it
@@ -601,3 +611,4 @@ the code looked like at the time.
 | 1.8 | 2026-08-17 | v4.4.0-beta-85 (`a6bb13b`) | section 11bis — the terminal stack walk, shipped (`eee4c8b`). Guard thresholds measured rather than assumed; the intuitive thickness and extent caps degrade the result and were dropped. Off by default and gated per destination on an ICAO-prefix allowlist. Records LIMF Turin as a second failing field inside a 99 %-typed country — found only because arrivals were probed, never flown |
 | 1.7 | 2026-08-17 | v4.4.0-beta-85 (`a6bb13b`) | **A4 withdrawn — it was never a defect.** The classifier matches the type word as a SUBSTRING, so `UTMA` already contains `TMA`; all six Polish upper terminal areas resolve to `TMA` in the export and Poland is at 100 %, not 73 %. The word-boundary test was in the measuring script alone. Table recounted using the classifier's own rule and order; a regression test now pins `UTMA`. Germany remains the only outlier |
 | 1.13 | 2026-12-30 | v4.4.0-beta (pkg 41) | unit links: an overlay record without geometry (`AN` + `AG` + `AF`) names the area unit of the base volumes of that name; used en route only. When the innermost volume has no known unit, the enclosing volume that has one is used before the atc.dat fallback (GENEVA CTA 124.225, ZURICH CTA 128.050) |
+| 1.14 | 2027-01-01 | v4.4.0-beta (pkg 51) | **an instruction left without an answer is given again** (transfer, level, heading); it was forgotten in silence before |

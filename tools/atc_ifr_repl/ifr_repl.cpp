@@ -186,6 +186,10 @@ void run_polls(float dt) {
   // -> descent -> arrival -> approach.
   std::string out;
   bool rb = false;
+  if (engine::poll_unanswered_instruction(ctx, &out)) {
+    emit("again", out);
+    out.clear();
+  }
   // The plugin runs this every frame (main.cpp). Without it the REPL's phase stays
   // PARKED forever, and every poll that opens with a PARKED/TAXI guard -- most
   // importantly poll_sid_climb -- returned false before doing anything, so the whole

@@ -183,6 +183,11 @@ static float s_altim_since_sec  = 0.0f; // since the assignment, or the last que
 static float s_altim_level_sec  = 0.0f; // time spent level
 static int   s_altim_asked      = 0;
 static bool  s_altim_pending    = false; // the pilot owes an answer
+// Instruction left without an answer (poll_unanswered_instruction).
+static std::string s_unans_key;          // what is waited for
+static double s_unans_since = 0.0;       // when it was last said
+static int   s_unans_repeats = 0;
+static bool  s_unans_spoke  = false;     // the pilot transmitted since
 // Descend-to-enter-terminal-area clearance (poll_descent): the last TMA-ceiling
 // level we cleared the aircraft down to, so the clearance fires only once per
 // distinct target instead of every 1 Hz tick.
@@ -1512,6 +1517,7 @@ void reset() {
   s_alt_comp_arm_sec = 0.0f;
   s_altim_target_ft = 0;
   s_altim_pending = false;
+  s_unans_key.clear();
   s_alt_comp_sent = false;
   s_descent_tma_target_ft = 0;
   s_descent_cifp_target_ft = 0;
@@ -2904,6 +2910,7 @@ static bool answer_pilot_request(const Input &in,
 }
 
 void process_transcript(Input in, Done done) {
+  s_unans_spoke = true;
   if (settings::debug_logging())
     logging::debug("STT response (quality=%.2f): \"%s\"", in.quality,
                    in.transcript.c_str());
@@ -5481,6 +5488,71 @@ bool poll_lineup_ready_prompt(const xplane_context::XPlaneContext &ctx, float dt
   logging::info("IFR lineup: pilot silent %.0f s after line up and wait -- "
                 "prompt %d of %d",
                 static_cast<double>(due), s_lineup_prompts, kLineupMaxPrompts);
+  return true;
+}
+
+// An instruction nobody answered is given again, in the same words, as on a real
+// frequency. Until 2027-01-01 the controller waited in silence and then forgot
+// it: a missed "contact Geneva" left the pilot on the old frequency for good.
+//
+// Only on true silence: a pilot who said anything is handled where his words
+// are. For a transfer that was read back but never flown (still on the old
+// frequency), the wait is longer. Three times at most. [C. P. Potter]
+bool poll_unanswered_instruction(const xplane_context::XPlaneContext &ctx,
+                                 std::string *out_text) {
+  // Real seconds: the per-frame dt assumes 60 frames a second.
+  constexpr double kSilenceSec = 25.0;
+  constexpr double kNotSwitchedSec = 90.0;
+  constexpr int kMaxRepeats = 3;
+
+  const std::string state =
+      atc_state_machine::state_name(atc_state_machine::get_state());
+  if (state.rfind("IFR", 0) != 0 && atc_state_machine::session_squawk().empty())
+    return false;
+  const std::string owed = atc_state_machine::pending_readback_text();
+  const float com = ctx.active_com == 2 ? ctx.com2_freq_mhz : ctx.com1_freq_mhz;
+  const bool transfer = s_sector_checkin_pending &&
+                        s_pending_handoff_freq_mhz > 100.0f &&
+                        !s_pending_controller_label.empty();
+  // On the new frequency it is for the pilot to speak first.
+  if (transfer && std::fabs(com - s_pending_handoff_freq_mhz) < 0.006f) {
+    s_unans_key.clear();
+    return false;
+  }
+  char freq[16];
+  std::snprintf(freq, sizeof(freq), "%.3f", s_pending_handoff_freq_mhz);
+  const std::string key = transfer ? std::string("contact ") + freq : owed;
+  if (key.empty()) {
+    s_unans_key.clear();
+    return false;
+  }
+  if (key != s_unans_key) {
+    s_unans_key = key;
+    s_unans_since = ctx.now_secs;
+    s_unans_repeats = 0;
+    s_unans_spoke = false;
+    return false;
+  }
+  if (s_unans_spoke && !transfer)
+    return false;
+  if (ctx.now_secs - s_unans_since <
+          (s_unans_spoke ? kNotSwitchedSec : kSilenceSec) ||
+      s_unans_repeats >= kMaxRepeats)
+    return false;
+  // Rolling for take-off or after landing: nobody is called then.
+  if (ctx.on_ground && ctx.groundspeed_kts > 40.0f)
+    return false;
+  ++s_unans_repeats;
+  s_unans_since = ctx.now_secs;
+  std::string text = owed;
+  if (transfer && owed.find(freq) == std::string::npos)
+    text = (owed.empty() ? spoken_callsign(ctx) + ", contact "
+                         : owed + " Contact ") +
+           s_pending_controller_label + " on " + freq + ".";
+  logging::info("No answer from the pilot, said again (%d/%d): \"%s\"",
+                s_unans_repeats, kMaxRepeats, text.c_str());
+  if (out_text)
+    *out_text = text;
   return true;
 }
 
@@ -12083,10 +12155,10 @@ bool poll_speed_release(const xplane_context::XPlaneContext &ctx,
 
 bool altimeter_check_pending() { return s_altim_pending; }
 
-// The aircraft sits level, a few hundred feet off its assigned level: that is
-// an altimeter on the wrong setting. ICAO Doc 4444 8.5.5.1.3: tell the pilot to
-// check the pressure setting and confirm the level; wording 12.4.3.12. Seen as
-// the controller sees it, in hundreds of feet; 300 ft, or 200 ft in RVSM.
+// The aircraft sits level, off its assigned level by more than the tolerance. The
+// controller sees the level, never the altimeter setting: ICAO Doc 4444
+// 8.5.5.1.3 has him ask the pilot to check it and confirm the level; wording
+// 12.4.3.12. Tolerance 8.5.5.2.1: 200 ft in RVSM airspace, 300 ft elsewhere.
 // LFLP -> LSZS 2027-01-01: FL100 flown on QNH 1002, never told. [C. P. Potter]
 static bool poll_altimeter_setting(const xplane_context::XPlaneContext &ctx,
                                    float dt, std::string *out_text) {
@@ -12109,9 +12181,9 @@ static bool poll_altimeter_setting(const xplane_context::XPlaneContext &ctx,
   s_altim_since_sec += dt;
   s_altim_level_sec =
       std::fabs(ctx.vertical_speed_fpm) < 300.0f ? s_altim_level_sec + dt : 0.0f;
-  const int diff = (actual + 50) / 100 * 100 - target;
-  const int limit = (target >= 29000 && target <= 41000) ? 200 : 300;
-  if (std::abs(diff) < limit) {
+  const int diff = actual - target;
+  const int tolerance = (target >= 29000 && target <= 41000) ? 200 : 300;
+  if (std::abs(diff) <= tolerance) {
     if (s_altim_level_sec >= 20.0f)
       s_altim_asked = 0;
     return false;

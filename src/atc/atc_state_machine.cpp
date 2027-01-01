@@ -729,6 +729,24 @@ void set_last_tower_response(const std::string &text) {
   g_state.last_tower_response_text_ = text;
 }
 
+std::string pending_readback_text() {
+  std::string all;
+  for (const auto &c : g_state.pending_clearances_) {
+    if (all.empty()) {
+      all = c;
+      continue;
+    }
+    // The callsign is said once.
+    const auto comma = c.find(", ");
+    std::string rest = comma == std::string::npos ? c : c.substr(comma + 2);
+    if (!rest.empty())
+      rest[0] = static_cast<char>(
+          std::toupper(static_cast<unsigned char>(rest[0])));
+    all += " " + rest;
+  }
+  return all;
+}
+
 std::string consume_readback_reminder(double now_secs) {
   // Gate 1: no pending readback → nothing to remind about.
   if (!g_state.readback_pending_)

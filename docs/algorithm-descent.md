@@ -3,7 +3,7 @@
 Specification of the IFR arrival descent: which altitude ATC gives, and the moment
 it decides to give it.
 
-**Spec version:** 1.8 · **Dated:** 2027-01-01 · **Build:** v4.4.0-beta (pkg 50)
+**Spec version:** 1.8 · **Dated:** 2027-01-01 · **Build:** v4.4.0-beta (pkg 51)
 **Reference slope:** `kDescentSlopeFtPerNm = 265 ft/NM` = 2.5°
 
 All figures below are measured on the DIK → EDLW replay of the flown route, taken
@@ -416,13 +416,14 @@ who forgot standard looked exactly on his level. An assigned level is judged by
 `alt_for_level()`: a flight level on the pressure altitude, an altitude on the
 QNH (`qnh_alt_ft`, what a correctly set altimeter reads).
 
-`poll_altimeter_setting`: level for 20 s, at least 60 s after the clearance, 300
-to 700 ft off as displayed in hundreds (from 200 ft in RVSM) -> "check altimeter
-setting and confirm flight level 100" (ICAO Doc 4444 8.5.5.1.3, 12.4.3.12). In
-feet the QNH comes first. Asked three times at most, one minute apart, silent
-after the approach clearance. 800 ft and more is a wrong level: the other
-monitors speak. Below 250 ft (QNH 1004 to 1022) the error is within tolerance and
-nothing is said. Test: `make test-altimeter`.
+`poll_altimeter_setting`: level for 20 s, at least 60 s after the clearance, off by
+more than the tolerance -> "check altimeter setting and confirm flight level 100" (ICAO
+Doc 4444 8.5.5.1.3, 12.4.3.12). The controller sees only the level, never the
+setting. Tolerance, Doc 4444 8.5.5.2.1: 200 ft in RVSM airspace (FL290 to FL410),
+300 ft elsewhere. In feet the QNH comes
+first. Asked three times at most, one minute apart, silent after the approach
+clearance. 800 ft and more is a wrong level: the other monitors speak.
+Test: `make test-altimeter`.
 
 ## Revision history
 
@@ -436,4 +437,4 @@ nothing is said. Test: `make test-altimeter`.
 | 1.5 | 2026-12-30 | v4.4.0-beta (`903f678`, pkg 25) | new §11 **the floor of an arrival without a STAR**, and the source of the transition altitude (LSZS: FL110 cleared under a 16 000 ft IAF minimum) |
 | 1.6 | 2026-12-31 | v4.4.0-beta (pkg 44-46) | **One limit between FL and feet**: the transition level (`compute_tl_ft`), the departure's until the descent, then the destination's; `level_is_fl()` / `alt_for_level()` are the only judges. A level given as a flight level stays one until another level is transmitted (`s_flight_level_kept_ft`). QNH once per frequency, in the arrival clearance too |
 | 1.7 | 2027-01-01 | v4.4.0-beta (pkg 49) | §10: **the SID minimum is read on the runway ATC gave**, not on the wind runway; a SID borrowed from another runway keeps its minima |
-| 1.8 | 2027-01-01 | v4.4.0-beta (pkg 50) | new §12: **ATC reads the true pressure altitude**, no longer the pilot's altimeter; "check altimeter setting and confirm" |
+| 1.8 | 2027-01-01 | v4.4.0-beta (pkg 51) | new §12: **ATC reads the true pressure altitude**, no longer the pilot's altimeter; "check altimeter setting and confirm" |

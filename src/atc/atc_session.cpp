@@ -2338,8 +2338,10 @@ void update() {
     // clearance in PROCESSING). Cancellation case is handled inside
     // atc_state_machine before the call returns; here we just speak.
     std::string readback_reminder_text;
-    if (engine::poll_readback_reminder(ctx_now, now_secs,
-                                       &readback_reminder_text) &&
+    if ((engine::poll_unanswered_instruction(ctx_now,
+                                             &readback_reminder_text) ||
+         engine::poll_readback_reminder(ctx_now, now_secs,
+                                        &readback_reminder_text)) &&
         !readback_reminder_text.empty()) {
       float active_freq = (ctx_now.active_com == 1) ? ctx_now.com1_freq_mhz
                                                     : ctx_now.com2_freq_mhz;

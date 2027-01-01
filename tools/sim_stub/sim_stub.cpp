@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <dlfcn.h>
@@ -73,6 +74,12 @@ XPLM_API int XPLMGetDatai(XPLMDataRef r) { return static_cast<int>(R(r)->v[0]); 
 XPLM_API void XPLMSetDatai(XPLMDataRef r, int v) { R(r)->v[0] = v; }
 XPLM_API float XPLMGetDataf(XPLMDataRef r) { return static_cast<float>(R(r)->v[0]); }
 XPLM_API double XPLMGetDatad(XPLMDataRef r) { return R(r)->v[0]; }
+XPLM_API XPLMDataTypeID XPLMGetDataRefTypes(XPLMDataRef r) {
+  // A double in X-Plane: read as a float it would give 0.
+  const auto it = g_refs.find("sim/flightmodel2/position/pressure_altitude");
+  return it != g_refs.end() && R(r) == &it->second ? xplmType_Double
+                                                   : xplmType_Float;
+}
 template <class T> static int many(XPLMDataRef r, T *out, int at, int n) {
   const int size = static_cast<int>(R(r)->v.size());
   if (out == nullptr)
@@ -253,6 +260,11 @@ void position(double lat, double lon, double feet, bool ground, double kt) {
   ref("sim/flightmodel/position/latitude") = lat;
   ref("sim/flightmodel/position/longitude") = lon;
   ref("sim/flightmodel/position/elevation") = feet * 0.3048;
+  // QNH 1002: the pressure altitude is 310 ft above, the altimeter is on the QNH.
+  ref("sim/flightmodel2/position/pressure_altitude") = feet + 310;
+  ref("sim/weather/aircraft/barometer_current_pas") =
+      101325.0 * std::pow(1.0 - (feet + 310) / 145366.45, 5.2553);
+  ref("sim/cockpit2/gauges/indicators/altitude_ft_pilot") = feet;
   ref("sim/flightmodel/position/y_agl") = ground ? 0 : feet * 0.3048 * 0.7;
   ref("sim/flightmodel/failures/onground_any") = ground ? 1 : 0;
   ref("sim/flightmodel/position/groundspeed") = kt * 0.5144;
@@ -385,6 +397,9 @@ int main(int argc, char **argv) {
   stop();
   check(!g_has_win && g_loop == nullptr, "everything is handed back to X-Plane");
   check(glGetError() == GL_NO_ERROR, "no OpenGL error");
+  check(g_log.find("[altimeter] pressure altitude 1830 ft, from the air "
+                   "pressure 1830 ft -> agree") != std::string::npos,
+        "the pressure altitude is read, not the pilot's altimeter");
   check(dlclose(lib) == 0, "the plugin unloads");
   if (std::FILE *f = std::fopen((g_out + "/Log.txt").c_str(), "w")) {
     std::fputs(g_log.c_str(), f);

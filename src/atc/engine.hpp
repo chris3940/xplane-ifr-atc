@@ -169,6 +169,10 @@ bool poll_go_around(const xplane_context::XPlaneContext &ctx, double now_secs,
 // cancel, atc_state_machine has already moved state to IDLE and
 // cleared readback_pending_ before this returns. Uses the same
 // monotonic clock as poll_traffic_advisory / poll_go_around.
+// The pilot said nothing after an instruction: the controller gives it again.
+bool poll_unanswered_instruction(const xplane_context::XPlaneContext &ctx,
+                                 std::string *out_text);
+
 bool poll_readback_reminder(const xplane_context::XPlaneContext &ctx,
                             double now_secs, std::string *out_text);
 

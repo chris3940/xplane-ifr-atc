@@ -161,6 +161,9 @@ void set_last_tower_response(const std::string &text);
 // the template.
 std::string consume_readback_reminder(double now_secs);
 
+// What the pilot still has to read back, as one sentence; empty when nothing.
+std::string pending_readback_text();
+
 // Session-lifecycle flag, paired with just_landed() (see table near
 // the bottom of this header). True iff the aircraft has been airborne
 // at any point since the last init/stop/reset OR the last new
