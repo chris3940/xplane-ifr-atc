@@ -278,10 +278,11 @@ static constexpr float kClimbLadderHandoffGraceSec = 180.0f;
 
 // The level to clear NOW on the way to final_ft, and what is left over.
 // Whole flight levels only -- an intermediate step is never an odd altitude.
+// No crumbs: FL210 to an aircraft going to FL220 makes it wait for one more call.
+static constexpr int kClimbCrumbFt = 2000;
 static int climb_step_ft(int now_ft, int final_ft) {
-  if (final_ft - now_ft <= kMaxSingleClimbFt)
-    return final_ft;
-  return ((now_ft + kMaxSingleClimbFt) / 1000) * 1000;
+  const int step = ((now_ft + kMaxSingleClimbFt) / 1000) * 1000;
+  return final_ft - step <= kClimbCrumbFt ? final_ft : step;
 }
 
 // Axis distance a closure-rate sample is taken over. Shorter and the rate is
@@ -17285,15 +17286,28 @@ static bool poll_sid_minima(const xplane_context::XPlaneContext &ctx,
   if (target == 0)
     return false;
   target = (target + 999) / 1000 * 1000; // an IFR level
+  // No ceiling left on the SID: the climb goes on to the cruise, not only to the
+  // minimum. LIMF KUKE1Z 2027-01-01: FL190 for MATOG, and FL220 five minutes later,
+  // once FL190 was reached.
+  bool ceiling_ahead = false;
+  for (std::size_t i = s_sid_leg; !s_sid_direct_issued && i < s_sid_legs.size(); ++i)
+    ceiling_ahead = ceiling_ahead ||
+                    (s_sid_legs[i].wp.is_ceiling && s_sid_legs[i].wp.alt.feet > 0 &&
+                     s_sid_legs[i].wp.alt.feet < cruise);
+  const bool to_cruise = cruise > 0 && !ceiling_ahead;
+  if (to_cruise)
+    target = std::max(target, climb_step_ft(alt_for_level(ctx, cruise), cruise));
   if (cruise > 0)
     target = std::min(target, cruise);
   if (target <= cleared)
     return false;
 
   s_enroute_cleared_alt_ft = target;
-  if (cruise > 0 && target >= cruise) {
-    s_climb_final_target_ft = 0;
+  if (to_cruise || (cruise > 0 && target >= cruise)) {
+    s_climb_final_target_ft = target < cruise ? cruise : 0;
     s_sid_cruise_issued = true;
+    s_sid_step2_issued = true; // the next sector must not clear FL140 again
+    s_sid_step2_alt_ft = 0;
   } else if (!radar || s_sid_cruise_issued) {
     s_climb_final_target_ft = cruise;
   } else if (s_sid_step2_issued) {

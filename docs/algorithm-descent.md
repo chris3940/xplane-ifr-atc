@@ -3,7 +3,7 @@
 Specification of the IFR arrival descent: which altitude ATC gives, and the moment
 it decides to give it.
 
-**Spec version:** 1.9 · **Dated:** 2027-01-01 · **Build:** 0.9.2
+**Spec version:** 1.10 · **Dated:** 2027-01-02 · **Build:** before 0.9.3
 **Reference slope:** `kDescentSlopeFtPerNm = 265 ft/NM` = 2.5°
 
 All figures below are measured on the DIK → EDLW replay of the flown route, taken
@@ -365,7 +365,8 @@ Milan: November Romeo Charlie, radar contact, climb flight level 450.
 | remainder held in | `s_descent_final_target_ft` | `s_climb_final_target_ft` |
 | who owes the rest | `poll_descent_second_step` (one extra step) | `poll_climb_next_step` (loops to cruise) |
 
-`climb_step_ft(now, final)` returns the level to clear now — a whole flight
+`climb_step_ft(now, final)` goes straight to `final` when the step would leave
+2000 ft or less (`kClimbCrumbFt`). It returns the level to clear now — a whole flight
 level, never an odd altitude — and the caller stashes the remainder. Three
 emitters share it: the FIR handoff that queues a climb for the pilot's check-in,
 the combined cruise+TMA-exit clearance, and the in-block cruise fallback. So a
@@ -400,7 +401,8 @@ Test: `make test-sid-min`.
 looks along the rest of the SID. If the distance left to a fix is shorter than
 `(minimum - cleared) / 250 ft per NM + 3 NM`, it clears that minimum at once,
 rounded up to a whole thousand, never above the filed cruise. This overrides the
-departure hold. A ceiling on the way stops the search; a direct to the exit fix
+departure hold. With no ceiling left on the SID it clears the cruise (or the next
+10 000 ft step), not only the minimum. A ceiling on the way stops the search; a direct to the exit fix
 leaves only the exit minimum. Still true when the next sector takes over before the
 end of the SID. Test: `make test-sid-minima`, which flies ten SIDs in closed loop.
 
@@ -447,3 +449,4 @@ Test: `make test-altimeter`.
 | 1.7 | 2027-01-01 | v4.4.0-beta (pkg 49) | §10: **the SID minimum is read on the runway ATC gave**, not on the wind runway; a SID borrowed from another runway keeps its minima |
 | 1.8 | 2027-01-01 | v4.4.0-beta (pkg 51) | new §12: **ATC reads the true pressure altitude**, no longer the pilot's altimeter; "check altimeter setting and confirm" |
 | 1.9 | 2027-01-01 | 0.9.2 | §10: **every minimum of the SID is watched**, not only the first; the turns of the SID are no longer challenged after an early handoff; "RWxxB" SIDs are followed |
+| 1.10 | 2027-01-02 | before 0.9.3 | §10: **the cruise is cleared at once when the SID has no ceiling left**; no climb step that leaves 2000 ft or less |

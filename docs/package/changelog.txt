@@ -1,4 +1,5 @@
 0.9.3
+- Climb: ATC clears your cruise level sooner, without needless steps
 - Holds: only at a fix that really has a published hold (one could come from a fix of the same name elsewhere in the world)
 - Holds: never after the approach clearance
 - Holds: ATC understands your readback

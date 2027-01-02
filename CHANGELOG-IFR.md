@@ -14,6 +14,10 @@ of a real flight, and says which one.
 
 From the flight LIMF -> LFLP of 2027-01-01, held at PINOT on the SALEV 3P.
 
+- **The cruise level comes at once when the SID has no ceiling left.** The rule of
+  0.9.2 cleared only the next minimum: FL190 at 25:23, and FL220 five minutes later.
+- **No crumbs in the climb**: a step that would leave 2000 ft or less goes to the
+  cruise level (FL210, then FL220).
 - **A hold is given only where one is published.** The hold of a fix was looked up by
   its name alone: PINOT got the one of another PINOT, near Shanghai. The region is now
   checked. On this arrival the hold is at PIRUV.

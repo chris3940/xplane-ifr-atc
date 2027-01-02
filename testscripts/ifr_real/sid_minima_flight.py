@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
-DATA = os.path.expanduser("~/X-Plane 12/Custom Data")
+DATA = os.path.expanduser(os.environ.get("XP_NAVDATA", "~/X-Plane 12/Custom Data"))
 ENV = dict(os.environ,
            XP_AIRSPACE_OVERLAY=REPO + "/Resources/airspace+.txt",
            XP_AIRPORT_OVERRIDES=REPO + "/Resources/airport+.json")
@@ -32,7 +32,7 @@ FLIGHTS = [
     ("LFLB", 45.6381, 5.8800, 779, "18", "ODIKI", 27000, "121.205", 1700, 190, *REIMS),
     ("LFLL", 45.7256, 5.0811, 821, "17R", "MOKIP", 27000, "120.230", 1700, 190, *REIMS),
     ("LFML", 43.4393, 5.2214, 74, "13L", "ETREK", 27000, "119.500", 1700, 190, *REIMS),
-    ("LFLL", 45.7256, 5.0811, 821, "35L", "MABES", 17000, "120.230", 1000, 160, *REIMS),
+    ("LFLL", 45.7256, 5.0811, 821, "35L", "MABES", 17000, "120.230", 1100, 160, *REIMS),
     ("LFMN", 43.6650, 7.2150, 12, "04R", "EPOLO", 27000, "120.160", 1700, 190, *MENDE),
     ("LSZS", 46.5341, 9.8841, 5600, "03", "RONAG", 27000, "135.325", 1700, 190, *REIMS),
 ]
@@ -47,7 +47,7 @@ def nm(a, b):
 class Repl:
     def __init__(self):
         self.n = 0
-        self.p = subprocess.Popen([REPO + "/build/atc_ifr_repl"], env=ENV, text=True,
+        self.p = subprocess.Popen([os.environ.get("ATC_REPL", REPO + "/build/atc_ifr_repl")], env=ENV, text=True,
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   stderr=subprocess.STDOUT, bufsize=1, errors="replace")
 
@@ -116,6 +116,7 @@ def fly(icao, lat, lon, elev, runway, first_fix, cruise, com, fpm, kt, dest, rou
     ask = Repl()
     out = ask(f"set cifp_dir {DATA}/CIFP", f"airport_pos {icao} {lat} {lon}",
               f"set airport {icao}", f"set ifr_departure {icao}",
+              f"set ifr_departure_lat {lat}", f"set ifr_departure_lon {lon}",
               f"set airport_lat {lat}", f"set airport_lon {lon}",
               f"set runway {runway}", f"set dest {dest}", f"set cruise {cruise}",
               "set qnh 1013", f"set fpl_first_fix {first_fix}",
@@ -139,7 +140,8 @@ def fly(icao, lat, lon, elev, runway, first_fix, cruise, com, fpm, kt, dest, rou
     ask(*nav, "set on_ground 0", "set state IFR_RADAR_CONTACT", f"set com {com}",
         "set freq_type APPROACH")
 
-    here, alt, cleared, ok, spoken = (lat, lon), elev + 1500.0, elev + 1500, True, []
+    # Radar answers about 4000 ft above the field; the Tower has the aircraft before.
+    here, alt, cleared, ok, spoken = (lat, lon), elev + 500.0, elev + 5000, True, []
     for ident, low, _ in legs:
         for _ in range(400):
             d, hdg = nm(here, pos[ident])
@@ -152,6 +154,8 @@ def fly(icao, lat, lon, elev, runway, first_fix, cruise, com, fpm, kt, dest, rou
                         math.cos(math.radians(here[0])))
             climb = min(fpm * DT / 60, max(0.0, cleared - alt))
             alt += climb
+            if alt < elev + 4000 and d > step:
+                continue
             lines = ask(f"set lat {here[0]}", f"set lon {here[1]}", f"set alt {alt:.0f}",
                         f"set pa {alt:.0f}", f"set agl {alt - elev:.0f}", f"set gs {kt}",
                         f"set heading {hdg:.0f}", f"set vs {climb * 60 / DT:.0f}",
@@ -181,6 +185,11 @@ def fly(icao, lat, lon, elev, runway, first_fix, cruise, com, fpm, kt, dest, rou
              and not x.startswith(first_fix)]
     print(f"  {'FAIL' if wrong else 'PASS'}  the turns of the SID are not challenged")
     ok &= not wrong
+    levels = [int(a or b.replace(",", "")) * (100 if a else 1) for x in spoken
+              for a, b in re.findall(r"climb (?:flight level (\d+)|([\d,]+) feet)", x)]
+    down = [b for a, b in zip(levels, levels[1:]) if b < a]
+    print(f"  {'FAIL' if down else 'PASS'}  no climb to a lower level")
+    ok &= not down
     if not ok or "-v" in sys.argv:
         print("\n".join("        " + s for s in spoken))
     ask.p.kill()

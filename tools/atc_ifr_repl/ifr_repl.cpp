@@ -409,6 +409,11 @@ void cmd_set(std::string &callsign, const std::string &rest) {
       // sets it; here it is set by hand so a test can drift "airport" to a
       // field being overflown and prove the SID climb ignores the drift.
       ctx.ifr_departure_icao = value;
+    } else if (field == "ifr_departure_lat") {
+      // Its position: without it the 10 NM departure hold is not measured.
+      ctx.ifr_departure_lat = std::stod(value);
+    } else if (field == "ifr_departure_lon") {
+      ctx.ifr_departure_lon = std::stod(value);
     } else if (field == "fpl_first_fix") {
       ctx.ifr_fpl_first_fix = value;
     } else if (field == "takeoff_wind_runway") {
