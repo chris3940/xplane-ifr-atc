@@ -24,11 +24,15 @@ TURIN = ("LFLP", ("BANKO", "GOLEB", "VALBU", "SUVEL", "BIVLO", "SALEV"))
 SAMEDAN = ("LSZS", ("SOSAL", "DITON", "RIPUS", "GERSA", "PELAD"))
 REIMS = ("LFQA", ("REM",))  # no STAR there: nothing but the departure is heard
 MENDE = ("LFQA", ("MEN", "REM"))
+# Annecy westbound (departure_holds of airport+.json): FL110 for 30 NM, under Geneva.
+HELD = {"ROMAM": (11000, 30), "BULOL": (11000, 30)}
 FLIGHTS = [
     ("LIMF", 45.2026, 7.6494, 989, "36", "KUKEV", 22000, "129.275", 1700, 190, *TURIN),
     ("LIMF", 45.2026, 7.6494, 989, "18", "KUKEV", 22000, "129.275", 1700, 190, *TURIN),
     ("LFLP", 45.9290, 6.0990, 1521, "22", "VENAT", 17000, "121.205", 2400, 170, *SAMEDAN),
     ("LFLP", 45.9290, 6.0990, 1521, "22", "ODIKI", 27000, "121.205", 2400, 170, *REIMS),
+    ("LFLP", 45.9290, 6.0990, 1521, "22", "ROMAM", 27000, "121.205", 2400, 170, *REIMS),
+    ("LFLP", 45.9290, 6.0990, 1521, "22", "BULOL", 27000, "121.205", 2400, 170, *REIMS),
     ("LFLB", 45.6381, 5.8800, 779, "18", "ODIKI", 27000, "121.205", 1700, 190, *REIMS),
     ("LFLL", 45.7256, 5.0811, 821, "17R", "MOKIP", 27000, "120.230", 1700, 190, *REIMS),
     ("LFML", 43.4393, 5.2214, 74, "13L", "ETREK", 27000, "119.500", 1700, 190, *REIMS),
@@ -142,6 +146,7 @@ def fly(icao, lat, lon, elev, runway, first_fix, cruise, com, fpm, kt, dest, rou
 
     # Radar answers about 4000 ft above the field; the Tower has the aircraft before.
     here, alt, cleared, ok, spoken = (lat, lon), elev + 500.0, elev + 5000, True, []
+    early = []
     for ident, low, _ in legs:
         for _ in range(400):
             d, hdg = nm(here, pos[ident])
@@ -167,6 +172,9 @@ def fly(icao, lat, lon, elev, runway, first_fix, cruise, com, fpm, kt, dest, rou
                         continue  # the answer to a call is not tagged
                     spoken.append(f"{ident:6} {alt:6.0f} ft  {l}")
                     lv = level_in(l)
+                    if first_fix in HELD and lv > HELD[first_fix][0]:
+                        early += [nm((lat, lon), here)[0]] * (
+                            nm((lat, lon), here)[0] < HELD[first_fix][1] - 0.3)
                     if lv > cleared:
                         cleared = lv
                     m = re.search(r"contact ([A-Z][\w ]+?) on (\d+\.\d+)", l)
@@ -185,6 +193,9 @@ def fly(icao, lat, lon, elev, runway, first_fix, cruise, com, fpm, kt, dest, rou
              and not x.startswith(first_fix)]
     print(f"  {'FAIL' if wrong else 'PASS'}  the turns of the SID are not challenged")
     ok &= not wrong
+    if first_fix in HELD:
+        print(f"  {'FAIL' if early else 'PASS'}  held at FL110 under Geneva for 30 NM")
+        ok &= not early
     levels = [int(a or b.replace(",", "")) * (100 if a else 1) for x in spoken
               for a, b in re.findall(r"climb (?:flight level (\d+)|([\d,]+) feet)", x)]
     down = [b for a, b in zip(levels, levels[1:]) if b < a]

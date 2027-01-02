@@ -1158,6 +1158,9 @@ static float s_sid_step2_dwell_sec = 0.0f;
 // when the SID's own minimum crossing altitude is above step-1 (the procedure
 // itself demands a higher climb).
 static float s_sid_hold_release_nm = 0.0f;
+// That hold comes from airport+.json (Annecy westbound, under Geneva), not from the
+// generic 10 NM.
+static bool s_sid_local_hold = false;
 static float s_sid_deviation_cooldown_sec = 0.0f;
 // Aircraft position when ATC issued the direct-to clearance.
 // Used to build the direct leg (origin → fix) for post-direct deviation check.
@@ -1509,6 +1512,7 @@ void reset() {
   s_sid_climb_timer = 0.0f;
   s_sid_step1_alt_ft = 0;
   s_sid_hold_release_nm = 0.0f;
+  s_sid_local_hold = false;
   s_sid_initialized = false;
   s_sid_deviation_cooldown_sec = 0.0f;
   s_sid_direct_origin_lat = 0.0;
@@ -6461,6 +6465,7 @@ bool poll_sid_climb(const xplane_context::XPlaneContext &ctx, float dt,
     s_sid_climb_timer = 0.0f;
     s_sid_step1_alt_ft = 0;
     s_sid_hold_release_nm = 0.0f;
+    s_sid_local_hold = false;
     s_sid_deviation_cooldown_sec = 0.0f;
     s_sid_direct_origin_lat = 0.0;
     s_sid_direct_origin_lon = 0.0;
@@ -6677,6 +6682,7 @@ bool poll_sid_climb(const xplane_context::XPlaneContext &ctx, float dt,
     // ONLY for the fields present in the JSON; the rest keep the generic values.
     const bool has_override = airport_overrides::departure_hold(
         s_departure_apt_id, ctx.ifr_sid_last_fix, &step1, &hold_nm, &step2);
+    s_sid_local_hold = has_override;
 
     // Never clear below the SID's published minimum crossing altitude -- UNLESS
     // that minimum sits at the SID's EXIT fix (an enroute-climb altitude, not an
@@ -17294,7 +17300,9 @@ static bool poll_sid_minima(const xplane_context::XPlaneContext &ctx,
     ceiling_ahead = ceiling_ahead ||
                     (s_sid_legs[i].wp.is_ceiling && s_sid_legs[i].wp.alt.feet > 0 &&
                      s_sid_legs[i].wp.alt.feet < cruise);
-  const bool to_cruise = cruise > 0 && !ceiling_ahead;
+  // A local hold keeps the aircraft under the next TMA: nothing above the minimum.
+  const bool to_cruise = cruise > 0 && !ceiling_ahead &&
+                         !(s_sid_local_hold && sid_step1_hold_active(ctx));
   if (to_cruise)
     target = std::max(target, climb_step_ft(alt_for_level(ctx, cruise), cruise));
   if (cruise > 0)

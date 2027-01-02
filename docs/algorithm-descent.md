@@ -403,7 +403,9 @@ looks along the rest of the SID. If the distance left to a fix is shorter than
 rounded up to a whole thousand, never above the filed cruise. This overrides the
 departure hold. With no ceiling left on the SID it clears the cruise (or the next
 10 000 ft step), not only the minimum. A ceiling on the way stops the search; a direct to the exit fix
-leaves only the exit minimum. Still true when the next sector takes over before the
+leaves only the exit minimum. Under a local hold of `airport+.json`
+(`departure_holds`: Annecy westbound, FL110 for 30 NM under Geneva) only the minimum
+is cleared, never the cruise. Still true when the next sector takes over before the
 end of the SID. Test: `make test-sid-minima`, which flies ten SIDs in closed loop.
 
 ## 11. The floor of an arrival without a STAR
