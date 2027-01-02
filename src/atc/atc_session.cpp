@@ -1597,7 +1597,9 @@ static void submit_recording_to_stt() {
           "expedite descent", "descend via", "hold short", "cross runway",
           "report on stand", "taxi to holding point", "continue heading",
           "turn left heading", "turn right heading", "radar contact",
-          "wind calm", "when ready", "resume own navigation", nullptr};
+          "wind calm", "when ready", "resume own navigation",
+          "as published", "continue holding", "expect further clearance",
+          "leave the hold", "continue via the arrival", nullptr};
       for (const char **k = kPhrases; *k; ++k)
         if (last.find(*k) != std::string::npos)
           add(*k);

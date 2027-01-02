@@ -7,6 +7,7 @@
  */
 
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include "data/cifp_reader.hpp"
 
@@ -424,4 +425,32 @@ TEST_CASE("cifp: SID choice is stable and honours transitions", "[cifp][sid]") {
   CHECK(cifp_reader::sid_waypoints(".", "ZZTP", "BOTH1A", "22L", false).empty());
   std::remove("./ZZTP.dat");
   std::remove("./ZZTS.dat");
+}
+
+// LIMF -> LFLP 2027-01-01: PINOT, on the SALEV 3P, got the hold of PINOT near
+// Shanghai.
+TEST_CASE("a published hold belongs to the region of its fix", "[cifp][hold]") {
+  std::filesystem::create_directories("./zzhold/CIFP");
+  {
+    std::ofstream f("./zzhold/earth_hold.dat");
+    f << "I\n1140 Version - data cycle 2605\n\n"
+      << "PINOT ZS ENRT 11 266.0 1.0 0.0 L 0 0 225\n"
+      << "PIRUV LF ENRT 11 74.0 0.0 4.5 R 6500 9000 195\n"
+      << "PIRUV LF ENRT 11 96.0 0.0 4.0 R 10000 14000 210\n"
+      << "TERMI LF LFBM 11 90.0 1.0 0.0 R 3000 5000 220\n99\n";
+  }
+  cifp_reader::clear_cache();
+  const std::string d = "./zzhold/CIFP";
+  CHECK_FALSE(cifp_reader::published_hold(d, "PINOT", "LF", "LFLP", 9000).valid);
+  CHECK(cifp_reader::published_hold(d, "PINOT", "ZS", "ZSPD", 9000).valid);
+  CHECK(cifp_reader::published_hold(d, "PIRUV", "LF", "LFLP", 8000)
+            .inbound_course_deg == 74);
+  // Same fix, other band: the cache keeps every row.
+  CHECK(cifp_reader::published_hold(d, "PIRUV", "LF", "LFLP", 12000)
+            .inbound_course_deg == 96);
+  CHECK_FALSE(cifp_reader::published_hold(d, "TERMI", "LF", "LFLP", 4000).valid);
+  CHECK(cifp_reader::published_hold(d, "TERMI", "LF", "LFBM", 4000).valid);
+  CHECK_FALSE(cifp_reader::published_hold(d, "PIRUV", "", "LFLP", 8000).valid);
+  cifp_reader::clear_cache();
+  std::filesystem::remove_all("./zzhold");
 }

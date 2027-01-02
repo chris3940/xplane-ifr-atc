@@ -2169,6 +2169,17 @@ static std::string build_unclear_response_raw(const std::string &transcript,
   return build_unclear_response(stub, fallback_cs);
 }
 
+static bool is_hold_readback(const std::string &transcript) {
+  std::string t = transcript;
+  for (char &c : t)
+    c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+  for (const char *k : {"hold ", "holding", "the hold", "published",
+                        "further clearance", "via the arrival"})
+    if (t.find(k) != std::string::npos)
+      return true;
+  return false;
+}
+
 // Reset the back-to-back unclear counter. Called whenever a meaningful
 // reply (template-rendered, traffic dialog, profanity etc.) is about to
 // be returned to the pilot.
@@ -3764,6 +3775,19 @@ void process_transcript(Input in, Done done) {
       done(std::move(out));
       return;
     }
+  }
+
+  // THE READBACK OF A HOLD. No rule knew it, so it went to the LM, which called it
+  // invalid: "say again" six times (LIMF -> LFLP 2027-01-01). Silent, like any
+  // correct readback. [C. P. Potter]
+  if (!s_hold.fix.empty() && !ctx.on_ground && parsed.confidence < 0.7f &&
+      is_hold_readback(parsed.raw_transcript)) {
+    logging::info("IFR hold: read back -- accepted");
+    mark_clear();
+    Output out;
+    out.parsed = parsed;
+    done(std::move(out));
+    return;
   }
 
   // Proactive runway-CROSSING clearance (ICAO Doc 4444): once Ground has handed the
@@ -15908,6 +15932,8 @@ static bool poll_hold(const xplane_context::XPlaneContext &ctx, float dt,
     return true;
   }
   if (s_hold_state != 0) return false; // 2 = already held/decided this arrival
+  // Cleared for the approach: too late to hold.
+  if (s_approach_cleared_issued) return false;
 
   if (s_assigned_dest_icao.empty() || s_assigned_star_name.empty() ||
       ctx.cifp_dir.empty() || s_route_fixes.empty())
@@ -15917,20 +15943,25 @@ static bool poll_hold(const xplane_context::XPlaneContext &ctx, float dt,
   const auto star_wps = cifp_reader::star_waypoints(
       ctx.cifp_dir, s_assigned_dest_icao, s_assigned_star_name, /*constrained_only=*/false);
   if (star_wps.empty()) return false;
-  std::unordered_set<std::string> star_idents;
-  for (const auto &w : star_wps) star_idents.insert(w.ident);
+  std::unordered_map<std::string, std::string> star_region; // ident -> region
+  for (const auto &w : star_wps) star_region.emplace(w.ident, w.region);
+  // The last fix is usually the IAF, where the hold is most often published. The
+  // approach is cleared 180 s before it: decide earlier than that.
+  const double arm_nm =
+      std::max(kHoldArmNm, static_cast<double>(ctx.groundspeed_kts) * 210.0 / 3600.0);
 
   // First STAR fix ahead of the tracker, within the arm distance, that has a
   // published hold. One decision per arrival: roll at that fix and latch either way.
   for (int i = std::max(0, s_route_fix_idx);
        i < static_cast<int>(s_route_fixes.size()); ++i) {
     const RouteFix &f = s_route_fixes[i];
-    if (f.is_approach_proc) continue;                             // out of STAR scope
-    if (star_idents.find(f.ident) == star_idents.end()) continue; // not a STAR fix
-    if (routed_distance_to_fix_idx(ctx, i) > kHoldArmNm)
+    const auto star_fix = star_region.find(f.ident);
+    if (star_fix == star_region.end()) continue; // not a STAR fix
+    if (routed_distance_to_fix_idx(ctx, i) > arm_nm)
       return false; // nearest STAR fix ahead not reached yet
-    cifp_reader::HoldSpec h = cifp_reader::published_hold(
-        ctx.cifp_dir, f.ident, openair_alt(ctx));
+    cifp_reader::HoldSpec h =
+        cifp_reader::published_hold(ctx.cifp_dir, f.ident, star_fix->second,
+                                    s_assigned_dest_icao, openair_alt(ctx));
     if (!h.valid) continue; // no published hold at this fix -> consider the next one
 
     static bool s_hold_seeded = false;

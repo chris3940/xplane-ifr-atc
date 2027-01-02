@@ -371,6 +371,15 @@ static std::string apply_phonetic_aliases(const std::string &s) {
         continue;
       }
     }
+    // "FL 220" / "FL220": the rules only know "flight level". It went to the LM,
+    // which was out of quota: "say again" (LIMF -> LFLP 2027-01-01).
+    const auto digit = [](const std::string &v, std::size_t k) {
+      return v.size() > k && std::isdigit(static_cast<unsigned char>(v[k])) != 0;
+    };
+    if (w == "fl" && i + 1 < words.size() && digit(words[i + 1], 0))
+      w = "flight level";
+    else if (w.rfind("fl", 0) == 0 && digit(w, 2))
+      w = "flight level " + w.substr(2);
     auto it = kWordAliases.find(w);
     if (it != kWordAliases.end())
       w = it->second;

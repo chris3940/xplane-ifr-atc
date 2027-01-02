@@ -10,6 +10,21 @@ of a real flight, and says which one.
 
 ---
 
+## 0.9.3 — not published yet
+
+From the flight LIMF -> LFLP of 2027-01-01, held at PINOT on the SALEV 3P.
+
+- **A hold is given only where one is published.** The hold of a fix was looked up by
+  its name alone: PINOT got the one of another PINOT, near Shanghai. The region is now
+  checked. On this arrival the hold is at PIRUV.
+- **The hold is decided before the approach clearance**, never after it, so the last
+  fix of the STAR can have one.
+- **The readback of a hold is understood**: it was answered "say again" six times.
+- **"FL 220" is read like "flight level 220"**: a correct readback was answered "say
+  again" when Mistral was out of quota.
+
+---
+
 ## 0.9.2 — 2027-01-01
 
 From the ground test of 2027-01-01 at Turin, runway 36 to KUKEV, cleared "via TOP

@@ -261,7 +261,10 @@ TEST_CASE("a bare level readback is recognised without the LM",
   for (const char *t : {"Climbing flight level 110, November Charlie.",
                         "Climbing flight level 110, November, Romeo, Charlie.",
                         "Climb flight level 110 November, Romeo Charlie.",
-                        "Climb flight level 110 November"}) {
+                        "Climb flight level 110 November",
+                        // As the speech recognition writes it (2027-01-01).
+                        "Climbing FL 220, Oscar Tango.",
+                        "Descending FL210, Oscar Tango."}) {
     const auto m = intent_parser::parse(t, ctx);
     INFO(t);
     REQUIRE(m.intent == I::READBACK);

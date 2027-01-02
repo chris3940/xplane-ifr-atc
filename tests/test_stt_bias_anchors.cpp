@@ -49,6 +49,16 @@ TEST_CASE("a distant 'approach' is not glued to a procedure type", "[bias]") {
   REQUIRE_FALSE(has(a, "ILS, report field in sight, and afterwards contact approach"));
 }
 
+TEST_CASE("a hold is anchored: fix, phrase and time", "[bias]") {
+  const auto a = atc_phonetic::readback_anchors(
+      "November Romeo Charlie, hold at PIRUV as published, maintain flight level "
+      "90, expect further clearance at zero nine four two.");
+  CHECK(has(a, "hold at PIRUV as published"));
+  CHECK(has(a, "PIRUV"));
+  CHECK(has(a, "expect further clearance at zero nine four two"));
+  CHECK(has(a, "zero nine four two"));
+}
+
 TEST_CASE("nothing is invented from a transmission with neither", "[bias]") {
   REQUIRE(atc_phonetic::readback_anchors(
               "November Romeo Charlie, descend flight level 150.")

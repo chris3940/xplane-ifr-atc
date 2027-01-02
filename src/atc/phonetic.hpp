@@ -86,6 +86,20 @@ inline std::vector<std::string> readback_anchors(const std::string &atc_text) {
     }
   }
 
+  // "hold at <FIX> as published" and the clock time that ends the hold.
+  if (const std::size_t p = lc.find("hold at "); p != std::string::npos) {
+    const std::size_t e = lc.find(" as published", p);
+    if (e != std::string::npos) {
+      push(atc_text.substr(p, e + 13 - p));
+      push(atc_text.substr(p + 8, e - p - 8));
+    }
+  }
+  if (const std::size_t p = lc.find("expect further clearance at ");
+      p != std::string::npos) {
+    push(atc_text.substr(p, lc.find('.', p) - p));
+    push(atc_text.substr(p + 28, lc.find('.', p) - p - 28));
+  }
+
   // "<type> [letter] approach" -- "RNAV Zulu approach", "ILS approach".
   // The 24-character window keeps the type and the word "approach" in the same
   // clause, so "RNAV Zulu approach" matches and "... ILS ... contact approach"

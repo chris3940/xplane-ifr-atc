@@ -212,6 +212,7 @@ std::string best_runway_for_approach(const std::string &cifp_dir,
 // by star_waypoints() and approach_procedure_waypoints().
 struct StarWaypoint {
   std::string ident;            // e.g. "TIPIK"
+  std::string region;           // e.g. "LF" -- the same ident exists elsewhere
   CifpAlt     alt;              // altitude constraint (feet == 0 = none).
                                 // For a "B" block this holds the CEILING (upper).
   bool        is_ceiling;       // true = at-or-below ("-") or block ("B")
@@ -416,11 +417,16 @@ struct HoldSpec {
   bool   valid = false;
 };
 
+// `region` (ICAO region of the fix) is mandatory: 606 idents have holds in several
+// regions. PINOT on the Annecy SALEV 3P got the hold of PINOT near Shanghai
+// (flight of 2027-01-01). A terminal hold of another airport than `icao` is not
+// taken either.
 // Look up the published hold at `fix` from earth_hold.dat, choosing the row whose
 // [min,max] altitude band contains alt_ft (max 0 = open). Falls back to the first
 // row for the fix when no band matches. Returns valid=false when the fix has no
 // published hold. Reusable at any fix (STAR fix, IAF, en-route). [C. P. Potter]
 HoldSpec published_hold(const std::string &cifp_dir, const std::string &fix,
+                        const std::string &region, const std::string &icao,
                         int alt_ft);
 
 // Finds the FAF for the given approach designator (e.g. "I04LY") by:

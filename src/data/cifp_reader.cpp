@@ -1629,6 +1629,7 @@ std::string runway_for_star(const std::string &cifp_dir,
 
 static std::unordered_map<std::string, std::vector<StarWaypoint>>
     g_star_waypoints_cache;
+static std::unordered_map<std::string, std::vector<HoldSpec>> g_hold_cache;
 
 // ── approach_transition_prescribes_vectors ────────────────────────────────
 int approach_inbound_level_ft(const std::string &cifp_dir,
@@ -1800,6 +1801,7 @@ std::vector<StarWaypoint> star_waypoints(const std::string &cifp_dir,
 
     StarWaypoint wp;
     wp.ident      = wpt;
+    wp.region     = trim(f[5]);
     wp.alt        = alt;
     // "B" = between (block altitude): f[23] is the ceiling (in wp.alt),
     // f[24] is the floor. We keep BOTH: the ceiling lets the aircraft
@@ -2435,10 +2437,27 @@ FafFix approach_faf(const std::string &cifp_dir,
 // ────────────────────────────────────────────────────────────────────────
 
 HoldSpec published_hold(const std::string &cifp_dir, const std::string &fix,
+                        const std::string &region, const std::string &icao,
                         int alt_ft) {
   HoldSpec result;
-  if (cifp_dir.empty() || fix.empty())
+  if (cifp_dir.empty() || fix.empty() || region.empty())
     return result;
+
+  const auto pick = [alt_ft](const std::vector<HoldSpec> &rows) {
+    for (const auto &h : rows)
+      if ((h.min_alt_ft == 0 || alt_ft >= h.min_alt_ft) &&
+          (h.max_alt_ft == 0 || alt_ft <= h.max_alt_ft))
+        return h; // the band of this altitude
+    return rows.empty() ? HoldSpec{} : rows.front();
+  };
+  // Asked every frame near a fix: the 2 MB file is read once per fix.
+  const std::string cache_key = cifp_dir + ":" + fix + ":" + region + ":" + icao;
+  {
+    std::lock_guard<std::mutex> lk(g_alt_cache_mutex);
+    const auto it = g_hold_cache.find(cache_key);
+    if (it != g_hold_cache.end())
+      return pick(it->second);
+  }
 
   // earth_hold.dat lives one directory above the CIFP directory (sibling of
   // earth_fix.dat). Strip trailing separators then drop the last path component.
@@ -2462,24 +2481,24 @@ HoldSpec published_hold(const std::string &cifp_dir, const std::string &fix,
     return result;
 
   // Columns: FIX REGION TYPE ? INBOUND LEG_TIME LEG_DIST TURN MIN_ALT MAX_ALT SPEED
-  // Keep the FIRST matching row as a fallback; prefer a row whose [min,max] band
-  // contains alt_ft (max 0 = open ceiling).
+  // max 0 = open ceiling. No band for alt_ft: the first row.
   // Header lines ("I", "1140 Version - ...") and the "99" footer fail the token
   // parse below (non-numeric where a number is expected) or simply don't match
   // `fix`, so they are skipped without a special case.
-  HoldSpec first_match;
+  std::vector<HoldSpec> rows;
   std::string line;
   while (std::getline(in, line)) {
     if (line.empty())
       continue;
     std::istringstream ss(line);
-    std::string ident, region, type, dummy4, turn;
+    std::string ident, row_region, type, dummy4, turn;
     double inbound = 0, leg_t = 0, leg_d = 0;
     int minA = 0, maxA = 0, spd = 0;
-    if (!(ss >> ident >> region >> type >> dummy4 >> inbound >> leg_t >> leg_d >>
+    if (!(ss >> ident >> row_region >> type >> dummy4 >> inbound >> leg_t >> leg_d >>
           turn >> minA >> maxA >> spd))
       continue;
-    if (ident != fix)
+    if (ident != fix || row_region != region ||
+        (type != "ENRT" && type != icao))
       continue;
     HoldSpec h;
     h.fix               = ident;
@@ -2491,14 +2510,11 @@ HoldSpec published_hold(const std::string &cifp_dir, const std::string &fix,
     h.max_alt_ft        = maxA;
     h.max_speed_kt      = spd;
     h.valid             = true;
-    if (!first_match.valid)
-      first_match = h;
-    const bool in_band = (minA == 0 || alt_ft >= minA) &&
-                         (maxA == 0 || alt_ft <= maxA);
-    if (in_band)
-      return h; // best match for this altitude band
+    rows.push_back(h);
   }
-  return first_match; // no band matched -> first row (valid=false if none)
+  std::lock_guard<std::mutex> lk(g_alt_cache_mutex);
+  g_hold_cache[cache_key] = rows;
+  return pick(rows);
 }
 
 // ────────────────────────────────────────────────────────────────────────
@@ -2513,6 +2529,7 @@ void clear_cache() {
   g_star_waypoints_cache.clear();
   g_sid_waypoints_cache.clear();
   g_faf_cache.clear();
+  g_hold_cache.clear();
 }
 
 std::string preferred_departure_runway(const std::string &cifp_dir,
