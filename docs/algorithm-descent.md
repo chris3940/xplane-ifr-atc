@@ -3,7 +3,7 @@
 Specification of the IFR arrival descent: which altitude ATC gives, and the moment
 it decides to give it.
 
-**Spec version:** 1.10 · **Dated:** 2027-01-02 · **Build:** before 0.9.3
+**Spec version:** 1.11 · **Dated:** 2027-01-02 · **Build:** before 0.9.3
 **Reference slope:** `kDescentSlopeFtPerNm = 265 ft/NM` = 2.5°
 
 All figures below are measured on the DIK → EDLW replay of the flown route, taken
@@ -437,6 +437,17 @@ first. Asked three times at most, one minute apart, silent after the approach
 clearance. 800 ft and more is a wrong level: the other monitors speak.
 Test: `make test-altimeter`.
 
+## 13. The published hold
+
+`poll_hold` gives one hold per arrival at most, at a STAR fix, before the approach
+clearance. Level: the cleared one, capped by the published band at or just below it;
+a fix whose band starts above the cleared level is skipped (AMFOU, FL160). That level
+becomes the cleared level. Until "cleared to leave the hold", no vector, step-down,
+speed or approach clearance. After it, 90 s without a route challenge.
+
+`make test-flights` flies every known flight and `make package` stops when a clearance
+differs from `testscripts/ifr_real/reference_flights.txt`.
+
 ## Revision history
 
 | version | date | build | change |
@@ -452,3 +463,4 @@ Test: `make test-altimeter`.
 | 1.8 | 2027-01-01 | v4.4.0-beta (pkg 51) | new §12: **ATC reads the true pressure altitude**, no longer the pilot's altimeter; "check altimeter setting and confirm" |
 | 1.9 | 2027-01-01 | 0.9.2 | §10: **every minimum of the SID is watched**, not only the first; the turns of the SID are no longer challenged after an early handoff; "RWxxB" SIDs are followed |
 | 1.10 | 2027-01-02 | before 0.9.3 | §10: **the cruise is cleared at once when the SID has no ceiling left**; no climb step that leaves 2000 ft or less |
+| 1.11 | 2027-01-02 | before 0.9.3 | §13 added: **the published hold**, never a climb, nothing contradicts it; `test-flights` |

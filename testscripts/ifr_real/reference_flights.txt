@@ -1,0 +1,1767 @@
+# navigation data cycle 2606
+
+## DEP LIMF 18 ASTIG FL220
+PASS ERSEP 8856 ft, minimum 4000
+PASS MF421 14522 ft, minimum 6000
+PASS ASTIG 22000 ft, minimum 10000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMF 18 ASTIG FL270
+PASS ERSEP 8856 ft, minimum 4000
+PASS MF421 14522 ft, minimum 6000
+PASS ASTIG 22400 ft, minimum 10000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMF 18 IXUSA FL220
+PASS ERSEP 8856 ft, minimum 4000
+PASS MF421 14522 ft, minimum 6000
+PASS MF546 21181 ft, minimum 10000
+PASS MF426 22000 ft, minimum 20000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMF 18 IXUSA FL270
+PASS ERSEP 8856 ft, minimum 4000
+PASS MF421 14522 ft, minimum 6000
+PASS MF546 21181 ft, minimum 10000
+PASS MF426 27000 ft, minimum 20000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMF 18 KUKEV FL220
+PASS ERSEP 8856 ft, minimum 4000
+PASS MF421 14000 ft, minimum 6000
+PASS MF546 19808 ft, minimum 10000
+PASS MF427 22000 ft, minimum 15000
+PASS MF428 22000 ft, minimum 19000
+PASS KUKEV 22000 ft, minimum 20000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMF 18 KUKEV FL270
+PASS ERSEP 8856 ft, minimum 4000
+PASS MF421 14000 ft, minimum 6000
+PASS MF546 19808 ft, minimum 10000
+PASS MF427 27000 ft, minimum 15000
+PASS MF428 27000 ft, minimum 19000
+PASS KUKEV 27000 ft, minimum 20000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMF 18 LAGEN FL220
+PASS ERSEP 8856 ft, minimum 4000
+PASS MF421 14000 ft, minimum 6000
+PASS ASTOR 19667 ft, minimum 11000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMF 18 LAGEN FL270
+PASS ERSEP 8856 ft, minimum 4000
+PASS MF421 14000 ft, minimum 6000
+PASS ASTOR 19667 ft, minimum 11000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMF 18 TESTO FL220
+PASS ERSEP 8856 ft, minimum 4000
+PASS MF421 14000 ft, minimum 6000
+PASS ASTOR 19667 ft, minimum 11000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMF 18 TESTO FL270
+PASS ERSEP 8856 ft, minimum 4000
+PASS MF421 14000 ft, minimum 6000
+PASS ASTOR 19667 ft, minimum 11000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMF 36 ASTIG FL220
+PASS MF702 3189 ft, minimum 2000
+PASS MF418 6589 ft, minimum 5000
+PASS SIRLO 11972 ft, minimum 6000
+PASS ASTIG 20275 ft, minimum 10000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMF 36 ASTIG FL270
+PASS MF702 3189 ft, minimum 2000
+PASS MF418 6589 ft, minimum 5000
+PASS SIRLO 11972 ft, minimum 6000
+PASS ASTIG 20275 ft, minimum 10000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMF 36 IXUSA FL220
+PASS MF702 3189 ft, minimum 2000
+PASS MF418 6589 ft, minimum 5000
+PASS SIRLO 11972 ft, minimum 6000
+PASS MF546 19339 ft, minimum 10000
+PASS MF426 22000 ft, minimum 20000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMF 36 IXUSA FL270
+PASS MF702 3189 ft, minimum 2000
+PASS MF418 6589 ft, minimum 5000
+PASS SIRLO 11972 ft, minimum 6000
+PASS MF546 19339 ft, minimum 10000
+PASS MF426 27000 ft, minimum 20000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMF 36 KUKEV FL220
+PASS MF702 3189 ft, minimum 2000
+PASS MF418 6589 ft, minimum 5000
+PASS SIRLO 11972 ft, minimum 6000
+PASS RUFHO 16081 ft, minimum 10000
+PASS MATOG 22000 ft, minimum 19000
+PASS KUKEV 22000 ft, minimum 20000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMF 36 KUKEV FL270
+PASS MF702 3189 ft, minimum 2000
+PASS MF418 6589 ft, minimum 5000
+PASS SIRLO 11972 ft, minimum 6000
+PASS RUFHO 16081 ft, minimum 10000
+PASS MATOG 27000 ft, minimum 19000
+PASS KUKEV 27000 ft, minimum 20000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMF 36 LAGEN FL220
+PASS MF702 3189 ft, minimum 2000
+PASS MF418 6589 ft, minimum 5000
+PASS SIRLO 11972 ft, minimum 6000
+PASS ASTOR 21367 ft, minimum 11000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMF 36 LAGEN FL270
+PASS MF702 3189 ft, minimum 2000
+PASS MF418 6589 ft, minimum 5000
+PASS SIRLO 11972 ft, minimum 6000
+PASS ASTOR 21367 ft, minimum 11000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMF 36 SIRLO FL220
+PASS D102H 5739 ft, minimum 4000
+PASS SIRLO 9564 ft, minimum 4000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMF 36 SIRLO FL270
+PASS D102H 5739 ft, minimum 4000
+PASS SIRLO 9564 ft, minimum 4000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMF 36 TESTO FL220
+PASS MF702 3189 ft, minimum 2000
+PASS MF418 6589 ft, minimum 5000
+PASS SIRLO 11972 ft, minimum 6000
+PASS ASTOR 21367 ft, minimum 11000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMF 36 TESTO FL270
+PASS MF702 3189 ft, minimum 2000
+PASS MF418 6589 ft, minimum 5000
+PASS SIRLO 11972 ft, minimum 6000
+PASS ASTOR 21367 ft, minimum 11000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFLP 22 BULOL FL170
+PASS the turns of the SID are not challenged
+PASS held at FL110 under Geneva for 30 NM
+PASS no climb to a lower level
+
+## DEP LFLP 22 BULOL FL270
+PASS the turns of the SID are not challenged
+PASS held at FL110 under Geneva for 30 NM
+PASS no climb to a lower level
+
+## DEP LFLP 22 BUSIL FL170
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFLP 22 BUSIL FL270
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFLP 22 ESAPI FL170
+PASS LP620 15221 ft, minimum 13000
+PASS ESAPI 17000 ft, minimum 15000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFLP 22 ESAPI FL270
+PASS LP620 15221 ft, minimum 13000
+PASS ESAPI 19000 ft, minimum 15000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFLP 22 ODIKI FL170
+PASS LP610 16400 ft, minimum 13000
+PASS ODIKI 17000 ft, minimum 15000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFLP 22 ODIKI FL270
+PASS LP610 17421 ft, minimum 13000
+PASS ODIKI 19400 ft, minimum 15000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFLP 22 PIRUV FL170
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFLP 22 PIRUV FL270
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFLP 22 ROMAM FL170
+PASS the turns of the SID are not challenged
+PASS held at FL110 under Geneva for 30 NM
+PASS no climb to a lower level
+
+## DEP LFLP 22 ROMAM FL270
+PASS the turns of the SID are not challenged
+PASS held at FL110 under Geneva for 30 NM
+PASS no climb to a lower level
+
+## DEP LFLP 22 VENAT FL170
+PASS LP610 13000 ft, minimum 13000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFLP 22 VENAT FL270
+PASS LP610 17421 ft, minimum 13000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFMN 04L BADOD FL270
+PASS MN064 6745 ft, minimum 5500
+PASS ORKAC 10854 ft, minimum 7000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFMN 04L OKTET FL270
+PASS MN064 6745 ft, minimum 5500
+PASS ORKAC 10854 ft, minimum 7000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFMN 22L BADOD FL270
+PASS MN226 9862 ft, minimum 7000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFMN 22L MN223 FL270
+PASS MN226 9862 ft, minimum 7000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFMN 22L VAREK FL270
+PASS MN232 9012 ft, minimum 6000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFMN 22R LONSU FL270
+PASS MN232 9012 ft, minimum 6000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFMN 22R TURIL FL270
+PASS MN232 9012 ft, minimum 6000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LSZH 10 DEGES FL270
+PASS ZH502 6874 ft, minimum 4000
+PASS ZH504 9849 ft, minimum 5000
+PASS ZH525 12399 ft, minimum 7000
+PASS DEGES 16791 ft, minimum 8000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LSZH 16 DEGES FL270
+PASS ZH502 7158 ft, minimum 4000
+PASS ZH504 10133 ft, minimum 5000
+PASS ZH525 12683 ft, minimum 7000
+PASS DEGES 17074 ft, minimum 8000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LSZH 28 DEGES FL270
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LSZH 32 DEGES FL270
+PASS ZH580 4183 ft, minimum 3500
+PASS ZH503 9000 ft, minimum 6000
+PASS DEGES 19058 ft, minimum 8000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LSZH 34 DEGES FL270
+PASS ZH570 4183 ft, minimum 3500
+PASS ZH503 9000 ft, minimum 6000
+PASS DEGES 19058 ft, minimum 8000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LSGG 04 ARBOS FL270
+PASS LIKIQ 24011 ft, minimum 20000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LSGG 04 MEDAM FL270
+PASS ESAPI 21886 ft, minimum 14000
+PASS ALPOZ 25428 ft, minimum 18000
+PASS VANAS 27000 ft, minimum 20000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LSGG 04 SAPRE FL270
+FAIL SID not read
+
+## DEP LSGG 22 ARBOS FL270
+PASS LERDU 27000 ft, minimum 20000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LSGG 22 DIPIR FL270
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LSGG 22 OBURO FL270
+PASS IBABA 27000 ft, minimum 22000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LOWI 08 ADILO FL270
+PASS ADILO 16808 ft, minimum 13000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LOWI 08 KOGOL FL270
+PASS D092B 16408 ft, minimum 9500
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LOWI 08 RTT FL270
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LOWI 26 MOGTI FL270
+PASS WI505 4107 ft, minimum 3930
+FAIL WI506 7224 ft, minimum 8470
+FAIL WI507 8499 ft, minimum 9040
+PASS MOGTI 16692 ft, minimum 13000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+WI505 4107 ft ATC [sid]: climb flight level 110.
+WI802 10624 ft > ATC [sid]: contact Innsbruck Approach on 120.100.
+WI802 10624 ft ATC : radar contact, climb flight level 140.
+MOGTI 14000 ft > ATC [sid]: climb flight level 240.
+MOGTI 14142 ft > ATC [sid]: contact Vienna on 118.525, good day.
+MOGTI 14142 ft ATC : roger.
+MOGTI 14708 ft > ATC [enroute]: climb flight level 270.
+
+## DEP LFLL 17L ALURA FL270
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFLL 17L PENAR FL270
+NOT FLOWN: no position for 'PENAR'
+
+## DEP LFLL 17R LL795 FL270
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFLL 35L ALURA FL270
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFLL 35L MOKIP FL270
+PASS BOBSI 20871 ft, minimum 16000
+PASS MOKIP 25688 ft, minimum 20000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFLL 35R BUSIL FL270
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFLL 35R RISOR FL270
+PASS RISOR 24458 ft, minimum 13000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFLB 18 BULOL FL270
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFLB 18 ODIKI FL270
+PASS LB623 22246 ft, minimum 13000
+PASS ODIKI 25646 ft, minimum 15000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFLB 18 VENAT FL270
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFLB 36 BUSIL FL270
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFLB 36 PIRUV FL270
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LSZS 03 RONAG FL270
+PASS RONAG 18142 ft, minimum 14000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LSZS 21 PELAD FL270
+PASS PELAD 21825 ft, minimum 16000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMC 17L AOSTA FL270
+PASS MC654 4243 ft, minimum 2700
+PASS MC661 13876 ft, minimum 10000
+PASS IBCUC 18126 ft, minimum 12000
+PASS MC506 27000 ft, minimum 18000
+PASS AOSTA 27000 ft, minimum 19000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMC 17L NEDED FL270
+PASS MC654 4243 ft, minimum 2700
+PASS FARAK 9910 ft, minimum 9000
+PASS NEDED 27000 ft, minimum 20000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMC 17L ROBAS FL270
+PASS MC653 4385 ft, minimum 2500
+PASS NOBKE 8493 ft, minimum 4000
+PASS MC532 10193 ft, minimum 5000
+PASS ROBAS 27000 ft, minimum 11000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMC 35L IRKED FL270
+PASS MC623 3110 ft, minimum 1800
+PASS MC624 4810 ft, minimum 3000
+PASS MC632 7926 ft, minimum 4000
+PASS IRKED 9000 ft, minimum 6000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMC 35L OSKOR FL270
+PASS MC623 3110 ft, minimum 1800
+PASS MC624 4810 ft, minimum 3000
+PASS FARAK 14868 ft, minimum 9000
+PASS OLPUR 27000 ft, minimum 9500
+PASS OSKOR 27000 ft, minimum 12500
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMC 35R DOGUB FL270
+PASS MC604 3818 ft, minimum 2300
+PASS MC613 6651 ft, minimum 5000
+PASS DOGUB 8918 ft, minimum 6000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIMC 35R PEPAG FL270
+PASS MC603 5660 ft, minimum 4000
+PASS SRN 10618 ft, minimum 6000
+PASS OLPUR 24218 ft, minimum 12500
+PASS OSVIC 27000 ft, minimum 14000
+PASS PEPAG 27000 ft, minimum 15000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LEBL 02 AGENA FL270
+PASS BL700 6462 ft, minimum 4000
+PASS BL704 18817 ft, minimum 10000
+PASS SALON 27000 ft, minimum 16000
+PASS AGENA 27000 ft, minimum 16000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LEBL 02 SENIA FL270
+PASS BL700 6462 ft, minimum 4000
+PASS BL720 14850 ft, minimum 10000
+PASS SENIA 27000 ft, minimum 15000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LEBL 06L OLOXO FL270
+PASS DILUM 2920 ft, minimum 1100
+PASS BL726 14000 ft, minimum 10000
+PASS OLOXO 27000 ft, minimum 20000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LEBL 06R MOPAS FL270
+PASS BL700 6179 ft, minimum 4000
+PASS BL726 14000 ft, minimum 10000
+PASS MOPAS 27000 ft, minimum 14000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LEBL 20 LOTOS FL270
+PASS BL800 4620 ft, minimum 3000
+PASS BL807 18108 ft, minimum 10000
+PASS BL808 27000 ft, minimum 16000
+PASS LOTOS 27000 ft, minimum 16000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LEBL 24L LARPA FL270
+PASS PERAL 4195 ft, minimum 3000
+PASS BL820 7737 ft, minimum 6000
+PASS BL824 14000 ft, minimum 10000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LEBL 24R DUQQI FL270
+FAIL GAVMA 3062 ft, minimum 3500
+PASS BL831 6179 ft, minimum 6000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+GAVMA 3062 ft ATC [sid]: climb flight level 190.
+
+## DEP LFML 13L CALAN FL270
+NOT FLOWN: no position for 'CALAN'
+
+## DEP LFML 13L SOSUR FL270
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFML 13R LERGA FL270
+PASS VENTA 5249 ft, minimum 5000
+PASS DOLIV 9641 ft, minimum 7000
+PASS SAURG 15591 ft, minimum 15000
+FAIL the turns of the SID are not challenged
+PASS no climb to a lower level
+VENTA 4116 ft ATC [sid]: climb flight level 110.
+SAURG 10066 ft > ATC [profile]: climb flight level 200.
+SAURG 11624 ft > ATC [sid]: contact Marseille on 119.755, good day.
+SAURG 11624 ft ATC : roger.
+SAURG 12191 ft > ATC [enroute]: climb flight level 270.
+KURIR 19841 ft > ATC [enroute]: contact Marseille on 118.030.
+KURIR 19841 ft ATC : radar contact.
+OTROT 27000 ft > ATC [enroute]: descend flight level 170, expect RNAV approach runway 07.
+OTROT 27000 ft ATC [descent]: confirm route, you appear tracking heading 320, expected 295 to LERGA.
+OTROT 27000 ft > ATC [descent]: descend flight level 110.
+OTROT 27000 ft > ATC [profile]: confirm descending flight level 110.
+OTROT 27000 ft > ATC [descent]: confirm route, you appear tracking heading 320, expected 287 to LERGA.
+
+## DEP LFML 13R TRETS FL270
+NOT FLOWN: no position for 'TRETS'
+
+## DEP LFML 31L MAMES FL270
+PASS MTG 7232 ft, minimum 3500
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFML 31R ETOMA FL270
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFML 31R VATIR FL270
+PASS MTG 7374 ft, minimum 3500
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP EDDM 08L AKINI FL270
+PASS DM010 3404 ft, minimum 1900
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP EDDM 08L OBAXA FL270
+PASS DM090 10912 ft, minimum 7000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP EDDM 08R BIBAG FL270
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP EDDM 08R ROTAX FL270
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP EDDM 26L INPUD FL270
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP EDDM 26L VAVOR FL270
+PASS DM049 3829 ft, minimum 1900
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP EDDM 26R MIQ FL270
+FAIL SID not read
+
+## DEP LIPZ 04L AKADO FL270
+PASS PZ488 2065 ft, minimum 750
+PASS PZ489 5465 ft, minimum 3400
+PASS AKADO 11699 ft, minimum 10000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIPZ 04L ROKIB FL270
+PASS PZ488 2065 ft, minimum 750
+PASS PZ489 5465 ft, minimum 3400
+PASS PZ490 7732 ft, minimum 4000
+PASS PZ601 11425 ft, minimum 9000
+PASS ARLUK 21083 ft, minimum 11000
+PASS PZ485 26042 ft, minimum 13000
+PASS ROKIB 27000 ft, minimum 14000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIPZ 04L ROSKA FL270
+PASS PZ488 2065 ft, minimum 750
+PASS PZ489 5465 ft, minimum 3400
+PASS PZ497 9999 ft, minimum 5000
+PASS ROSKA 14000 ft, minimum 9000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIPZ 22L ROKIB FL270
+PASS PZ534 6174 ft, minimum 4000
+PASS PZ614 12549 ft, minimum 9000
+PASS ARLUK 23208 ft, minimum 11000
+PASS PZ485 27000 ft, minimum 13000
+PASS ROKIB 27000 ft, minimum 14000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LIPZ 22L ROSKA FL270
+PASS PZ534 6174 ft, minimum 4000
+PASS PZ488 11000 ft, minimum 9000
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFKC 36 CAPCO FL270
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFKC 36 MEGER FL270
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFKC 36 MERLU FL270
+PASS KC502 2267 ft, minimum 470
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFKC 36 NORKA FL270
+PASS KC502 2267 ft, minimum 470
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFKC 36 SODRI FL270
+PASS KC502 2267 ft, minimum 470
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## DEP LFKC 36 TORTU FL270
+PASS KC502 2267 ft, minimum 470
+PASS the turns of the SID are not challenged
+PASS no climb to a lower level
+
+## ARR belus_lsgg published
+115 NM FL240 STATE (init) -> IFR/ENROUTE_CRUISE
+115 NM FL240 in force: BEPER
+111 NM FL240 ATC [enroute]: contact Marseille on 118.030.
+111 NM FL240 ATC (reply): radar contact.
+103 NM FL240 in force: ABRET
+68 NM FL240 ATC [enroute]: advise when ready to descend.
+60 NM FL240 ATC [enroute]: descend via BELUS Three Romeo arrival to flight level 150, expect RNAV approach runway 22.
+60 NM FL240 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+52 NM FL209 in force: BELUS
+48 NM FL194 ATC [descent]: contact Marseille on 119.755.
+48 NM FL194 ATC (reply): radar contact, descend flight level 150.
+45 NM FL178 STATE IFR/DESCENT -> IFR/ARRIVAL
+41 NM FL163 in force: RILTI
+37 NM FL150 ATC [arrival]: contact Geneva Approach on 119.530.
+37 NM FL150 ATC (reply): radar contact.
+34 NM FL150 in force: CBY
+26 NM FL150 ATC [profile]: expedite descent to flight level 100.
+26 NM FL150 in force: GG502
+19 NM FL120 in force: PITOM
+9 NM FL100 ATC [profile]: descend 7000 feet, QNH 1024.
+9 NM FL100 in force: BIVLO
+6 NM 7000 ft in force: GG525
+11 NM 7000 ft in force: GG512
+15 NM 7000 ft ATC [approach]: cleared RNAV approach runway 22, QNH 1024.
+15 NM 7000 ft STATE IFR/ARRIVAL -> IFR/APPROACH_DESCENT
+21 NM 7000 ft in force: -
+8 NM 4190 ft ATC [approach]: descend 4100 feet, QNH 1024, speed 220 knots or less.
+REPLAY: FAIL -- 1 criteria
+
+## ARR belus_lsgg ils
+115 NM FL240 STATE (init) -> IFR/ENROUTE_CRUISE
+115 NM FL240 in force: BEPER
+111 NM FL240 ATC [enroute]: contact Marseille on 118.030.
+111 NM FL240 ATC (reply): radar contact.
+103 NM FL240 in force: ABRET
+68 NM FL240 ATC [enroute]: advise when ready to descend.
+60 NM FL240 ATC [enroute]: descend via BELUS Three Romeo arrival to flight level 150, expect ILS approach runway 22.
+60 NM FL240 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+52 NM FL209 in force: BELUS
+48 NM FL194 ATC [descent]: contact Marseille on 119.755.
+48 NM FL194 ATC (reply): radar contact, descend flight level 150.
+45 NM FL178 STATE IFR/DESCENT -> IFR/ARRIVAL
+41 NM FL163 in force: RILTI
+37 NM FL150 ATC [arrival]: contact Geneva Approach on 119.530.
+37 NM FL150 ATC (reply): radar contact.
+34 NM FL150 in force: CBY
+26 NM FL150 in force: GG502
+19 NM FL150 in force: PITOM
+9 NM FL150 in force: BIVLO
+6 NM FL150 ATC [profile]: descend flight level 100.
+6 NM FL150 in force: GG525
+11 NM FL119 in force: GG512
+15 NM FL103 ATC [profile]: descend 6000 feet, QNH 1024.
+15 NM FL103 STATE IFR/ARRIVAL -> IFR/APPROACH_DESCENT
+19 NM 8829 ft ATC [vector]: position 25 miles from GG808, continue heading 043, reduce speed to 210 knots, vectoring for sequencing.
+19 NM 8829 ft in force: HDG 43
+24 NM 6515 ft ATC [vector]: turn left heading 293, reduce speed to 180 knots.
+24 NM 6515 ft in force: HDG 293
+26 NM 6000 ft ATC [vector]: turn left heading 253, 16 miles from GG808, maintain 6000 feet, QNH 1024 until established, cleared ILS approach runway 22.
+26 NM 6000 ft in force: HDG 253
+21 NM 6000 ft in force: GG808
+14 NM 6000 ft ATC [vector]: reduce speed to 160 knots.
+11 NM 6000 ft ATC [approach]: contact Tower on 118.700, report established.
+11 NM 6000 ft ATC (reply): runway 22, cleared to land, wind 350 degrees 10 knots, no ATC speed restrictions.
+11 NM 6000 ft STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+10 NM 6000 ft STATE IFR/APPROACH_TOWER -> IFR/LANDING_CLEARED
+9 NM 4512 ft in force: -
+REPLAY: PASS
+
+## ARR belus_lsgg vectors
+115 NM FL240 STATE (init) -> IFR/ENROUTE_CRUISE
+115 NM FL240 in force: BEPER
+111 NM FL240 ATC [enroute]: contact Marseille on 118.030.
+111 NM FL240 ATC (reply): radar contact.
+103 NM FL240 in force: ABRET
+95 NM FL240 ATC [enroute]: advise when ready to descend.
+84 NM FL240 ATC [enroute]: advise when ready to descend.
+80 NM FL240 ATC [enroute]: descend via BELUS Three Romeo arrival to flight level 150, expect RNAV approach runway 22.
+80 NM FL240 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+68 NM FL193 ATC [descent]: contact Marseille on 119.755.
+68 NM FL193 ATC (reply): radar contact, descend flight level 150.
+52 NM FL150 in force: BELUS
+45 NM FL150 STATE IFR/DESCENT -> IFR/ARRIVAL
+41 NM FL150 in force: RILTI
+37 NM FL150 ATC [arrival]: contact Geneva Approach on 119.530.
+37 NM FL150 ATC (reply): radar contact.
+34 NM FL150 in force: CBY
+26 NM FL150 ATC [profile]: expedite descent to flight level 100.
+26 NM FL150 in force: GG502
+19 NM FL120 in force: PITOM
+9 NM FL100 ATC [profile]: descend 7000 feet, QNH 1024.
+9 NM FL100 in force: BIVLO
+6 NM 7000 ft in force: GG525
+11 NM 7000 ft in force: GG512
+15 NM 7000 ft ATC [approach]: cleared RNAV approach runway 22, QNH 1024.
+15 NM 7000 ft STATE IFR/ARRIVAL -> IFR/APPROACH_DESCENT
+21 NM 7000 ft in force: -
+8 NM 4190 ft ATC [approach]: descend 4100 feet, QNH 1024, speed 220 knots or less.
+REPLAY: FAIL -- 1 criteria
+
+## ARR belus_lsgg hold
+115 NM FL240 STATE (init) -> IFR/ENROUTE_CRUISE
+115 NM FL240 in force: BEPER
+111 NM FL240 ATC [enroute]: contact Marseille on 118.030.
+111 NM FL240 ATC (reply): radar contact.
+103 NM FL240 in force: ABRET
+68 NM FL240 ATC [enroute]: advise when ready to descend.
+60 NM FL240 ATC [enroute]: descend via BELUS Three Romeo arrival to flight level 150, expect RNAV approach runway 22.
+60 NM FL240 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+52 NM FL209 in force: BELUS
+48 NM FL194 ATC [descent]: contact Marseille on 119.755.
+48 NM FL194 ATC (reply): radar contact, descend flight level 150.
+45 NM FL178 STATE IFR/DESCENT -> IFR/ARRIVAL
+41 NM FL163 ATC [arrival]: hold at CBY as published, maintain flight level 140, expect further clearance at zero zero two five.
+41 NM FL163 in force: CBY
+25 NM FL140 ATC [arrival]: cleared to leave the hold, continue via the arrival.
+25 NM FL140 in force: RILTI
+29 NM FL140 ATC [arrival]: contact Geneva Approach on 119.530.
+29 NM FL140 ATC (reply): radar contact.
+32 NM FL140 in force: CBY
+28 NM FL140 ATC [profile]: expedite descent to flight level 100.
+26 NM FL131 in force: GG502
+19 NM FL103 in force: PITOM
+9 NM FL100 ATC [profile]: descend 7000 feet, QNH 1024.
+9 NM FL100 in force: BIVLO
+6 NM 7000 ft in force: GG525
+11 NM 7000 ft in force: GG512
+15 NM 7000 ft ATC [approach]: cleared RNAV approach runway 22, QNH 1024.
+15 NM 7000 ft STATE IFR/ARRIVAL -> IFR/APPROACH_DESCENT
+21 NM 7000 ft in force: -
+8 NM 4190 ft ATC [approach]: descend 4100 feet, QNH 1024, speed 220 knots or less.
+REPLAY: FAIL -- 1 criteria
+
+## ARR belus_lsgg wind
+115 NM FL240 STATE (init) -> IFR/ENROUTE_CRUISE
+115 NM FL240 in force: BEPER
+111 NM FL240 ATC [enroute]: contact Marseille on 118.030.
+111 NM FL240 ATC (reply): radar contact.
+103 NM FL240 in force: ABRET
+95 NM FL240 ATC [enroute]: advise when ready to descend.
+84 NM FL240 ATC [enroute]: advise when ready to descend.
+80 NM FL240 ATC [enroute]: descend via BELUS Three Romeo arrival to flight level 150, expect RNAV approach runway 22.
+80 NM FL240 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+68 NM FL193 ATC [descent]: contact Marseille on 119.755.
+68 NM FL193 ATC (reply): radar contact, descend flight level 150.
+52 NM FL150 in force: BELUS
+45 NM FL150 STATE IFR/DESCENT -> IFR/ARRIVAL
+41 NM FL150 in force: RILTI
+37 NM FL150 ATC [arrival]: contact Geneva Approach on 119.530.
+37 NM FL150 ATC (reply): radar contact.
+34 NM FL150 in force: CBY
+26 NM FL150 ATC [profile]: expedite descent to flight level 100.
+26 NM FL150 in force: GG502
+19 NM FL120 in force: PITOM
+9 NM FL100 ATC [profile]: descend 7000 feet, QNH 1024.
+9 NM FL100 in force: BIVLO
+6 NM 7000 ft in force: GG525
+11 NM 7000 ft in force: GG512
+15 NM 7000 ft ATC [approach]: cleared RNAV approach runway 22, QNH 1024.
+15 NM 7000 ft STATE IFR/ARRIVAL -> IFR/APPROACH_DESCENT
+21 NM 7000 ft in force: -
+8 NM 4190 ft ATC [approach]: descend 4100 feet, QNH 1024, speed 220 knots or less.
+REPLAY: FAIL -- 1 criteria
+
+## ARR dik_edlw published
+114 NM FL280 STATE (init) -> IFR/ENROUTE_CRUISE
+114 NM FL280 in force: ADUSU
+108 NM FL280 ATC [enroute]: contact Hannover on 120.860.
+108 NM FL280 ATC (reply): radar contact.
+108 NM FL280 in force: NIVNU
+81 NM FL280 ATC [enroute]: advise when ready to descend.
+81 NM FL280 in force: GEBSO
+69 NM FL280 ATC [enroute]: advise when ready to descend.
+68 NM FL280 ATC [enroute]: descend flight level 180, cleared via ADEMI Three Alpha arrival, expect RNAV approach runway 06.
+68 NM FL280 in force: ERUKI
+68 NM FL280 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+67 NM FL278 ATC [profile]: descend flight level 100.
+65 NM FL268 in force: DEPOK
+57 NM FL239 ATC [descent]: contact Langen on 118.750.
+57 NM FL239 ATC (reply): radar contact, descend flight level 100.
+57 NM FL239 in force: SOXOS
+48 NM FL195 in force: AFNAF
+45 NM FL181 in force: BAMSU
+24 NM FL100 in force: PADBA
+13 NM FL100 in force: HEFME
+11 NM FL100 ATC [profile]: descend flight level 60.
+11 NM 9807 ft ATC [profile]: reduce speed, 250 knots or less.
+10 NM 9035 ft in force: BARAG
+10 NM 8071 ft in force: ADEMI
+9 NM 7492 ft STATE IFR/DESCENT -> IFR/ARRIVAL
+10 NM 6142 ft in force: DOR
+7 NM 6000 ft STATE IFR/ARRIVAL -> IFR/APPROACH_DESCENT
+2 NM 6000 ft in force: LW007
+4 NM 6000 ft ATC [profile]: reduce speed, 210 knots or less.
+6 NM 6000 ft in force: LW008
+6 NM 6000 ft ATC [approach]: cleared RNAV approach runway 06.
+11 NM 6000 ft in force: LW009
+11 NM 6000 ft in force: KOLOT
+8 NM 6000 ft ATC [approach]: contact Tower on 134.180, report established.
+8 NM 6000 ft ATC (reply): runway 06, cleared to land, wind 350 degrees 10 knots.
+8 NM 6000 ft STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+7 NM 6000 ft STATE IFR/APPROACH_TOWER -> IFR/LANDING_CLEARED
+7 NM 6000 ft in force: -
+REPLAY: PASS
+
+## ARR dik_edlw ils
+114 NM FL280 STATE (init) -> IFR/ENROUTE_CRUISE
+114 NM FL280 in force: ADUSU
+108 NM FL280 ATC [enroute]: contact Hannover on 120.860.
+108 NM FL280 ATC (reply): radar contact.
+108 NM FL280 in force: NIVNU
+81 NM FL280 ATC [enroute]: advise when ready to descend.
+81 NM FL280 in force: GEBSO
+69 NM FL280 ATC [enroute]: advise when ready to descend.
+68 NM FL280 ATC [enroute]: descend flight level 180, cleared via ADEMI Three Alpha arrival, expect ILS approach runway 06.
+68 NM FL280 in force: ERUKI
+68 NM FL280 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+67 NM FL278 ATC [profile]: descend flight level 100.
+65 NM FL268 in force: DEPOK
+57 NM FL239 ATC [descent]: contact Langen on 118.750.
+57 NM FL239 ATC (reply): radar contact, descend flight level 100.
+57 NM FL239 in force: SOXOS
+48 NM FL195 in force: AFNAF
+45 NM FL181 in force: BAMSU
+24 NM FL100 in force: PADBA
+13 NM FL100 in force: HEFME
+12 NM FL100 ATC [profile]: descend flight level 60.
+12 NM 9807 ft ATC [profile]: reduce speed, 250 knots or less.
+10 NM 8457 ft in force: BARAG
+10 NM 7492 ft in force: ADEMI
+9 NM 6914 ft ATC [profile]: descend 3000 feet, QNH 1024.
+9 NM 6914 ft STATE IFR/DESCENT -> IFR/ARRIVAL
+10 NM 5564 ft in force: DOR
+8 NM 4407 ft ATC [arrival]: contact Dortmund Approach on 134.180.
+8 NM 4407 ft ATC (reply): radar contact, identified, continue descent to 3000 feet, QNH 1024.
+8 NM 4407 ft STATE IFR/ARRIVAL -> IFR/APPROACH_CONTACT
+8 NM 4214 ft STATE IFR/APPROACH_CONTACT -> IFR/APPROACH_DESCENT
+8 NM 4214 ft ATC [approach]: cleared ILS approach runway 06, QNH 1024.
+6 NM 3443 ft ATC [again]: radar contact, identified, continue descent to 3000 feet, QNH 1024.
+5 NM 3057 ft ATC [profile]: reduce speed, 210 knots or less.
+4 NM 3000 ft ATC [again]: radar contact, identified, continue descent to 3000 feet, QNH 1024.
+2 NM 3000 ft ATC [again]: radar contact, identified, continue descent to 3000 feet, QNH 1024.
+2 NM 3000 ft in force: CF06
+4 NM 3000 ft in force: KOLOT
+5 NM 3000 ft in force: -
+4 NM 3000 ft ATC [approach]: contact Tower on 134.180, report established.
+4 NM 3000 ft ATC (reply): runway 06, cleared to land, wind 350 degrees 10 knots.
+4 NM 3000 ft STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+3 NM 1847 ft STATE IFR/APPROACH_TOWER -> IFR/LANDING_CLEARED
+REPLAY: PASS
+
+## ARR dik_edlw vectors
+114 NM FL280 STATE (init) -> IFR/ENROUTE_CRUISE
+114 NM FL280 ATC [enroute]: advise when ready to descend.
+114 NM FL280 in force: ADUSU
+108 NM FL280 ATC [enroute]: contact Hannover on 120.860.
+108 NM FL280 ATC (reply): radar contact.
+108 NM FL280 in force: NIVNU
+104 NM FL280 ATC [enroute]: descend flight level 180, cleared via ADEMI Three Alpha arrival, expect RNAV approach runway 06.
+104 NM FL280 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+94 NM FL239 ATC [descent]: contact Langen on 118.750.
+94 NM FL239 ATC (reply): radar contact, descend flight level 180.
+83 NM FL197 in force: GEBSO
+69 NM FL180 in force: ERUKI
+65 NM FL180 in force: DEPOK
+59 NM FL180 ATC [profile]: descend flight level 100.
+57 NM FL174 in force: SOXOS
+48 NM FL129 in force: AFNAF
+45 NM FL116 in force: BAMSU
+39 NM FL100 ATC [profile]: descend flight level 60.
+39 NM 9807 ft ATC [profile]: reduce speed, 250 knots or less.
+39 NM 9807 ft ATC [vector]: turn left heading 027, reduce speed to 210 knots, vectoring for RNAV approach runway 06.
+39 NM 9807 ft in force: HDG 27
+39 NM 9807 ft STATE IFR/DESCENT -> IFR/ARRIVAL
+31 NM 6721 ft ATC [vector]: descend 5000 feet, QNH 1024.
+18 NM 5000 ft ATC [vector]: 12 miles from KOLOT, descend 3000 feet until established, cleared RNAV approach runway 06.
+18 NM 5000 ft STATE IFR/ARRIVAL -> IFR/APPROACH_DESCENT
+17 NM 4228 ft ATC [vector]: reduce speed to 160 knots.
+14 NM 3071 ft in force: KOLOT
+8 NM 3000 ft ATC [approach]: contact Tower on 134.180, report established.
+8 NM 3000 ft ATC (reply): runway 06, cleared to land, wind 350 degrees 10 knots, no ATC speed restrictions.
+8 NM 3000 ft STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+7 NM 3000 ft STATE IFR/APPROACH_TOWER -> IFR/LANDING_CLEARED
+6 NM 2682 ft in force: -
+REPLAY: PASS
+
+## ARR dik_edlw hold
+114 NM FL280 STATE (init) -> IFR/ENROUTE_CRUISE
+114 NM FL280 in force: ADUSU
+108 NM FL280 ATC [enroute]: contact Hannover on 120.860.
+108 NM FL280 ATC (reply): radar contact.
+108 NM FL280 in force: NIVNU
+81 NM FL280 ATC [enroute]: advise when ready to descend.
+81 NM FL280 in force: GEBSO
+69 NM FL280 ATC [enroute]: advise when ready to descend.
+68 NM FL280 ATC [enroute]: descend flight level 180, cleared via ADEMI Three Alpha arrival, expect RNAV approach runway 06.
+68 NM FL280 in force: ERUKI
+68 NM FL280 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+67 NM FL278 ATC [profile]: descend flight level 100.
+65 NM FL268 in force: DEPOK
+57 NM FL239 ATC [descent]: contact Langen on 118.750.
+57 NM FL239 ATC (reply): radar contact, descend flight level 100.
+57 NM FL239 in force: SOXOS
+48 NM FL195 in force: AFNAF
+45 NM FL181 in force: BAMSU
+24 NM FL100 in force: PADBA
+14 NM FL100 ATC [descent]: hold at ADEMI as published, maintain flight level 100, expect further clearance at zero zero two eight.
+14 NM FL100 in force: ADEMI
+11 NM FL100 ATC [descent]: cleared to leave the hold, continue via the arrival.
+11 NM FL100 in force: PADBA
+12 NM FL100 STATE IFR/DESCENT -> IFR/ARRIVAL
+12 NM FL100 ATC [profile]: descend flight level 60.
+12 NM FL100 in force: HEFME
+12 NM 9807 ft ATC [profile]: reduce speed, 250 knots or less.
+7 NM 7492 ft ATC [arrival]: confirm routing, you appear tracking heading 358, expected 99 to HEFME.
+6 NM 6914 ft STATE IFR/ARRIVAL -> IFR/APPROACH_DESCENT
+7 NM 6000 ft ATC [approach]: cleared RNAV approach runway 06.
+7 NM 6000 ft in force: LW007
+REPLAY: FAIL -- 1 criteria
+
+## ARR dik_edlw wind
+114 NM FL280 STATE (init) -> IFR/ENROUTE_CRUISE
+114 NM FL280 ATC [enroute]: advise when ready to descend.
+114 NM FL280 in force: ADUSU
+108 NM FL280 ATC [enroute]: contact Hannover on 120.860.
+108 NM FL280 ATC (reply): radar contact.
+108 NM FL280 in force: NIVNU
+104 NM FL280 ATC [enroute]: descend flight level 180, cleared via ADEMI Three Alpha arrival, expect RNAV approach runway 06.
+104 NM FL280 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+94 NM FL239 ATC [descent]: contact Langen on 118.750.
+94 NM FL239 ATC (reply): radar contact, descend flight level 180.
+83 NM FL197 in force: GEBSO
+69 NM FL180 in force: ERUKI
+65 NM FL180 in force: DEPOK
+59 NM FL180 ATC [profile]: descend flight level 100.
+57 NM FL174 in force: SOXOS
+48 NM FL129 in force: AFNAF
+45 NM FL116 in force: BAMSU
+39 NM FL100 ATC [profile]: descend flight level 60.
+39 NM 9807 ft ATC [profile]: reduce speed, 250 knots or less.
+39 NM 9807 ft ATC [vector]: turn left heading 027, reduce speed to 210 knots, vectoring for RNAV approach runway 06.
+39 NM 9807 ft in force: HDG 27
+39 NM 9807 ft STATE IFR/DESCENT -> IFR/ARRIVAL
+31 NM 6935 ft ATC [vector]: descend 5000 feet, QNH 1024.
+29 NM 5902 ft ATC [vector]: turn left heading 021 for the approach.
+29 NM 5902 ft in force: HDG 21
+26 NM 5000 ft ATC [vector]: turn left heading 018 for the approach.
+26 NM 5000 ft in force: HDG 18
+23 NM 5000 ft ATC [vector]: turn left heading 013 for the approach.
+23 NM 5000 ft in force: HDG 13
+20 NM 5000 ft ATC [vector]: 12 miles from KOLOT, descend 3000 feet until established, cleared RNAV approach runway 06.
+20 NM 5000 ft STATE IFR/ARRIVAL -> IFR/APPROACH_DESCENT
+18 NM 4026 ft ATC [vector]: reduce speed to 160 knots.
+12 NM 3000 ft ATC [vector]: cleared direct DOR, cleared RNAV approach runway 06.
+12 NM 3000 ft in force: -
+7 NM 3000 ft ATC [approach]: contact Tower on 134.180, report established.
+7 NM 3000 ft ATC (reply): runway 06, cleared to land, wind 350 degrees 10 knots, no ATC speed restrictions.
+7 NM 3000 ft STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+REPLAY: FAIL -- 2 criteria
+
+## ARR lfmn published
+124 NM FL270 STATE (init) -> IFR/ENROUTE_CRUISE
+124 NM FL270 in force: ABDIL
+117 NM FL270 ATC [enroute]: contact Marseille on 118.030.
+117 NM FL270 ATC (reply): radar contact.
+91 NM FL270 ATC [enroute]: advise when ready to descend.
+91 NM FL270 ATC [star-net]: descend via ABDIL Eight Romeo arrival to flight level 110, expect ILS Zulu approach runway 04L.
+91 NM FL270 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+87 NM FL210 STATE IFR/DESCENT -> IFR/ARRIVAL
+86 NM FL199 in force: GIROL
+83 NM FL184 ATC [arrival]: contact Marseille on 119.755.
+83 NM FL184 ATC (reply): radar contact, descend flight level 110.
+80 NM FL173 in force: AMFOU
+49 NM FL110 ATC [arrival]: contact Nice Approach on 120.160.
+49 NM FL110 ATC (reply): radar contact.
+49 NM FL110 in force: TIPIK
+35 NM FL110 in force: MUS
+33 NM FL110 ATC [approach]: cleared ILS Zulu approach runway 04L, QNH 1024.
+33 NM FL110 STATE IFR/ARRIVAL -> IFR/APPROACH_DESCENT
+32 NM FL110 ATC [vector]: position 37 miles from FI04L, turn left heading 090, reduce speed to 210 knots, vectoring for sequencing.
+32 NM FL110 in force: HDG 90
+32 NM FL110 ATC [vector]: turn right heading 182, reduce speed to 180 knots.
+32 NM FL110 in force: HDG 182
+32 NM FL110 ATC [vector]: 17 miles from FI04L, descend 4000 feet until established, cleared ILS Zulu approach runway 04L.
+34 NM 8393 ft ATC [vector]: turn left heading 072.
+34 NM 8393 ft in force: HDG 72
+32 NM 5786 ft in force: FI04L
+18 NM 4000 ft ATC [vector]: reduce speed to 160 knots.
+15 NM 4000 ft ATC [approach]: contact Tower on 118.700, report established.
+15 NM 4000 ft ATC (reply): runway 04L, cleared to land, wind 350 degrees 10 knots, no ATC speed restrictions.
+15 NM 4000 ft STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+14 NM 4000 ft STATE IFR/APPROACH_TOWER -> IFR/LANDING_CLEARED
+13 NM 4000 ft in force: -
+REPLAY: PASS
+
+## ARR lfmn ils
+124 NM FL270 STATE (init) -> IFR/ENROUTE_CRUISE
+124 NM FL270 in force: ABDIL
+117 NM FL270 ATC [enroute]: contact Marseille on 118.030.
+117 NM FL270 ATC (reply): radar contact.
+91 NM FL270 ATC [enroute]: advise when ready to descend.
+91 NM FL270 ATC [star-net]: descend via ABDIL Eight Romeo arrival to flight level 110, expect ILS Zulu approach runway 04L.
+91 NM FL270 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+87 NM FL210 STATE IFR/DESCENT -> IFR/ARRIVAL
+86 NM FL199 in force: GIROL
+83 NM FL184 ATC [arrival]: contact Marseille on 119.755.
+83 NM FL184 ATC (reply): radar contact, descend flight level 110.
+80 NM FL173 in force: AMFOU
+49 NM FL110 ATC [arrival]: contact Nice Approach on 120.160.
+49 NM FL110 ATC (reply): radar contact.
+49 NM FL110 in force: TIPIK
+35 NM FL110 in force: MUS
+33 NM FL110 ATC [approach]: cleared ILS Zulu approach runway 04L, QNH 1024.
+33 NM FL110 STATE IFR/ARRIVAL -> IFR/APPROACH_DESCENT
+32 NM FL110 ATC [vector]: position 37 miles from FI04L, turn left heading 090, reduce speed to 210 knots, vectoring for sequencing.
+32 NM FL110 in force: HDG 90
+32 NM FL110 ATC [vector]: turn right heading 182, reduce speed to 180 knots.
+32 NM FL110 in force: HDG 182
+32 NM FL110 ATC [vector]: 17 miles from FI04L, descend 4000 feet until established, cleared ILS Zulu approach runway 04L.
+34 NM 8393 ft ATC [vector]: turn left heading 072.
+34 NM 8393 ft in force: HDG 72
+32 NM 5786 ft in force: FI04L
+18 NM 4000 ft ATC [vector]: reduce speed to 160 knots.
+15 NM 4000 ft ATC [approach]: contact Tower on 118.700, report established.
+15 NM 4000 ft ATC (reply): runway 04L, cleared to land, wind 350 degrees 10 knots, no ATC speed restrictions.
+15 NM 4000 ft STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+14 NM 4000 ft STATE IFR/APPROACH_TOWER -> IFR/LANDING_CLEARED
+13 NM 4000 ft in force: -
+REPLAY: PASS
+
+## ARR lfmn vectors
+124 NM FL270 STATE (init) -> IFR/ENROUTE_CRUISE
+124 NM FL270 in force: ABDIL
+117 NM FL270 ATC [enroute]: contact Marseille on 118.030.
+117 NM FL270 ATC (reply): radar contact.
+100 NM FL270 ATC [enroute]: advise when ready to descend.
+93 NM FL270 ATC [enroute]: advise when ready to descend.
+91 NM FL270 ATC [enroute]: descend via ABDIL Eight Romeo arrival to flight level 110, expect ILS Zulu approach runway 04L.
+91 NM FL270 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+89 NM FL240 ATC [vector]: turn left heading 129, descend flight level 190, reduce speed to 210 knots, vectoring for ILS Zulu approach runway 04L.
+89 NM FL240 in force: HDG 129
+89 NM FL240 STATE IFR/DESCENT -> IFR/ARRIVAL
+88 NM FL232 ATC [vector]: descend 4000 feet, QNH 1024 until established.
+30 NM 4000 ft ATC [arrival]: contact Nice approach Approach on 120.160.
+30 NM 4000 ft ATC (reply): radar contact, identified, maintain flight level 80.
+30 NM 4000 ft STATE IFR/ARRIVAL -> IFR/APPROACH_CONTACT
+29 NM 4372 ft STATE IFR/APPROACH_CONTACT -> IFR/APPROACH_DESCENT
+29 NM 4744 ft ATC [approach]: cleared ILS Zulu approach runway 04L, QNH 1024.
+28 NM 5117 ft ATC [again]: radar contact, identified, maintain flight level 80.
+28 NM 5862 ft ATC [again]: radar contact, identified, maintain flight level 80.
+27 NM 6607 ft ATC [again]: radar contact, identified, maintain flight level 80.
+27 NM 8000 ft ATC [vector]: turn left heading 072.
+27 NM 8000 ft in force: HDG 72
+26 NM 8000 ft in force: FI04L
+26 NM 8000 ft ATC [vector]: turn left heading 027 for the localiser.
+26 NM 8000 ft in force: HDG 27
+26 NM 8000 ft ATC [vector]: turn left heading 012 for the localiser.
+26 NM 8000 ft in force: HDG 12
+26 NM 8000 ft ATC [vector]: confirm turn left heading 012.
+27 NM 8000 ft ATC [vector]: turn left heading 012 for the localiser.
+23 NM 8000 ft ATC [vector]: reduce speed to 160 knots.
+14 NM 8000 ft ATC [approach]: contact Tower on 118.700, report established.
+14 NM 8000 ft ATC (reply): runway 04L, cleared to land, wind 350 degrees 10 knots, no ATC speed restrictions.
+14 NM 8000 ft STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+REPLAY: FAIL -- 1 criteria
+
+## ARR lfmn hold
+124 NM FL270 STATE (init) -> IFR/ENROUTE_CRUISE
+124 NM FL270 in force: ABDIL
+117 NM FL270 ATC [enroute]: contact Marseille on 118.030.
+117 NM FL270 ATC (reply): radar contact.
+91 NM FL270 ATC [enroute]: advise when ready to descend.
+91 NM FL270 ATC [star-net]: descend via ABDIL Eight Romeo arrival to flight level 110, expect ILS Zulu approach runway 04L.
+91 NM FL270 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+87 NM FL210 STATE IFR/DESCENT -> IFR/ARRIVAL
+86 NM FL199 in force: GIROL
+83 NM FL184 ATC [arrival]: contact Marseille on 119.755.
+83 NM FL184 ATC (reply): radar contact, descend flight level 110.
+80 NM FL173 in force: AMFOU
+49 NM FL110 ATC [arrival]: contact Nice Approach on 120.160.
+49 NM FL110 ATC (reply): radar contact.
+49 NM FL110 in force: TIPIK
+38 NM FL110 ATC [arrival]: hold at MUS as published, maintain flight level 110, expect further clearance at zero zero two nine.
+38 NM FL110 in force: MUS
+30 NM FL110 ATC [arrival]: cleared to leave the hold, continue via the arrival.
+30 NM FL110 ATC [vector]: position 19 miles from FI04L, turn right heading 090, reduce speed to 210 knots, vectoring for sequencing.
+30 NM FL110 in force: HDG 90
+29 NM FL110 ATC [approach]: cleared ILS Zulu approach runway 04L, QNH 1024.
+29 NM FL110 STATE IFR/ARRIVAL -> IFR/APPROACH_DESCENT
+19 NM FL110 ATC [approach]: descend flight level 80.
+15 NM 8000 ft ATC [approach]: contact Tower on 118.700, report established.
+15 NM 8000 ft ATC (reply): runway 04L, cleared to land, wind 350 degrees 10 knots, no ATC speed restrictions.
+15 NM 8000 ft STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+14 NM 8000 ft STATE IFR/APPROACH_TOWER -> IFR/LANDING_CLEARED
+REPLAY: FAIL -- 1 criteria
+
+## ARR lfmn wind
+124 NM FL270 STATE (init) -> IFR/ENROUTE_CRUISE
+124 NM FL270 in force: ABDIL
+117 NM FL270 ATC [enroute]: contact Marseille on 118.030.
+117 NM FL270 ATC (reply): radar contact.
+100 NM FL270 ATC [enroute]: advise when ready to descend.
+93 NM FL270 ATC [enroute]: advise when ready to descend.
+91 NM FL270 ATC [enroute]: descend via ABDIL Eight Romeo arrival to flight level 110, expect ILS Zulu approach runway 04L.
+91 NM FL270 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+89 NM FL240 ATC [vector]: turn left heading 129, descend flight level 190, reduce speed to 210 knots, vectoring for ILS Zulu approach runway 04L.
+89 NM FL240 in force: HDG 129
+89 NM FL240 STATE IFR/DESCENT -> IFR/ARRIVAL
+88 NM FL231 ATC [vector]: descend 4000 feet, QNH 1024 until established.
+35 NM 4000 ft ATC [arrival]: contact Nice approach Approach on 120.160.
+35 NM 4000 ft ATC (reply): radar contact, identified, maintain flight level 80.
+35 NM 4000 ft STATE IFR/ARRIVAL -> IFR/APPROACH_CONTACT
+34 NM 4456 ft STATE IFR/APPROACH_CONTACT -> IFR/APPROACH_DESCENT
+33 NM 5368 ft ATC [again]: radar contact, identified, maintain flight level 80.
+33 NM 5368 ft ATC [approach]: cleared ILS Zulu approach runway 04L, QNH 1024.
+33 NM 6281 ft ATC [again]: radar contact, identified, maintain flight level 80.
+33 NM 7194 ft ATC [again]: radar contact, identified, maintain flight level 80.
+32 NM 8000 ft ATC [vector]: turn left heading 072.
+32 NM 8000 ft in force: HDG 72
+31 NM 8000 ft ATC [vector]: turn left heading 001 for the localiser.
+31 NM 8000 ft in force: HDG 1
+27 NM 8000 ft ATC [vector]: continue heading 357 for the localiser.
+27 NM 8000 ft in force: HDG 357
+24 NM 8000 ft ATC [vector]: reduce speed to 160 knots.
+17 NM 8000 ft ATC [vector]: cleared direct MUS, cleared ILS Zulu approach runway 04L.
+17 NM 8000 ft in force: -
+14 NM 8000 ft ATC [approach]: contact Tower on 118.700, report established.
+14 NM 8000 ft ATC (reply): runway 04L, cleared to land, wind 350 degrees 10 knots, no ATC speed restrictions.
+14 NM 8000 ft STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+13 NM 8000 ft STATE IFR/APPROACH_TOWER -> IFR/LANDING_CLEARED
+REPLAY: PASS
+
+## ARR lowi published
+94 NM FL240 STATE (init) -> IFR/ENROUTE_CRUISE
+94 NM FL240 in force: NANIT
+86 NM FL240 ATC [enroute]: contact Salzburg Approach on 118.100.
+86 NM FL240 ATC (reply): radar contact.
+78 NM FL240 ATC [enroute]: contact Vienna on 118.525.
+78 NM FL240 ATC (reply): radar contact.
+70 NM FL240 ATC [enroute]: contact Munich on 118.235.
+70 NM FL240 ATC (reply): radar contact.
+50 NM FL240 ATC [star-net]: descend via NANIT Two Alpha arrival to flight level 190, expect RNAV Zulu approach runway 08.
+50 NM FL240 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+46 NM FL224 ATC [descent]: contact Vienna on 118.525.
+46 NM FL224 ATC (reply): radar contact, descend flight level 190.
+42 NM FL209 ATC [profile]: expedite descent to flight level 130.
+42 NM FL209 ATC [descent]: direct ELMEM.
+42 NM FL209 in force: ELMEM
+38 NM FL193 STATE IFR/DESCENT -> IFR/ARRIVAL
+31 NM FL162 ATC [arrival]: contact Innsbruck Radar on 128.975.
+31 NM FL162 ATC (reply): radar contact, descend flight level 130.
+26 NM FL130 ATC [approach]: cleared RNAV Zulu approach runway 08, QNH 1024.
+26 NM FL130 STATE IFR/ARRIVAL -> IFR/APPROACH_DESCENT
+30 NM FL130 in force: WI749
+26 NM FL130 in force: WI751
+15 NM FL130 ATC [profile]: reduce speed, 175 knots or less.
+15 NM FL130 ATC [approach]: descend 9500 feet, QNH 1024.
+12 NM FL120 in force: WI753
+6 NM 4277 ft ATC [profile]: reduce speed, 165 knots or less.
+4 NM 3641 ft in force: WI754
+4 NM 3641 ft ATC [approach]: contact Innsbruck Tower on 120.100, report established.
+4 NM 3641 ft ATC (reply): runway 08, cleared to land, wind 350 degrees 10 knots.
+4 NM 3641 ft STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+3 NM 3323 ft STATE IFR/APPROACH_TOWER -> IFR/LANDING_CLEARED
+3 NM 3323 ft in force: -
+REPLAY: PASS
+
+## ARR lowi ils
+94 NM FL240 STATE (init) -> IFR/ENROUTE_CRUISE
+94 NM FL240 in force: NANIT
+86 NM FL240 ATC [enroute]: contact Salzburg Approach on 118.100.
+86 NM FL240 ATC (reply): radar contact.
+78 NM FL240 ATC [enroute]: contact Vienna on 118.525.
+78 NM FL240 ATC (reply): radar contact.
+70 NM FL240 ATC [enroute]: contact Munich on 118.235.
+70 NM FL240 ATC (reply): radar contact.
+50 NM FL240 ATC [star-net]: descend via NANIT Two Alpha arrival to flight level 190, expect RNAV Zulu approach runway 08.
+50 NM FL240 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+46 NM FL224 ATC [descent]: contact Vienna on 118.525.
+46 NM FL224 ATC (reply): radar contact, descend flight level 190.
+42 NM FL209 ATC [profile]: expedite descent to flight level 130.
+42 NM FL209 ATC [descent]: direct ELMEM.
+42 NM FL209 in force: ELMEM
+38 NM FL193 STATE IFR/DESCENT -> IFR/ARRIVAL
+31 NM FL162 ATC [arrival]: contact Innsbruck Radar on 128.975.
+31 NM FL162 ATC (reply): radar contact, descend flight level 130.
+26 NM FL130 ATC [approach]: cleared RNAV Zulu approach runway 08, QNH 1024.
+26 NM FL130 STATE IFR/ARRIVAL -> IFR/APPROACH_DESCENT
+30 NM FL130 in force: WI749
+26 NM FL130 in force: WI751
+15 NM FL130 ATC [profile]: reduce speed, 175 knots or less.
+15 NM FL130 ATC [approach]: descend 9500 feet, QNH 1024.
+12 NM FL120 in force: WI753
+6 NM 4277 ft ATC [profile]: reduce speed, 165 knots or less.
+4 NM 3641 ft in force: WI754
+4 NM 3641 ft ATC [approach]: contact Innsbruck Tower on 120.100, report established.
+4 NM 3641 ft ATC (reply): runway 08, cleared to land, wind 350 degrees 10 knots.
+4 NM 3641 ft STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+3 NM 3323 ft STATE IFR/APPROACH_TOWER -> IFR/LANDING_CLEARED
+3 NM 3323 ft in force: -
+REPLAY: PASS
+
+## ARR lowi vectors
+94 NM FL240 STATE (init) -> IFR/ENROUTE_CRUISE
+94 NM FL240 in force: NANIT
+86 NM FL240 ATC [enroute]: contact Salzburg Approach on 118.100.
+86 NM FL240 ATC (reply): radar contact.
+78 NM FL240 ATC [enroute]: contact Vienna on 118.525.
+78 NM FL240 ATC (reply): radar contact.
+70 NM FL240 ATC [enroute]: contact Munich on 118.235.
+70 NM FL240 ATC (reply): radar contact.
+50 NM FL240 ATC [star-net]: descend via NANIT Two Alpha arrival to flight level 190, expect RNAV Zulu approach runway 08.
+50 NM FL240 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+46 NM FL224 ATC [descent]: contact Vienna on 118.525.
+46 NM FL224 ATC (reply): radar contact, descend flight level 190.
+42 NM FL209 ATC [profile]: expedite descent to flight level 130.
+42 NM FL209 ATC [descent]: direct ELMEM.
+42 NM FL209 in force: ELMEM
+38 NM FL193 STATE IFR/DESCENT -> IFR/ARRIVAL
+31 NM FL162 ATC [arrival]: contact Innsbruck Radar on 128.975.
+31 NM FL162 ATC (reply): radar contact, descend flight level 130.
+26 NM FL130 ATC [approach]: cleared RNAV Zulu approach runway 08, QNH 1024.
+26 NM FL130 STATE IFR/ARRIVAL -> IFR/APPROACH_DESCENT
+30 NM FL130 in force: WI749
+26 NM FL130 in force: WI751
+15 NM FL130 ATC [approach]: descend 9500 feet, QNH 1024.
+12 NM FL120 in force: WI753
+4 NM 3641 ft in force: WI754
+4 NM 3641 ft ATC [approach]: contact Innsbruck Tower on 120.100, report established.
+4 NM 3641 ft ATC (reply): runway 08, cleared to land, wind 350 degrees 10 knots.
+4 NM 3641 ft STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+3 NM 3323 ft STATE IFR/APPROACH_TOWER -> IFR/LANDING_CLEARED
+3 NM 3323 ft in force: -
+REPLAY: PASS
+
+## ARR lowi hold
+94 NM FL240 STATE (init) -> IFR/ENROUTE_CRUISE
+94 NM FL240 in force: NANIT
+86 NM FL240 ATC [enroute]: contact Salzburg Approach on 118.100.
+86 NM FL240 ATC (reply): radar contact.
+78 NM FL240 ATC [enroute]: contact Vienna on 118.525.
+78 NM FL240 ATC (reply): radar contact.
+70 NM FL240 ATC [enroute]: contact Munich on 118.235.
+70 NM FL240 ATC (reply): radar contact.
+50 NM FL240 ATC [star-net]: descend via NANIT Two Alpha arrival to flight level 190, expect RNAV Zulu approach runway 08.
+50 NM FL240 ATC [descent]: hold at NANIT as published, maintain flight level 190, expect further clearance at zero zero one four.
+50 NM FL240 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+48 NM FL232 ATC [descent]: contact Vienna on 118.525.
+48 NM FL232 ATC (reply): radar contact, descend flight level 190.
+43 NM FL190 ATC [descent]: cleared to leave the hold, continue via the arrival.
+39 NM FL190 ATC [profile]: expedite descent to flight level 130.
+39 NM FL190 ATC [descent]: direct ELMEM.
+39 NM FL190 in force: ELMEM
+35 NM FL174 STATE IFR/DESCENT -> IFR/ARRIVAL
+32 NM FL159 ATC [arrival]: contact Innsbruck Radar on 128.975.
+32 NM FL159 ATC (reply): radar contact, descend flight level 130.
+27 NM FL130 STATE IFR/ARRIVAL -> IFR/APPROACH_DESCENT
+31 NM FL130 in force: WI749
+27 NM FL130 in force: WI751
+23 NM FL130 ATC [approach]: cleared RNAV Zulu approach runway 08, QNH 1024.
+19 NM FL130 ATC [approach]: descend 9500 feet, QNH 1024.
+15 NM FL114 ATC [profile]: reduce speed, 175 knots or less.
+12 NM FL101 in force: WI753
+6 NM 4277 ft ATC [profile]: reduce speed, 165 knots or less.
+4 NM 3641 ft in force: WI754
+4 NM 3641 ft ATC [approach]: contact Innsbruck Tower on 120.100, report established.
+4 NM 3641 ft ATC (reply): runway 08, cleared to land, wind 350 degrees 10 knots.
+4 NM 3641 ft STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+3 NM 3323 ft STATE IFR/APPROACH_TOWER -> IFR/LANDING_CLEARED
+3 NM 3323 ft in force: -
+REPLAY: PASS
+
+## ARR lowi wind
+94 NM FL240 STATE (init) -> IFR/ENROUTE_CRUISE
+94 NM FL240 in force: NANIT
+86 NM FL240 ATC [enroute]: contact Salzburg Approach on 118.100.
+86 NM FL240 ATC (reply): radar contact.
+78 NM FL240 ATC [enroute]: contact Vienna on 118.525.
+78 NM FL240 ATC (reply): radar contact.
+70 NM FL240 ATC [enroute]: contact Munich on 118.235.
+70 NM FL240 ATC (reply): radar contact.
+50 NM FL240 ATC [star-net]: descend via NANIT Two Alpha arrival to flight level 190, expect RNAV Zulu approach runway 08.
+50 NM FL240 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+46 NM FL224 ATC [descent]: contact Vienna on 118.525.
+46 NM FL224 ATC (reply): radar contact, descend flight level 190.
+42 NM FL209 ATC [profile]: expedite descent to flight level 130.
+42 NM FL209 ATC [descent]: direct ELMEM.
+42 NM FL209 in force: ELMEM
+38 NM FL193 STATE IFR/DESCENT -> IFR/ARRIVAL
+31 NM FL162 ATC [arrival]: contact Innsbruck Radar on 128.975.
+31 NM FL162 ATC (reply): radar contact, descend flight level 130.
+26 NM FL130 ATC [approach]: cleared RNAV Zulu approach runway 08, QNH 1024.
+26 NM FL130 STATE IFR/ARRIVAL -> IFR/APPROACH_DESCENT
+30 NM FL130 in force: WI749
+26 NM FL130 in force: WI751
+15 NM FL130 ATC [approach]: descend 9500 feet, QNH 1024.
+12 NM FL120 in force: WI753
+4 NM 3641 ft in force: WI754
+4 NM 3641 ft ATC [approach]: contact Innsbruck Tower on 120.100, report established.
+4 NM 3641 ft ATC (reply): runway 08, cleared to land, wind 350 degrees 10 knots.
+4 NM 3641 ft STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+3 NM 3323 ft STATE IFR/APPROACH_TOWER -> IFR/LANDING_CLEARED
+3 NM 3323 ft in force: -
+REPLAY: PASS
+
+## ARR lowi_join published
+41 NM FL155 STATE (init) -> IFR/ENROUTE_CRUISE
+41 NM FL155 ATC [enroute]: confirm route, you appear tracking heading 102, expected 76 to OSPEN.
+41 NM FL155 ATC [star-net]: descend flight level 110, cleared via NANIT Two Alpha arrival, expect RNAV Zulu approach runway 08.
+41 NM FL155 in force: OSPEN
+41 NM FL155 STATE IFR/ENROUTE_CRUISE -> IFR/ARRIVAL
+69 NM FL110 ATC [arrival]: contact Munich Control on 118.235.
+69 NM FL110 ATC (reply): radar contact.
+77 NM FL110 ATC [arrival]: contact Salzburg Approach on 118.100.
+77 NM FL110 ATC (reply): radar contact.
+93 NM FL110 in force: NANIT
+42 NM FL110 ATC [arrival]: direct ELMEM.
+42 NM FL110 in force: ELMEM
+30 NM FL110 ATC [arrival]: contact Innsbruck Radar on 128.975.
+30 NM FL110 ATC (reply): radar contact.
+27 NM FL110 STATE IFR/ARRIVAL -> IFR/APPROACH_DESCENT
+31 NM FL110 in force: WI749
+27 NM FL110 in force: WI751
+27 NM FL110 ATC [approach]: cleared RNAV Zulu approach runway 08, QNH 1024.
+19 NM FL110 ATC [approach]: descend 9500 feet, QNH 1024.
+15 NM 9500 ft ATC [profile]: reduce speed, 175 knots or less.
+12 NM 9500 ft in force: WI753
+6 NM 4277 ft ATC [profile]: reduce speed, 165 knots or less.
+4 NM 3641 ft in force: WI754
+4 NM 3641 ft ATC [approach]: contact Innsbruck Tower on 120.100, report established.
+4 NM 3641 ft ATC (reply): runway 08, cleared to land, wind 350 degrees 10 knots.
+4 NM 3641 ft STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+3 NM 3323 ft STATE IFR/APPROACH_TOWER -> IFR/LANDING_CLEARED
+3 NM 3323 ft in force: -
+REPLAY: PASS
+
+## ARR lowi_join ils
+41 NM FL155 STATE (init) -> IFR/ENROUTE_CRUISE
+41 NM FL155 ATC [enroute]: confirm route, you appear tracking heading 102, expected 76 to OSPEN.
+41 NM FL155 ATC [star-net]: descend flight level 110, cleared via NANIT Two Alpha arrival, expect RNAV Zulu approach runway 08.
+41 NM FL155 in force: OSPEN
+41 NM FL155 STATE IFR/ENROUTE_CRUISE -> IFR/ARRIVAL
+69 NM FL110 ATC [arrival]: contact Munich Control on 118.235.
+69 NM FL110 ATC (reply): radar contact.
+77 NM FL110 ATC [arrival]: contact Salzburg Approach on 118.100.
+77 NM FL110 ATC (reply): radar contact.
+93 NM FL110 in force: NANIT
+42 NM FL110 ATC [arrival]: direct ELMEM.
+42 NM FL110 in force: ELMEM
+30 NM FL110 ATC [arrival]: contact Innsbruck Radar on 128.975.
+30 NM FL110 ATC (reply): radar contact.
+27 NM FL110 STATE IFR/ARRIVAL -> IFR/APPROACH_DESCENT
+31 NM FL110 in force: WI749
+27 NM FL110 in force: WI751
+27 NM FL110 ATC [approach]: cleared RNAV Zulu approach runway 08, QNH 1024.
+19 NM FL110 ATC [approach]: descend 9500 feet, QNH 1024.
+15 NM 9500 ft ATC [profile]: reduce speed, 175 knots or less.
+12 NM 9500 ft in force: WI753
+6 NM 4277 ft ATC [profile]: reduce speed, 165 knots or less.
+4 NM 3641 ft in force: WI754
+4 NM 3641 ft ATC [approach]: contact Innsbruck Tower on 120.100, report established.
+4 NM 3641 ft ATC (reply): runway 08, cleared to land, wind 350 degrees 10 knots.
+4 NM 3641 ft STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+3 NM 3323 ft STATE IFR/APPROACH_TOWER -> IFR/LANDING_CLEARED
+3 NM 3323 ft in force: -
+REPLAY: PASS
+
+## ARR lowi_join vectors
+41 NM FL155 STATE (init) -> IFR/ENROUTE_CRUISE
+41 NM FL155 ATC [enroute]: confirm route, you appear tracking heading 102, expected 76 to OSPEN.
+41 NM FL155 ATC [star-net]: descend flight level 110, cleared via NANIT Two Alpha arrival, expect RNAV Zulu approach runway 08.
+41 NM FL155 in force: OSPEN
+41 NM FL155 STATE IFR/ENROUTE_CRUISE -> IFR/ARRIVAL
+69 NM FL110 ATC [arrival]: contact Munich Control on 118.235.
+69 NM FL110 ATC (reply): radar contact.
+77 NM FL110 ATC [arrival]: contact Salzburg Approach on 118.100.
+77 NM FL110 ATC (reply): radar contact.
+93 NM FL110 in force: NANIT
+42 NM FL110 ATC [arrival]: direct ELMEM.
+42 NM FL110 in force: ELMEM
+30 NM FL110 ATC [arrival]: contact Innsbruck Radar on 128.975.
+30 NM FL110 ATC (reply): radar contact.
+27 NM FL110 STATE IFR/ARRIVAL -> IFR/APPROACH_DESCENT
+31 NM FL110 in force: WI749
+27 NM FL110 in force: WI751
+27 NM FL110 ATC [approach]: cleared RNAV Zulu approach runway 08, QNH 1024.
+19 NM FL110 ATC [approach]: descend 9500 feet, QNH 1024.
+12 NM 9500 ft in force: WI753
+4 NM 3641 ft in force: WI754
+4 NM 3641 ft ATC [approach]: contact Innsbruck Tower on 120.100, report established.
+4 NM 3641 ft ATC (reply): runway 08, cleared to land, wind 350 degrees 10 knots.
+4 NM 3641 ft STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+3 NM 3323 ft STATE IFR/APPROACH_TOWER -> IFR/LANDING_CLEARED
+3 NM 3323 ft in force: -
+REPLAY: PASS
+
+## ARR lowi_join hold
+41 NM FL155 STATE (init) -> IFR/ENROUTE_CRUISE
+41 NM FL155 ATC [enroute]: confirm route, you appear tracking heading 102, expected 76 to OSPEN.
+41 NM FL155 ATC [star-net]: descend flight level 110, cleared via NANIT Two Alpha arrival, expect RNAV Zulu approach runway 08.
+41 NM FL155 in force: OSPEN
+41 NM FL155 STATE IFR/ENROUTE_CRUISE -> IFR/ARRIVAL
+69 NM FL110 ATC [arrival]: contact Munich Control on 118.235.
+69 NM FL110 ATC (reply): radar contact.
+77 NM FL110 ATC [arrival]: contact Salzburg Approach on 118.100.
+77 NM FL110 ATC (reply): radar contact.
+93 NM FL110 in force: NANIT
+57 NM FL110 ATC [arrival]: hold at NANIT as published, maintain flight level 110, expect further clearance at zero zero two five.
+43 NM FL110 ATC [arrival]: cleared to leave the hold, continue via the arrival.
+39 NM FL110 ATC [arrival]: direct ELMEM.
+39 NM FL110 in force: ELMEM
+31 NM FL110 ATC [arrival]: contact Innsbruck Radar on 128.975.
+31 NM FL110 ATC (reply): radar contact.
+26 NM FL110 ATC [approach]: cleared RNAV Zulu approach runway 08, QNH 1024.
+26 NM FL110 STATE IFR/ARRIVAL -> IFR/APPROACH_DESCENT
+30 NM FL110 ATC [approach]: turn right heading 311, vectors for the approach.
+31 NM FL110 in force: HDG 311
+31 NM FL110 ATC [approach]: confirm turning right heading 311.
+33 NM FL110 ATC [approach]: disregard vectors, cleared RNAV Zulu approach runway 08, fly the published procedure.
+29 NM FL110 in force: WI751
+17 NM FL110 ATC [approach]: descend 9500 feet, QNH 1024.
+13 NM 9500 ft ATC [profile]: reduce speed, 175 knots or less.
+13 NM 9500 ft in force: WI752
+11 NM 9500 ft in force: WI753
+6 NM 4175 ft ATC [profile]: reduce speed, 165 knots or less.
+5 NM 3857 ft in force: WI754
+4 NM 3539 ft in force: -
+4 NM 3539 ft ATC [approach]: contact Innsbruck Tower on 120.100, report established.
+4 NM 3539 ft ATC (reply): runway 08, cleared to land, wind 350 degrees 10 knots.
+4 NM 3539 ft STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+3 NM 3221 ft STATE IFR/APPROACH_TOWER -> IFR/LANDING_CLEARED
+REPLAY: FAIL -- 1 criteria
+
+## ARR lowi_join wind
+41 NM FL155 STATE (init) -> IFR/ENROUTE_CRUISE
+41 NM FL155 ATC [enroute]: confirm route, you appear tracking heading 102, expected 76 to OSPEN.
+41 NM FL155 ATC [star-net]: descend flight level 110, cleared via NANIT Two Alpha arrival, expect RNAV Zulu approach runway 08.
+41 NM FL155 in force: OSPEN
+41 NM FL155 STATE IFR/ENROUTE_CRUISE -> IFR/ARRIVAL
+69 NM FL110 ATC [arrival]: contact Munich Control on 118.235.
+69 NM FL110 ATC (reply): radar contact.
+77 NM FL110 ATC [arrival]: contact Salzburg Approach on 118.100.
+77 NM FL110 ATC (reply): radar contact.
+93 NM FL110 in force: NANIT
+42 NM FL110 ATC [arrival]: direct ELMEM.
+42 NM FL110 in force: ELMEM
+30 NM FL110 ATC [arrival]: contact Innsbruck Radar on 128.975.
+30 NM FL110 ATC (reply): radar contact.
+27 NM FL110 STATE IFR/ARRIVAL -> IFR/APPROACH_DESCENT
+31 NM FL110 in force: WI749
+27 NM FL110 in force: WI751
+27 NM FL110 ATC [approach]: cleared RNAV Zulu approach runway 08, QNH 1024.
+19 NM FL110 ATC [approach]: descend 9500 feet, QNH 1024.
+12 NM 9500 ft in force: WI753
+4 NM 3641 ft in force: WI754
+4 NM 3641 ft ATC [approach]: contact Innsbruck Tower on 120.100, report established.
+4 NM 3641 ft ATC (reply): runway 08, cleared to land, wind 350 degrees 10 knots.
+4 NM 3641 ft STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+3 NM 3323 ft STATE IFR/APPROACH_TOWER -> IFR/LANDING_CLEARED
+3 NM 3323 ft in force: -
+REPLAY: PASS
+
+## ARR lszs published
+63 NM FL160 STATE (init) -> IFR/ENROUTE_CRUISE
+63 NM FL160 in force: KELIP
+53 NM FL160 in force: SOPER
+45 NM FL160 in force: PELAD
+21 NM FL160 ATC [enroute]: advise when ready to descend.
+17 NM FL160 ATC [star-net]: direct PELAD, expect RNAV approach runway 03.
+17 NM FL160 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+9 NM FL160 ATC [profile]: descend 13000 feet, QNH 1024.
+9 NM FL160 in force: ZS700
+9 NM FL160 STATE IFR/DESCENT -> IFR/APPROACH_DESCENT
+9 NM FL143 ATC [approach]: cleared RNAV approach runway 03, QNH 1024.
+10 NM FL137 in force: ZS716
+13 NM FL130 ATC [profile]: reduce speed, 160 knots or less.
+15 NM FL130 in force: ZS701
+17 NM FL130 in force: ZS702
+14 NM FL130 in force: ZS705
+14 NM FL130 ATC [approach]: contact Samedan Information on 135.325, report runway in sight.
+14 NM FL130 ATC (reply): (silent)
+14 NM FL130 STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+REPLAY: PASS
+
+## ARR lszs ils
+63 NM FL160 STATE (init) -> IFR/ENROUTE_CRUISE
+63 NM FL160 in force: KELIP
+53 NM FL160 in force: SOPER
+45 NM FL160 in force: PELAD
+21 NM FL160 ATC [enroute]: advise when ready to descend.
+17 NM FL160 ATC [star-net]: direct PELAD, expect RNAV approach runway 03.
+17 NM FL160 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+9 NM FL160 ATC [profile]: descend 13000 feet, QNH 1024.
+9 NM FL160 in force: ZS700
+9 NM FL160 STATE IFR/DESCENT -> IFR/APPROACH_DESCENT
+9 NM FL143 ATC [approach]: cleared RNAV approach runway 03, QNH 1024.
+10 NM FL137 in force: ZS716
+13 NM FL130 ATC [profile]: reduce speed, 160 knots or less.
+15 NM FL130 in force: ZS701
+17 NM FL130 in force: ZS702
+14 NM FL130 in force: ZS705
+14 NM FL130 ATC [approach]: contact Samedan Information on 135.325, report runway in sight.
+14 NM FL130 ATC (reply): (silent)
+14 NM FL130 STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+REPLAY: PASS
+
+## ARR lszs vectors
+63 NM FL160 STATE (init) -> IFR/ENROUTE_CRUISE
+63 NM FL160 in force: KELIP
+53 NM FL160 in force: SOPER
+45 NM FL160 in force: PELAD
+25 NM FL160 ATC [enroute]: advise when ready to descend.
+17 NM FL160 ATC [star-net]: direct PELAD, expect RNAV approach runway 03.
+17 NM FL160 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+9 NM FL160 in force: ZS700
+9 NM FL160 STATE IFR/DESCENT -> IFR/APPROACH_DESCENT
+12 NM FL160 in force: ZS716
+15 NM FL160 ATC [approach]: cleared RNAV approach runway 03, descend 13000 feet, QNH 1024.
+15 NM FL157 in force: ZS701
+17 NM FL137 in force: ZS702
+14 NM FL130 in force: ZS705
+14 NM FL130 ATC [approach]: contact Samedan Information on 135.325, report runway in sight.
+14 NM FL130 ATC (reply): (silent)
+14 NM FL130 STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+REPLAY: PASS
+
+## ARR lszs hold
+63 NM FL160 STATE (init) -> IFR/ENROUTE_CRUISE
+63 NM FL160 in force: KELIP
+53 NM FL160 in force: SOPER
+45 NM FL160 in force: PELAD
+21 NM FL160 ATC [enroute]: advise when ready to descend.
+17 NM FL160 ATC [star-net]: direct PELAD, expect RNAV approach runway 03.
+17 NM FL160 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+9 NM FL160 ATC [profile]: descend 13000 feet, QNH 1024.
+9 NM FL160 in force: ZS700
+9 NM FL160 STATE IFR/DESCENT -> IFR/APPROACH_DESCENT
+9 NM FL143 ATC [approach]: cleared RNAV approach runway 03, QNH 1024.
+10 NM FL137 in force: ZS716
+13 NM FL130 ATC [profile]: reduce speed, 160 knots or less.
+15 NM FL130 in force: ZS701
+17 NM FL130 in force: ZS702
+14 NM FL130 in force: ZS705
+14 NM FL130 ATC [approach]: contact Samedan Information on 135.325, report runway in sight.
+14 NM FL130 ATC (reply): (silent)
+14 NM FL130 STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+REPLAY: PASS
+
+## ARR lszs wind
+63 NM FL160 STATE (init) -> IFR/ENROUTE_CRUISE
+63 NM FL160 in force: KELIP
+53 NM FL160 in force: SOPER
+45 NM FL160 in force: PELAD
+25 NM FL160 ATC [enroute]: advise when ready to descend.
+17 NM FL160 ATC [star-net]: direct PELAD, expect RNAV approach runway 03.
+17 NM FL160 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+9 NM FL160 in force: ZS700
+9 NM FL160 STATE IFR/DESCENT -> IFR/APPROACH_DESCENT
+12 NM FL160 in force: ZS716
+15 NM FL160 ATC [approach]: cleared RNAV approach runway 03, descend 13000 feet, QNH 1024.
+15 NM FL157 in force: ZS701
+17 NM FL137 in force: ZS702
+14 NM FL130 in force: ZS705
+14 NM FL130 ATC [approach]: contact Samedan Information on 135.325, report runway in sight.
+14 NM FL130 ATC (reply): (silent)
+14 NM FL130 STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+REPLAY: PASS
+
+## ARR lszs21 published
+63 NM FL160 STATE (init) -> IFR/ENROUTE_CRUISE
+63 NM FL160 in force: KELIP
+53 NM FL160 in force: SOPER
+45 NM FL160 in force: PELAD
+17 NM FL160 ATC [star-net]: direct RONAG, expect RNAV approach runway 21.
+17 NM FL160 in force: RONAG
+17 NM FL160 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+12 NM FL160 ATC [profile]: descend 14000 feet, QNH 1024.
+19 NM FL140 ATC [approach]: cleared RNAV approach runway 21, QNH 1024.
+19 NM FL140 STATE IFR/DESCENT -> IFR/APPROACH_DESCENT
+20 NM FL140 in force: ZS710
+19 NM FL140 ATC [profile]: reduce speed, 160 knots or less.
+15 NM FL140 in force: ZS712
+15 NM FL140 ATC [approach]: contact Samedan Information on 135.325, report runway in sight.
+15 NM FL140 ATC (reply): (silent)
+15 NM FL140 STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+2 NM FL140 in force: -
+REPLAY: PASS
+
+## ARR lszs21 ils
+63 NM FL160 STATE (init) -> IFR/ENROUTE_CRUISE
+63 NM FL160 in force: KELIP
+53 NM FL160 in force: SOPER
+45 NM FL160 in force: PELAD
+17 NM FL160 ATC [star-net]: direct RONAG, expect RNAV approach runway 21.
+17 NM FL160 in force: RONAG
+17 NM FL160 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+12 NM FL160 ATC [profile]: descend 14000 feet, QNH 1024.
+19 NM FL140 ATC [approach]: cleared RNAV approach runway 21, QNH 1024.
+19 NM FL140 STATE IFR/DESCENT -> IFR/APPROACH_DESCENT
+20 NM FL140 in force: ZS710
+19 NM FL140 ATC [profile]: reduce speed, 160 knots or less.
+15 NM FL140 in force: ZS712
+15 NM FL140 ATC [approach]: contact Samedan Information on 135.325, report runway in sight.
+15 NM FL140 ATC (reply): (silent)
+15 NM FL140 STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+2 NM FL140 in force: -
+REPLAY: PASS
+
+## ARR lszs21 vectors
+63 NM FL160 STATE (init) -> IFR/ENROUTE_CRUISE
+63 NM FL160 in force: KELIP
+53 NM FL160 in force: SOPER
+45 NM FL160 in force: PELAD
+17 NM FL160 ATC [star-net]: direct RONAG, expect RNAV approach runway 21.
+17 NM FL160 in force: RONAG
+17 NM FL160 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+14 NM FL160 ATC [vector]: turn left heading 062, reduce speed to 210 knots, vectoring for RNAV approach runway 21.
+14 NM FL160 in force: HDG 62
+14 NM FL160 STATE IFR/DESCENT -> IFR/ARRIVAL
+23 NM FL160 ATC [vector]: turn right heading 172, reduce speed to 180 knots.
+23 NM FL160 in force: HDG 172
+25 NM FL160 ATC [vector]: reduce speed to 160 knots.
+24 NM FL160 ATC [vector]: turn right heading 203, 8 miles from ZS710, descend 13000 feet, QNH 1024 until established, cleared RNAV approach runway 21.
+24 NM FL160 in force: HDG 203
+24 NM FL160 STATE IFR/ARRIVAL -> IFR/APPROACH_DESCENT
+19 NM FL135 in force: ZS710
+17 NM FL130 ATC [approach]: contact Samedan Information on 135.325, report runway in sight, no ATC speed restrictions.
+17 NM FL130 ATC (reply): (silent)
+17 NM FL130 STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+15 NM FL108 in force: -
+REPLAY: PASS
+
+## ARR lszs21 hold
+63 NM FL160 STATE (init) -> IFR/ENROUTE_CRUISE
+63 NM FL160 in force: KELIP
+53 NM FL160 in force: SOPER
+45 NM FL160 in force: PELAD
+17 NM FL160 ATC [star-net]: direct RONAG, expect RNAV approach runway 21.
+17 NM FL160 in force: RONAG
+17 NM FL160 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+12 NM FL160 ATC [profile]: descend 14000 feet, QNH 1024.
+19 NM FL140 ATC [approach]: cleared RNAV approach runway 21, QNH 1024.
+19 NM FL140 STATE IFR/DESCENT -> IFR/APPROACH_DESCENT
+20 NM FL140 in force: ZS710
+19 NM FL140 ATC [profile]: reduce speed, 160 knots or less.
+15 NM FL140 in force: ZS712
+15 NM FL140 ATC [approach]: contact Samedan Information on 135.325, report runway in sight.
+15 NM FL140 ATC (reply): (silent)
+15 NM FL140 STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+2 NM FL140 in force: -
+REPLAY: PASS
+
+## ARR lszs21 wind
+63 NM FL160 STATE (init) -> IFR/ENROUTE_CRUISE
+63 NM FL160 in force: KELIP
+53 NM FL160 in force: SOPER
+45 NM FL160 in force: PELAD
+17 NM FL160 ATC [star-net]: direct RONAG, expect RNAV approach runway 21.
+17 NM FL160 in force: RONAG
+17 NM FL160 STATE IFR/ENROUTE_CRUISE -> IFR/DESCENT
+14 NM FL160 ATC [vector]: turn left heading 062, reduce speed to 210 knots, vectoring for RNAV approach runway 21.
+14 NM FL160 in force: HDG 62
+14 NM FL160 STATE IFR/DESCENT -> IFR/ARRIVAL
+11 NM FL160 ATC [vector]: turn left heading 040.
+11 NM FL160 in force: HDG 40
+26 NM FL160 ATC [vector]: turn right heading 150, reduce speed to 180 knots.
+26 NM FL160 in force: HDG 150
+27 NM FL160 ATC [vector]: reduce speed to 160 knots.
+27 NM FL160 ATC [vector]: turn right heading 203, 11 miles from ZS710, descend 13000 feet, QNH 1024 until established, cleared RNAV approach runway 21.
+27 NM FL160 in force: HDG 203
+27 NM FL160 STATE IFR/ARRIVAL -> IFR/APPROACH_DESCENT
+26 NM FL144 in force: ZS710
+18 NM FL130 ATC [approach]: contact Samedan Information on 135.325, report runway in sight, no ATC speed restrictions.
+18 NM FL130 ATC (reply): (silent)
+18 NM FL130 STATE IFR/APPROACH_DESCENT -> IFR/APPROACH_TOWER
+16 NM FL130 in force: -
+REPLAY: PASS

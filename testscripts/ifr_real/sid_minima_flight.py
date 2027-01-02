@@ -172,7 +172,7 @@ def fly(icao, lat, lon, elev, runway, first_fix, cruise, com, fpm, kt, dest, rou
                         continue  # the answer to a call is not tagged
                     spoken.append(f"{ident:6} {alt:6.0f} ft  {l}")
                     lv = level_in(l)
-                    if first_fix in HELD and lv > HELD[first_fix][0]:
+                    if icao == "LFLP" and first_fix in HELD and lv > HELD[first_fix][0]:
                         early += [nm((lat, lon), here)[0]] * (
                             nm((lat, lon), here)[0] < HELD[first_fix][1] - 0.3)
                     if lv > cleared:
@@ -193,7 +193,7 @@ def fly(icao, lat, lon, elev, runway, first_fix, cruise, com, fpm, kt, dest, rou
              and not x.startswith(first_fix)]
     print(f"  {'FAIL' if wrong else 'PASS'}  the turns of the SID are not challenged")
     ok &= not wrong
-    if first_fix in HELD:
+    if icao == "LFLP" and first_fix in HELD:
         print(f"  {'FAIL' if early else 'PASS'}  held at FL110 under Geneva for 30 NM")
         ok &= not early
     levels = [int(a or b.replace(",", "")) * (100 if a else 1) for x in spoken

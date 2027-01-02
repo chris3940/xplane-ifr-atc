@@ -10562,6 +10562,10 @@ bool poll_profile_enforcement(const xplane_context::XPlaneContext &ctx, float dt
     }
   }
 
+  // Holding: its level and speed are the published ones, no step-down on top.
+  if (s_hold_state == 1)
+    return false;
+
   // 1. Altitude crossing -- descent / arrival / approach only (climb is owned by
   //    poll_sid_climb; the final segment by the glidepath, not a crossing).
   const bool alt_phase =
@@ -13964,6 +13968,8 @@ bool poll_vector_to_final(const xplane_context::XPlaneContext &ctx, float dt,
     *out_requires_readback = false;
   if (!out_text || s_vtf_leg == VecLeg::Done || s_vtf_leg == VecLeg::Refused)
     return false;
+  if (s_hold_state == 1)
+    return false; // holding: no heading before "cleared to leave the hold"
   if (!vectoring_authorised(ctx))
     return false; // neither the procedure, nor ATC, nor training asks for it
   {
@@ -14861,7 +14867,11 @@ bool poll_vector_to_final(const xplane_context::XPlaneContext &ctx, float dt,
     // out 6000 / 5000 / 4500 -- a controller does not descend an aircraft by
     // five hundred feet, and every extra transmission is one more thing for the
     // pilot to read back.
-    if (want > 0 && want <= s_vtf_cleared_ft - 900) {
+    // Below the level in force too: a procedure vector arms at the sector minimum,
+    // which said "descend flight level 130" to an aircraft at FL110 (LFMN, from MUS).
+    const int in_force = engine::current_cleared_alt_ft();
+    if (want > 0 && want <= s_vtf_cleared_ft - 900 &&
+        (in_force <= 0 || want < in_force)) {
       const int ta = effective_ta_ft(ctx);
       // ICAO Doc 4444 6.7.3.2.7 -- the platform transmission carries the whole
       // package when the clearance was deferred: (a) position relative to a fix
@@ -15930,6 +15940,7 @@ static bool poll_hold(const xplane_context::XPlaneContext &ctx, float dt,
       return true;
     }
     s_hold_state = 2; // released -> one hold per arrival
+    s_enroute_course_cooldown = kDirectSettleSecs; // time to turn back on the route
     const std::string &cs_ref = atc_state_machine::session_callsign();
     const std::string &cs = cs_ref.empty() ? settings::pilot_callsign() : cs_ref;
     *out_text = cs + ", cleared to leave the hold, continue via the arrival.";
@@ -15940,7 +15951,7 @@ static bool poll_hold(const xplane_context::XPlaneContext &ctx, float dt,
   }
   if (s_hold_state != 0) return false; // 2 = already held/decided this arrival
   // Cleared for the approach: too late to hold.
-  if (s_approach_cleared_issued) return false;
+  if (s_approach_cleared_issued || vectoring_active()) return false;
 
   if (s_assigned_dest_icao.empty() || s_assigned_star_name.empty() ||
       ctx.cifp_dir.empty() || s_route_fixes.empty())
@@ -15966,10 +15977,14 @@ static bool poll_hold(const xplane_context::XPlaneContext &ctx, float dt,
     if (star_fix == star_region.end()) continue; // not a STAR fix
     if (routed_distance_to_fix_idx(ctx, i) > arm_nm)
       return false; // nearest STAR fix ahead not reached yet
-    cifp_reader::HoldSpec h =
-        cifp_reader::published_hold(ctx.cifp_dir, f.ident, star_fix->second,
-                                    s_assigned_dest_icao, openair_alt(ctx));
+    const int level = s_enroute_cleared_alt_ft > 0 ? s_enroute_cleared_alt_ft
+                                                   : openair_alt(ctx);
+    cifp_reader::HoldSpec h = cifp_reader::published_hold(
+        ctx.cifp_dir, f.ident, star_fix->second, s_assigned_dest_icao, level);
     if (!h.valid) continue; // no published hold at this fix -> consider the next one
+    // Never climb an arrival to hold it: AMFOU starts at FL160, the aircraft is
+    // cleared to FL110 (LFMN ABDI8R). [C. P. Potter]
+    if (h.min_alt_ft > level) continue;
 
     static bool s_hold_seeded = false;
     if (!s_hold_seeded) {
@@ -16016,11 +16031,10 @@ static bool poll_hold(const xplane_context::XPlaneContext &ctx, float dt,
         static_cast<float>(routed_distance_to_fix_idx(ctx, i) / gs_kt * 3600.0);
     s_hold_efc_secs = time_to_fix + hold_dur;
     // Altitude = current cleared level, clamped to the published [min,max] band.
-    int alt = s_enroute_cleared_alt_ft > 0 ? s_enroute_cleared_alt_ft
-                                           : openair_alt(ctx);
-    if (h.min_alt_ft > 0 && alt < h.min_alt_ft) alt = h.min_alt_ft;
+    int alt = level;
     if (h.max_alt_ft > 0 && alt > h.max_alt_ft) alt = h.max_alt_ft;
     s_hold_alt_ft = alt;
+    s_enroute_cleared_alt_ft = alt; // still the assigned level after the hold
     const std::string &cs_ref = atc_state_machine::session_callsign();
     const std::string &cs = cs_ref.empty() ? settings::pilot_callsign() : cs_ref;
     const std::string alt_str = format_alt_clearance(

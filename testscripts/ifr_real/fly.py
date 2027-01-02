@@ -289,6 +289,8 @@ RE_FL = re.compile(
     r"(descend|descent|climb)(?:\s+via\s+.+?)?(?:\s+to)?\s+flight level "
     r"(\d{2,3})", re.I)
 RE_ALT = re.compile(r"(descend|descent|climb)(?: to)? ([\d ,]+) feet", re.I)
+RE_HOLD = re.compile(r"hold at (\S+) as published", re.I)
+RE_HOLD_LOG = re.compile(r"HOLD at (\S+) as published \(inbound (\d+), (left|right)")
 RE_MAINTAIN_FL = re.compile(r"maintain flight level (\d{2,3})", re.I)
 # "continue heading NNN" is the same instruction with no turn in it (ICAO Doc
 # 4444 12.4.2.2) -- the plugin emits it when the vector is within 5 deg of the
@@ -337,6 +339,11 @@ class Pilot:
         self.dest = None         # (lat, lon) of the aerodrome -- the only
                                  # reference an RF-leg final leaves to fly to
         self.assigned_kt = None  # speed ATC has assigned, and the pilot flies
+        self.hold = None         # ident of the fix to hold at
+        self.hold_entered = False
+        self.hold_inbound = 0.0  # from the engine log: the published pattern
+        self.hold_side = 1.0     # right turns +1, left turns -1
+        self.hold_leg_s = 0.0    # time flown on the outbound leg
         # THE CLEARED ROUTE, as the engine itself is tracking it. Read back from
         # the REPL every step (`fmsroute`), so the driver flies what it has been
         # CLEARED rather than a recorded ground track. This is what lets one
@@ -372,6 +379,10 @@ class Pilot:
             # to be read before the ATC filter below. It was placed after it and
             # therefore never ran: the driver had no axis and fell back to a
             # bearing to the aerodrome, which is not the localiser.
+            m = RE_HOLD_LOG.search(line)
+            if m:
+                self.hold_inbound = float(m.group(2))
+                self.hold_side = 1.0 if m.group(3) == "right" else -1.0
             m = RE_FAF.search(line)
             if m:
                 self.faf = (float(m.group(2)), float(m.group(3)))
@@ -396,6 +407,12 @@ class Pilot:
                 self.events.append((where, alt, "ATC (reply): " + msg))
             else:
                 continue
+
+            m = RE_HOLD.search(msg)
+            if m:
+                self.hold, self.hold_entered = m.group(1).rstrip(","), False
+            if "leave the hold" in msg:
+                self.hold = None
 
             m = RE_CONTACT.search(msg)
             if m:
@@ -601,6 +618,37 @@ class Pilot:
             _raw_fh.write("  [fms] route exhausted at i=%s of %d\n"
                           % (self.fms_i, len(self.fms)))
         return None
+
+    def hold_fix(self):
+        """(lat, lon) of the fix to hold at, None when not holding."""
+        for f in self.fms if self.hold else []:
+            if f["ident"] == self.hold:
+                return f["lat"], f["lon"]
+        return None
+
+    def hold_step(self, pos, fix, gs):
+        """One step to the fix, then around it: one minute out, turn, back in."""
+        d = nm(pos, fix)
+        if not self.hold_entered:
+            if d > 0.5:
+                self.hdg = bearing(pos, fix)
+                return advance(pos, self.hdg, min(2.0, d))
+            self.hold_entered, self.hold_leg_s = True, 60.0
+        elif d < 0.8 and self.hold_leg_s <= 0.0:
+            self.hold_leg_s = 60.0  # over the fix: outbound again
+        dt_s = 10.0
+        if self.hold_leg_s > 0.0:
+            want = (self.hold_inbound + 180.0) % 360.0
+        else:
+            want = bearing(pos, fix)
+        turn = (want - self.hdg + 540.0) % 360.0 - 180.0
+        mx = TURN_RATE_DEG_S * dt_s
+        if abs(turn) > 90.0:
+            self.hdg = (self.hdg + self.hold_side * mx) % 360.0
+        else:
+            self.hdg = (self.hdg + max(-mx, min(mx, turn))) % 360.0
+            self.hold_leg_s -= dt_s
+        return advance(pos, self.hdg, gs * dt_s / 3600.0)
 
     def check_established(self, where):
         """THE PILOT DECIDES WHEN HE IS ESTABLISHED, by looking at his
@@ -822,6 +870,9 @@ def main():
                   (60.0 * math.cos(math.radians(prev[0]))))
             if WIND:
                 pt = advance(pt, math.degrees(WIND[0]), WIND[1] * dt_s / 3600.0)
+        elif FMS_MODE and pilot.hold_fix():
+            pt = pilot.hold_step(prev, pilot.hold_fix(), gs)
+            idx += 1
         elif FMS_MODE and pilot.fms:
             tgt = pilot.fms_advance(prev)
             if tgt is None:

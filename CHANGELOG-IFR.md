@@ -19,6 +19,12 @@ From the flight LIMF -> LFLP of 2027-01-01, held at PINOT on the SALEV 3P.
   A local hold of `airport+.json` still wins: Annecy westbound, FL110 under Geneva.
 - **No crumbs in the climb**: a step that would leave 2000 ft or less goes to the
   cruise level (FL210, then FL220).
+- **A hold never makes an arrival climb**: AMFOU starts at FL160, it was given to an
+  aircraft at FL110. With several published bands, the nearest one at or below the
+  cleared level is used.
+- **Nothing contradicts the hold**: no vectors, approach clearance, step-down or speed
+  until "cleared to leave the hold"; no route challenge during the turn back.
+- **`make package` refuses a changed clearance** until it is accepted (`test-flights`).
 - **A hold is given only where one is published.** The hold of a fix was looked up by
   its name alone: PINOT got the one of another PINOT, near Shanghai. The region is now
   checked. On this arrival the hold is at PIRUV.

@@ -642,6 +642,8 @@ void cmd_track(const std::string &rest) {
   if (s_prev_track_alt_ft > -1e8f && dt > 0.0f)
     ctx.vertical_speed_fpm = (alt - s_prev_track_alt_ft) / dt * 60.0f;
   s_prev_track_alt_ft = alt;
+  // The UTC clock runs too: a hold ends at the announced time.
+  ctx.zulu_time_sec = std::fmod(ctx.zulu_time_sec + dt, 86400.0f);
   ctx.altitude_ft_msl = alt;
   ctx.pressure_alt_ft = alt;
   run_polls(dt);

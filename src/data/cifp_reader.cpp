@@ -2448,7 +2448,12 @@ HoldSpec published_hold(const std::string &cifp_dir, const std::string &fix,
       if ((h.min_alt_ft == 0 || alt_ft >= h.min_alt_ft) &&
           (h.max_alt_ft == 0 || alt_ft <= h.max_alt_ft))
         return h; // the band of this altitude
-    return rows.empty() ? HoldSpec{} : rows.front();
+    HoldSpec best; // else the nearest band below: an arrival never climbs to hold
+    for (const auto &h : rows)
+      if (h.max_alt_ft > 0 && h.max_alt_ft < alt_ft &&
+          h.max_alt_ft > best.max_alt_ft)
+        best = h;
+    return best.valid || rows.empty() ? best : rows.front();
   };
   // Asked every frame near a fix: the 2 MB file is read once per fix.
   const std::string cache_key = cifp_dir + ":" + fix + ":" + region + ":" + icao;
@@ -2481,7 +2486,8 @@ HoldSpec published_hold(const std::string &cifp_dir, const std::string &fix,
     return result;
 
   // Columns: FIX REGION TYPE ? INBOUND LEG_TIME LEG_DIST TURN MIN_ALT MAX_ALT SPEED
-  // max 0 = open ceiling. No band for alt_ft: the first row.
+  // max 0 = open ceiling. No band for alt_ft: the nearest
+  // one below, else the first row.
   // Header lines ("I", "1140 Version - ...") and the "99" footer fail the token
   // parse below (non-numeric where a number is expected) or simply don't match
   // `fix`, so they are skipped without a special case.

@@ -422,8 +422,8 @@ struct HoldSpec {
 // (flight of 2027-01-01). A terminal hold of another airport than `icao` is not
 // taken either.
 // Look up the published hold at `fix` from earth_hold.dat, choosing the row whose
-// [min,max] altitude band contains alt_ft (max 0 = open). Falls back to the first
-// row for the fix when no band matches. Returns valid=false when the fix has no
+// [min,max] altitude band contains alt_ft (max 0 = open). When no band matches:
+// the nearest one below, else the first row. Returns valid=false when the fix has no
 // published hold. Reusable at any fix (STAR fix, IAF, en-route). [C. P. Potter]
 HoldSpec published_hold(const std::string &cifp_dir, const std::string &fix,
                         const std::string &region, const std::string &icao,

@@ -448,6 +448,11 @@ TEST_CASE("a published hold belongs to the region of its fix", "[cifp][hold]") {
   // Same fix, other band: the cache keeps every row.
   CHECK(cifp_reader::published_hold(d, "PIRUV", "LF", "LFLP", 12000)
             .inbound_course_deg == 96);
+  // Between or above the bands: the nearest one below, never a climb.
+  CHECK(cifp_reader::published_hold(d, "PIRUV", "LF", "LFLP", 15000).max_alt_ft ==
+        14000);
+  CHECK(cifp_reader::published_hold(d, "PIRUV", "LF", "LFLP", 9500).max_alt_ft ==
+        9000);
   CHECK_FALSE(cifp_reader::published_hold(d, "TERMI", "LF", "LFLP", 4000).valid);
   CHECK(cifp_reader::published_hold(d, "TERMI", "LF", "LFBM", 4000).valid);
   CHECK_FALSE(cifp_reader::published_hold(d, "PIRUV", "", "LFLP", 8000).valid);
