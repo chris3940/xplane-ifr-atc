@@ -381,6 +381,8 @@ jobs:
         with:
           files: dist/xplane_ifr_atc.zip
           generate_release_notes: true
+          # v0.9.3-beta1: a test version never becomes the "latest" release.
+          prerelease: ${{ contains(github.ref_name, '-') }}
 
       # The SkunkCrafts depot is on the author's own storage, not on GitHub: the
       # release ZIP carries the tree and its lists, tools/skunkcrafts/push.sh sends it.

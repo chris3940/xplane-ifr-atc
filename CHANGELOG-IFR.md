@@ -10,9 +10,12 @@ of a real flight, and says which one.
 
 ---
 
-## 0.9.3 — not published yet
+## 0.9.3 — in test (0.9.3-beta1, 2027-01-02)
 
 From the flight LIMF -> LFLP of 2027-01-01, held at PINOT on the SALEV 3P.
+
+Known defect, already in 0.9.2: LSGG RNAV 22 after the BELU3R ends without a landing
+clearance (the ILS 22 is fine).
 
 - **The cruise level comes at once when the SID has no ceiling left.** The rule of
   0.9.2 cleared only the next minimum: FL190 at 25:23, and FL220 five minutes later.

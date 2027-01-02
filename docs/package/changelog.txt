@@ -1,10 +1,11 @@
-0.9.3
+0.9.3 (beta 1)
 - Holds: never a climb to hold, and no vectors before you leave the hold
 - Climb: ATC clears your cruise level sooner, without needless steps
 - Holds: only at a fix that really has a published hold (one could come from a fix of the same name elsewhere in the world)
 - Holds: never after the approach clearance
 - Holds: ATC understands your readback
 - Levels: "FL 220" is understood like "flight level 220"
+- Known problem: Geneva RNAV 22 from BELUS, no landing clearance (the ILS is fine)
 
 0.9.2
 - Departures: when several SIDs lead to your first fix, ATC now always picks the same one, the SID named after the fix and RNAV if there is one
